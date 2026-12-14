@@ -29,7 +29,7 @@ android {
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
 
     defaultConfig {
-        applicationId = "ru.radiationx.anilibria.app.tv"
+        applicationId = "com.m4isper.aniliberty.tv"
         minSdk = libs.versions.tv.min.sdk.version.get().toInt()
         targetSdk = libs.versions.app.target.sdk.version.get().toInt()
         versionCode = libs.versions.tv.version.code.get().toInt()

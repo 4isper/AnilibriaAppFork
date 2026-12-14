@@ -30,7 +30,7 @@ android {
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
 
     defaultConfig {
-        applicationId = "ru.radiationx.anilibria.app"
+        applicationId = "com.m4isper.aniliberty"
         minSdk = libs.versions.app.min.sdk.version.get().toInt()
         targetSdk = libs.versions.app.target.sdk.version.get().toInt()
         versionCode = libs.versions.mobile.version.code.get().toInt()
@@ -95,7 +95,7 @@ android {
 
         create("store") {
             dimension = "type"
-            applicationId = "tv.anilibria.store"
+            applicationId = "com.m4isper.aniliberty.lite"
             buildConfigField("boolean", "HAS_ADS", "false")
             buildConfigField("boolean", "FOR_RUSTORE", "false")
             versionName = "${libs.versions.mobile.version.name.get()}-lite"
@@ -200,4 +200,6 @@ dependencies {
     implementation(libs.yandex.mobileads)
 }
 
-apply(plugin = libs.plugins.gms.get().pluginId)
+// Fork: Firebase отключён, пока не заведён свой проект и свой google-services.json.
+// Вернуть вместе с подменой app-mobile/google-services.json на конфиг своего проекта.
+// apply(plugin = libs.plugins.gms.get().pluginId)

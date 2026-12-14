@@ -105,6 +105,7 @@
             android:key="about.application"
             android:layout="@layout/preference_custom"
             android:title="@string/app_name"
+            android:summary="@string/app_fork_disclaimer"
             app:icon="@drawable/ic_info_outline" />
 
         <Preference

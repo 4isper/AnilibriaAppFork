@@ -37,8 +37,6 @@ interface PreferencesHolder {
 
     val notificationsAll: AppPreference<Boolean>
 
-    val notificationsService: AppPreference<Boolean>
-
     val availableSpeeds: StateFlow<List<Float>>
 
 }

@@ -156,6 +156,7 @@ dependencies {
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.preference)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.kotlin.coroutines.core)
 
@@ -184,13 +185,7 @@ dependencies {
     implementation(libs.androidnetworktools)
 
 
-    implementation(libs.firebase.messaging)
-    implementation(libs.firebase.core)
 
     implementation(libs.viewbindingpropertydelegate)
 
 }
-
-// Fork: Firebase отключён, пока не заведён свой проект и свой google-services.json.
-// Вернуть вместе с подменой app-mobile/google-services.json на конфиг своего проекта.
-// apply(plugin = libs.plugins.gms.get().pluginId)

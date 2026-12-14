@@ -81,6 +81,7 @@ import ru.radiationx.data.interactors.HistoryRuntimeCache
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
 import ru.radiationx.data.migration.MigrationDataSource
+import ru.radiationx.data.notifications.NewEpisodesStorage
 import ru.radiationx.data.migration.MigrationDataSourceImpl
 import ru.radiationx.data.player.PlayerCacheDataSourceProvider
 import ru.radiationx.data.player.PlayerDataSourceProvider
@@ -143,6 +144,7 @@ class DataModule(context: Context) : QuillModule() {
         singleImpl<EpisodesCheckerHolder, EpisodesCheckerStorage>()
         singleImpl<HistoryHolder, HistoryStorage>()
         singleImpl<ReleaseUpdateHolder, ReleaseUpdateStorage>()
+        single<NewEpisodesStorage>()
         singleImpl<GenresHolder, GenresStorage>()
         singleImpl<YearsHolder, YearsStorage>()
         singleImpl<SocialAuthHolder, SocialAuthStorage>()

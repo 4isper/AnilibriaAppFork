@@ -1,17 +1,26 @@
 package ru.radiationx.anilibria.ui.fragments.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import ru.radiationx.anilibria.BuildConfig
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.apptheme.AppThemeController
 import ru.radiationx.anilibria.apptheme.AppThemeMode
 import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.notifications.NewEpisodesNotifier
+import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
@@ -38,9 +47,36 @@ class SettingsFragment : BaseSettingFragment() {
 
     private val transportTaiwa by bottomSheetTaiwa()
 
+    private val notificationsPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                Toast.makeText(
+                    requireContext(),
+                    "Уведомления запрещены — включите их в настройках системы",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         addPreferencesFromResource(R.xml.preferences)
+
+        findPreference<SwitchPreferenceCompat>("notifications.all")?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean
+                    ?: return@setOnPreferenceChangeListener false
+                NewEpisodesScheduler.sync(requireContext(), enabled)
+                if (enabled) {
+                    requestNotificationsPermissionIfNeeded()
+                }
+                true
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            addNotificationTestPreference()
+        }
 
         findPreference<Preference>("app_theme")?.apply {
             setOnPreferenceClickListener {
@@ -206,6 +242,33 @@ class SettingsFragment : BaseSettingFragment() {
             PlayerTransport.OKHTTP -> "OkHttp"
             PlayerTransport.CRONET -> "Cronet"
         }
+    }
+
+    private fun requestNotificationsPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(
+            requireContext(),
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            notificationsPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun addNotificationTestPreference() {
+        val group = findPreference<Preference>("notifications.all")?.parent ?: return
+        val preference = Preference(requireContext()).apply {
+            key = "notifications.test"
+            isPersistent = false
+            title = "Проверить уведомление"
+            summary = "Показать тестовое уведомление (debug)"
+            setOnPreferenceClickListener {
+                requestNotificationsPermissionIfNeeded()
+                NewEpisodesNotifier.showTest(requireContext())
+                true
+            }
+        }
+        group.addPreference(preference)
     }
 
 }

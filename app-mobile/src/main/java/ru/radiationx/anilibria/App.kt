@@ -3,14 +3,10 @@ package ru.radiationx.anilibria
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
-import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import ru.mintrocket.lib.mintpermissions.ext.initMintPermissions
 import ru.mintrocket.lib.mintpermissions.flows.ext.initMintPermissionsFlow
 import ru.radiationx.anilibria.di.AppModule
+import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.di.DataModule
 import ru.radiationx.data.migration.MigrationDataSource
@@ -30,7 +26,6 @@ class App : Application() {
     }
 
 
-    @OptIn(DelicateCoroutinesApi::class)
     private fun initInMainProcess() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
@@ -40,51 +35,10 @@ class App : Application() {
 
         appVersionCheck()
 
-        try {
-            FirebaseMessaging.getInstance().apply {
-                isAutoInitEnabled = true
-            }
-        } catch (ex: Throwable) {
-            Timber.e(ex)
-        }
-
-        val preferencesHolder = get<PreferencesHolder>()
-
-        preferencesHolder
-            .notificationsAll
-            .onEach {
-                changeSubscribeStatus(it, "all")
-            }
-            .launchIn(GlobalScope)
-
-        preferencesHolder
-            .notificationsService
-            .onEach {
-                changeSubscribeStatus(it, "service")
-                changeSubscribeStatus(it, "app_update")
-                changeSubscribeStatus(it, "config")
-            }
-            .launchIn(GlobalScope)
-
+        NewEpisodesScheduler.sync(this, get<PreferencesHolder>().notificationsAll.value)
 
         initMintPermissions()
         initMintPermissionsFlow()
-    }
-
-    private fun changeSubscribeStatus(enabled: Boolean, topic: String) {
-        try {
-            FirebaseMessaging.getInstance().apply {
-                if (enabled) {
-                    subscribeToTopic(topic)
-                    subscribeToTopic("android_$topic")
-                } else {
-                    unsubscribeFromTopic(topic)
-                    unsubscribeFromTopic("android_$topic")
-                }
-            }
-        } catch (ex: Exception) {
-            Timber.e(ex)
-        }
     }
 
     private fun initDependencies() {

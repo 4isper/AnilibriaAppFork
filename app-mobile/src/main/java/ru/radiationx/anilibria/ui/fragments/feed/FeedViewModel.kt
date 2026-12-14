@@ -1,7 +1,5 @@
 package ru.radiationx.anilibria.ui.fragments.feed
 
-import android.Manifest
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.terrakok.cicerone.Router
@@ -17,9 +15,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
-import ru.mintrocket.lib.mintpermissions.MintPermissionsController
-import ru.mintrocket.lib.mintpermissions.ext.isGranted
-import ru.mintrocket.lib.mintpermissions.flows.MintPermissionsDialogFlow
 import ru.radiationx.anilibria.model.DonationCardItemState
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.ScheduleItemState
@@ -73,8 +68,6 @@ class FeedViewModel @Inject constructor(
     private val errorHandler: IErrorHandler,
     private val shortcutHelper: ShortcutHelper,
     private val systemUtils: SystemUtils,
-    permissionsController: MintPermissionsController,
-    private val permissionsDialogFlow: MintPermissionsDialogFlow,
 ) : ViewModel() {
 
     companion object {
@@ -85,12 +78,6 @@ class FeedViewModel @Inject constructor(
         "update",
         "Доступно обновление приложения",
         FeedAppWarningType.INFO
-    )
-
-    private val appNotificationsWarning = FeedAppWarning(
-        "notifications",
-        "Приложению требуется разрешение на отправку уведомлений о новых сериях и обновлениях приложения",
-        FeedAppWarningType.WARNING
     )
 
     private val pageLoader = PageLoader(viewModelScope) {
@@ -118,19 +105,6 @@ class FeedViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionsController
-                .observe(Manifest.permission.POST_NOTIFICATIONS)
-                .onEach {
-                    if (!it.isGranted()) {
-                        warningsController.put(appNotificationsWarning)
-                    } else {
-                        warningsController.remove(appNotificationsWarning.tag)
-                    }
-                }
-                .launchIn(viewModelScope)
-        }
 
         warningsController.warnings.onEach { warnings ->
             _state.update {
@@ -237,20 +211,12 @@ class FeedViewModel @Inject constructor(
                 val screen = Screens.AppUpdateScreen(false)
                 router.navigateTo(screen)
             }
-
-            appNotificationsWarning.tag -> {
-                requestNotificationsPermission()
-            }
         }
     }
 
     fun appWarningCloseClick(warning: FeedAppWarning) {
         when (warning.tag) {
             appUpdateWarning.tag -> {
-            }
-
-            appNotificationsWarning.tag -> {
-                // do nothing
             }
         }
         warningsController.close(warning.tag)
@@ -296,15 +262,6 @@ class FeedViewModel @Inject constructor(
     fun onShortcutClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: findScheduleRelease(item.id) ?: return
         shortcutHelper.addShortcut(releaseItem)
-    }
-
-    private fun requestNotificationsPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return
-        }
-        viewModelScope.launch {
-            permissionsDialogFlow.request(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     private fun findScheduleRelease(id: ReleaseId): Release? {

@@ -33,7 +33,6 @@ class PreferencesStorage @Inject constructor(
         private const val PLAYER_INACTIVE_TIMER_KEY = "player_inactive_timer"
         private const val PLAYER_AUTO_PLAY_KEY = "player_auto_play"
         private const val NOTIFICATIONS_ALL_KEY = "notifications.all"
-        private const val NOTIFICATIONS_SERVICE_KEY = "notifications.service"
 
         private val DONATION_THRESHOLD = TimeUnit.DAYS.toMillis(7)
     }
@@ -175,18 +174,7 @@ class PreferencesStorage @Inject constructor(
         key = NOTIFICATIONS_ALL_KEY,
         sharedPreferences = sharedPreferences,
         get = { key ->
-            getBoolean(key, true)
-        },
-        set = { key, value ->
-            putBoolean(key, value)
-        }
-    )
-
-    override val notificationsService: AppPreference<Boolean> = AppPreference(
-        key = NOTIFICATIONS_SERVICE_KEY,
-        sharedPreferences = sharedPreferences,
-        get = { key ->
-            getBoolean(key, true)
+            getBoolean(key, false)
         },
         set = { key, value ->
             putBoolean(key, value)

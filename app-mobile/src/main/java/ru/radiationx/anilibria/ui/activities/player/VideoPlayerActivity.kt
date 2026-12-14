@@ -43,11 +43,8 @@ import ru.radiationx.anilibria.ui.activities.player.ext.getEpisode
 import ru.radiationx.anilibria.ui.activities.player.mappers.toPlaylistItem
 import ru.radiationx.anilibria.ui.activities.player.models.PlayerAction
 import ru.radiationx.anilibria.ui.activities.player.playlist.PlaylistDialogFragment
-import ru.radiationx.data.analytics.features.ActivityLaunchAnalytics
-import ru.radiationx.data.analytics.features.PlayerAnalytics
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.media.mobile.models.PlayButtonState
-import ru.radiationx.quill.get
 import ru.radiationx.quill.inject
 import ru.radiationx.quill.installModules
 import ru.radiationx.quill.quillModule
@@ -70,7 +67,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
                 R.attr.bgDonationIconDa
             }
     }
-
 
     private val playAction = PictureInPictureController.Action(
         code = 1,
@@ -112,9 +108,7 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
 
     private val binding by viewBinding<ActivityVideoplayerBinding>()
 
-    private val analyticsListener by inject<PlayerAnalyticsListener>()
 
-    private val analytics by inject<PlayerAnalytics>()
 
     private val player by inject<PlayerHolder>()
 
@@ -132,7 +126,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (isLaunchedFromHistory()) {
-            get<ActivityLaunchAnalytics>().launchFromHistory(this, savedInstanceState)
             startMainActivity()
             finish()
             return
@@ -145,7 +138,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
         initFullscreenController()
         initPipController()
         initSettingsController()
-
 
         viewModel.actions.onEach { action ->
             when (action) {
@@ -249,17 +241,13 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
     @UnstableApi
     override fun onStart() {
         super.onStart()
-        analytics.screenStart()
 
         player.attach(this)
-        analyticsListener.transport = player.selectedTransport
-        player.getPlayer().addAnalyticsListener(analyticsListener)
         binding.playerView.setPlayer(player.getPlayer())
     }
 
     override fun onStop() {
         super.onStop()
-        analytics.screenStop()
 
         binding.playerView.pause()
         val timeline = binding.playerView.timelineState.value.takeIf { it.duration > 0 }
@@ -268,7 +256,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
             viewModel.saveEpisodeSeek(episode.id, timeline.position)
         }
 
-        player.getPlayer().removeAnalyticsListener(analyticsListener)
         binding.playerView.setPlayer(null)
         player.detach()
     }
@@ -300,11 +287,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
         } else {
             savedEpisodeId ?: intentEpisodeId
         }
-        analytics.handleEpisode(
-            isNewIntent = isNewIntent,
-            hasBundle = bundle != null,
-            episodeId = episodeId
-        )
         viewModel.initialPlayEpisode(episodeId)
     }
 
@@ -384,7 +366,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
             }
         }
             .launchIn(lifecycleScope)
-
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val barInsets = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
@@ -491,7 +472,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
         }.launchIn(lifecycleScope)
 
         binding.playerView.onPipClick = {
-            analytics.pip()
             pipController.enter()
         }
 

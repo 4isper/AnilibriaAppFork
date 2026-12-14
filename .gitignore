@@ -148,3 +148,6 @@ crashlytics.properties
 crashlytics-build.properties
 fabric.properties
 /.idea/vcs.xml
+
+# Черновики иконок (AI-рендеры), в репозиторий не идут
+icon-concepts/

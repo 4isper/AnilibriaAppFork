@@ -151,3 +151,5 @@ fabric.properties
 
 # Черновики иконок (AI-рендеры), в репозиторий не идут
 icon-concepts/
+
+.workbuddy-ai/

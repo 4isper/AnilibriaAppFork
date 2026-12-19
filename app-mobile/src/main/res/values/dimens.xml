@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- осталось от удалённого модуля :searchbar, используется в dialog_torrents_info -->
+    <dimen name="search_key_line_16">16dp</dimen>
+</resources>

@@ -160,7 +160,6 @@ dependencies {
 
     implementation(libs.cicerone)
 
-    implementation(project(":searchbar"))
 
     implementation(libs.google.flexbox)
 

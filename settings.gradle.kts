@@ -21,7 +21,6 @@ include(
     ":data",
     ":shared-ktx",
     ":shared-android-ktx",
-    ":searchbar",
     ":app-tv",
     ":shared-app",
     ":media-mobile",

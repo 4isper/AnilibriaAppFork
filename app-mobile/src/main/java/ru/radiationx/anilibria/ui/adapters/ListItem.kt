@@ -57,8 +57,6 @@ enum class ShadowDirection {
 
 /* Common */
 
-data class LoadMoreListItem(val id: Any, val needNotify: Boolean) : ListItem(id)
-data class LoadErrorListItem(val id: Any) : ListItem(id)
 data class CommentRouteListItem(val id: Any) : ListItem(id)
 data class BottomTabListItem(
     val item: MainActivity.Tab,
@@ -73,7 +71,6 @@ data class PlaceholderListItem(
 
 /* Releases list screen */
 
-data class ReleaseListItem(val item: ReleaseItemState) : ListItem(item.id)
 
 
 /* Release detail screen */
@@ -108,16 +105,11 @@ data class ReleaseHeadListItem(
 
 /* Search screen */
 
-data class SuggestionLocalListItem(val state: SuggestionLocalItemState) : ListItem(state.id)
 
-data class SuggestionListItem(val state: SuggestionItemState) : ListItem(state.id)
 
-data class YoutubeListItem(val state: YoutubeItemState) : ListItem(state.id)
 
 data class SocialAuthListItem(val state: SocialAuthItemState) : ListItem(state.key)
 
-data class FeedScheduleListItem(val state: ScheduleItemState) : ListItem(state.release.id)
-data class FeedSchedulesListItem(val id: Any, val items: List<ScheduleItemState>) : ListItem(id)
 data class FeedSectionListItem(
     val tag: String,
     val title: String,
@@ -130,10 +122,6 @@ data class FeedSectionListItem(
 data class FeedListItem(val item: FeedItemState) :
     ListItem("${item.id}")
 
-data class FeedRandomBtnListItem(val id: Any) : ListItem(id)
-data class AppInfoCardListItem(val warning: FeedAppWarning) : ListItem(warning.tag)
-data class AppWarningCardListItem(val warning: FeedAppWarning) : ListItem(warning.tag)
-data class DonationCardListItem(val state: DonationCardItemState) : ListItem(state.tag)
 
 
 /* Player */

@@ -29,12 +29,11 @@ import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderAction
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderParams
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 13.01.18.
  */
-class FavoritesViewModel @Inject constructor(
+class FavoritesViewModel constructor(
     private val favoriteRepository: FavoriteRepository,
     private val router: Router,
     private val errorHandler: IErrorHandler,

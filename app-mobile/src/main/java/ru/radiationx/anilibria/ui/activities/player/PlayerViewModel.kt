@@ -36,9 +36,8 @@ import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.HistoryRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
-class PlayerViewModel @Inject constructor(
+class PlayerViewModel constructor(
     private val sharedPlayerData: SharedPlayerData,
     private val releaseInteractor: ReleaseInteractor,
     private val historyRepository: HistoryRepository,

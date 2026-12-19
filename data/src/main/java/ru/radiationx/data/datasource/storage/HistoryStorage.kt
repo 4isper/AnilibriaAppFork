@@ -6,18 +6,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.HistoryHolder
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.shared.ktx.android.mapObjects
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 18.02.18.
  */
-class HistoryStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences
+class HistoryStorage constructor(
+    private val sharedPreferences: SharedPreferences
 ) : HistoryHolder {
 
     companion object {

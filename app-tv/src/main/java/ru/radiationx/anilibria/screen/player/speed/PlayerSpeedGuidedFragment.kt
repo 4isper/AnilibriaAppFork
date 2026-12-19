@@ -6,7 +6,7 @@ import androidx.leanback.widget.GuidedAction
 import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class PlayerSpeedGuidedFragment : BasePlayerGuidedFragment() {

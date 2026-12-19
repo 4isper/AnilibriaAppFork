@@ -1,10 +1,9 @@
 package ru.radiationx.data.system
 
 import okhttp3.OkHttpClient
-import javax.inject.Inject
 import javax.inject.Provider
 
-open class ClientWrapper @Inject constructor(
+open class ClientWrapper constructor(
     provider: Provider<OkHttpClient>,
 ) {
 

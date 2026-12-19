@@ -1,11 +1,12 @@
 package ru.radiationx.anilibria.screen.player.end_season
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.GuidedAction
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class EndSeasonGuidedFragment : BasePlayerGuidedFragment() {
 
@@ -15,7 +16,7 @@ class EndSeasonGuidedFragment : BasePlayerGuidedFragment() {
         private const val CLOSE_ACTION_ID = 2L
     }
 
-    private val viewModel by viewModel<EndSeasonViewModel> { argExtra }
+    private val viewModel by viewModel<EndSeasonViewModel> { parametersOf(argExtra) }
 
     override fun onProvideTheme(): Int = R.style.AppTheme_Player_LeanbackWizard
 

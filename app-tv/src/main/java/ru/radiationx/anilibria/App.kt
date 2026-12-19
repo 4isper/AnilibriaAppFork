@@ -6,9 +6,11 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import ru.mintrocket.lib.mintpermissions.ext.initMintPermissions
 import ru.mintrocket.lib.mintpermissions.flows.ext.initMintPermissionsFlow
-import ru.radiationx.anilibria.di.AppModule
-import ru.radiationx.data.di.DataModule
-import ru.radiationx.quill.Quill
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+import ru.radiationx.anilibria.di.appModule
+import ru.radiationx.anilibria.di.viewModelModule
+import ru.radiationx.data.di.dataModule
 import timber.log.Timber
 
 class App : Application() {
@@ -66,7 +68,10 @@ class App : Application() {
     }
 
     private fun initDependencies() {
-        Quill.getRootScope().installModules(AppModule(this), DataModule(this))
+        startKoin {
+            androidContext(this@App)
+            modules(dataModule, appModule, viewModelModule)
+        }
     }
 
 

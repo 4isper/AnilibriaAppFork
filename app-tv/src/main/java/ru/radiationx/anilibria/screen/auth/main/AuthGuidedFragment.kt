@@ -5,7 +5,7 @@ import android.view.View
 import androidx.leanback.widget.GuidanceStylist.Guidance
 import androidx.leanback.widget.GuidedAction
 import ru.radiationx.anilibria.common.fragment.FakeGuidedStepFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class AuthGuidedFragment : FakeGuidedStepFragment() {
 

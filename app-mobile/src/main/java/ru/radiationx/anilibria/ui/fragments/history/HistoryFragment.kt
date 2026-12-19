@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.history
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
@@ -29,7 +31,7 @@ import ru.radiationx.anilibria.ui.fragments.feed.FeedToolbarShadowController
 import ru.radiationx.anilibria.ui.fragments.release.list.ReleasesAdapter
 import ru.radiationx.anilibria.utils.ToolbarHelper
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
 import ru.radiationx.shared.ktx.android.putExtra
@@ -97,7 +99,7 @@ class HistoryFragment :
         )
     }
 
-    private val viewModel by viewModel<HistoryViewModel>()
+    private val viewModel by viewModel<HistoryViewModel> { parametersOf(composeRouter()) }
     private val fileViewModel by viewModel<HistoryFileViewModel>()
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) {

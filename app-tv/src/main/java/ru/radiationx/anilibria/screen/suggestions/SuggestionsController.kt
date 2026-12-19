@@ -2,9 +2,8 @@ package ru.radiationx.anilibria.screen.suggestions
 
 import ru.radiationx.data.entity.domain.search.SuggestionItem
 import ru.radiationx.shared.ktx.EventFlow
-import javax.inject.Inject
 
-class SuggestionsController @Inject constructor() {
+class SuggestionsController constructor() {
 
     val resultEvent = EventFlow<SearchResult>()
 

@@ -2,9 +2,8 @@ package ru.radiationx.anilibria.navigation
 
 import com.github.terrakok.cicerone.Cicerone
 import com.github.terrakok.cicerone.Router
-import javax.inject.Inject
 
-class CiceroneHolder @Inject constructor() {
+class CiceroneHolder constructor() {
     private val containers: MutableMap<String, Cicerone<Router>> = mutableMapOf()
 
     fun getCicerone(containerTag: String): Cicerone<Router> {

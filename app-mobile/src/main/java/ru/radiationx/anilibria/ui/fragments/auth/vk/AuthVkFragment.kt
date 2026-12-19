@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.fragments.auth.vk
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebSettings
@@ -17,7 +18,7 @@ import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
 import ru.radiationx.anilibria.ui.common.webpage.compositeWebViewClientOf
 import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
 import ru.radiationx.anilibria.ui.fragments.auth.AuthPatternWebViewClient
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.putExtra
@@ -45,7 +46,7 @@ class AuthVkFragment :
     }
 
     private val viewModel by viewModel<AuthVkViewModel> {
-        AuthVkExtra(url = getExtraNotNull(ARG_URL))
+        parametersOf(AuthVkExtra(url = getExtraNotNull(ARG_URL)))
     }
 
     override val statusBarVisible: Boolean = true

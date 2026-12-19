@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.teams
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
@@ -18,7 +20,7 @@ import ru.radiationx.anilibria.ui.fragments.BaseDimensionsFragment
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.ui.fragments.teams.adapter.TeamsAdapter
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.putExtra
 
 class TeamsFragment : BaseDimensionsFragment(R.layout.fragment_teams), TopScroller {
@@ -39,7 +41,7 @@ class TeamsFragment : BaseDimensionsFragment(R.layout.fragment_teams), TopScroll
 
     private val binding by viewBinding<FragmentTeamsBinding>()
 
-    private val viewModel by viewModel<TeamsViewModel>()
+    private val viewModel by viewModel<TeamsViewModel> { parametersOf(composeRouter()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

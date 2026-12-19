@@ -10,10 +10,9 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import java.io.File
-import javax.inject.Inject
 
 @SuppressLint("UnsafeOptInUsageError")
-class PlayerCacheDataSourceProvider @Inject constructor(
+class PlayerCacheDataSourceProvider constructor(
     private val context: Context
 ) {
 

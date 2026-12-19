@@ -8,9 +8,8 @@ import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class AuthCredentialsViewModel @Inject constructor(
+class AuthCredentialsViewModel constructor(
     private val authRepository: AuthRepository,
     private val guidedRouter: GuidedRouter,
 ) : LifecycleViewModel() {

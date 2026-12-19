@@ -5,9 +5,8 @@ import ru.radiationx.data.entity.domain.release.SeasonItem
 import ru.radiationx.data.entity.domain.release.YearItem
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.shared.ktx.EventFlow
-import javax.inject.Inject
 
-class SearchController @Inject constructor() {
+class SearchController constructor() {
 
     val yearsEvent = EventFlow<Set<YearItem>>()
     val seasonsEvent = EventFlow<Set<SeasonItem>>()

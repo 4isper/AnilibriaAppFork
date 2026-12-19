@@ -11,9 +11,8 @@ import ru.radiationx.anilibria.screen.UpdateScreen
 import ru.radiationx.data.repository.CheckerRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class MainPagesViewModel @Inject constructor(
+class MainPagesViewModel constructor(
     private val checkerRepository: CheckerRepository,
     private val router: Router,
 ) : LifecycleViewModel() {

@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.feed
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -24,7 +26,7 @@ import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.ui.fragments.search.FastSearchAdapter
 import ru.radiationx.anilibria.ui.fragments.search.FastSearchViewModel
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
 import searchbar.NavigationIcon
 
@@ -85,9 +87,9 @@ class FeedFragment :
         retryClickListener = { searchViewModel.refresh() }
     )
 
-    private val viewModel by viewModel<FeedViewModel>()
+    private val viewModel by viewModel<FeedViewModel> { parametersOf(composeRouter()) }
 
-    private val searchViewModel by viewModel<FastSearchViewModel>()
+    private val searchViewModel by viewModel<FastSearchViewModel> { parametersOf(composeRouter()) }
 
     private val releaseDialog by releaseItemDialog(
         onCopyClick = { viewModel.onCopyClick(it) },

@@ -25,9 +25,8 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.controllers.loadersingle.SingleLoader
 import timber.log.Timber
-import javax.inject.Inject
 
-class VkCommentsViewModel @Inject constructor(
+class VkCommentsViewModel constructor(
     private val argExtra: ReleaseExtra,
     authRepository: AuthRepository,
     private val pageRepository: PageRepository,

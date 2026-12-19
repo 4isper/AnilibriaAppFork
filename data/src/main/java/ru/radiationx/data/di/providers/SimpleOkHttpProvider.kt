@@ -7,10 +7,9 @@ import okhttp3.logging.HttpLoggingInterceptor
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.sslcompat.SslCompat
 import ru.radiationx.data.sslcompat.appendSslCompat
-import javax.inject.Inject
 import javax.inject.Provider
 
-class SimpleOkHttpProvider @Inject constructor(
+class SimpleOkHttpProvider constructor(
     private val context: Context,
     private val sharedBuildConfig: SharedBuildConfig,
     private val sslCompat: SslCompat,

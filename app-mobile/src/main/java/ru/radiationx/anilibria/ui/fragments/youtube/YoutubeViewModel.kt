@@ -20,9 +20,8 @@ import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderAction
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderParams
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
-class YoutubeViewModel @Inject constructor(
+class YoutubeViewModel constructor(
     private val youtubeRepository: YoutubeRepository,
     private val errorHandler: IErrorHandler,
     private val systemUtils: SystemUtils,

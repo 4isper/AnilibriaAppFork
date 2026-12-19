@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.activities.main
 
+import org.koin.core.parameter.parametersOf
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -42,7 +43,6 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.apptheme.AppThemeController
 import ru.radiationx.anilibria.databinding.ActivityMainBinding
-import ru.radiationx.anilibria.di.DimensionsModule
 import ru.radiationx.anilibria.extension.disableItemChangeAnimation
 import ru.radiationx.anilibria.navigation.BaseFragmentScreen
 import ru.radiationx.anilibria.navigation.Screens
@@ -59,9 +59,8 @@ import ru.radiationx.anilibria.utils.dimensions.Dimensions
 import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
 import ru.radiationx.data.entity.common.AuthState
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getCompatColor
 import ru.radiationx.shared.ktx.android.immutableFlag
 import ru.radiationx.shared.ktx.android.launchInResumed
@@ -106,7 +105,7 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
     private val viewModel by viewModel<MainViewModel>()
 
     private val checkerViewModel by viewModel<CheckerViewModel> {
-        CheckerExtra(forceLoad = true)
+        parametersOf(CheckerExtra(forceLoad = true))
     }
 
     private var createdWithSavedState = false
@@ -114,7 +113,6 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.DayNightAppTheme_NoActionBar)
         enableEdgeToEdge()
-        installModules(DimensionsModule())
         super.onCreate(savedInstanceState)
         createdWithSavedState = savedInstanceState != null
 

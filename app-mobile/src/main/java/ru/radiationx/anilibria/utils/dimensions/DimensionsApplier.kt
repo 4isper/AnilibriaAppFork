@@ -7,7 +7,7 @@ import androidx.core.view.updatePadding
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.utils.view.attachedCoroutineScope
-import ru.radiationx.quill.get
+import org.koin.core.context.GlobalContext
 
 class DimensionsApplier(private val view: View) {
 
@@ -55,7 +55,7 @@ class DimensionsApplier(private val view: View) {
     }
 
     private fun View.applyDimensions(block: (Dimensions) -> Unit) {
-        val provider = get<DimensionsProvider>()
+        val provider = GlobalContext.get().get<DimensionsProvider>()
         provider.observe()
             .onEach { block.invoke(it) }
             .launchIn(attachedCoroutineScope)

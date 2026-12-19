@@ -15,8 +15,8 @@ import ru.radiationx.anilibria.model.SocialAuthItemState
 import ru.radiationx.anilibria.ui.common.BackButtonListener
 import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
 import ru.radiationx.data.datasource.remote.address.ApiConfig
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.addTextChangeListener
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared_app.common.SystemUtils

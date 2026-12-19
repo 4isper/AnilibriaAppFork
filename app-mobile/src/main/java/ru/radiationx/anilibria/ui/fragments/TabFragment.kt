@@ -18,16 +18,14 @@ import com.github.terrakok.cicerone.androidx.FragmentScreen
 import com.google.android.material.transition.MaterialContainerTransform
 import com.google.android.material.transition.MaterialSharedAxis
 import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.di.MessengerModule
-import ru.radiationx.anilibria.di.RouterModule
+import ru.radiationx.anilibria.navigation.CiceroneHolder
 import ru.radiationx.anilibria.navigation.BaseFragmentScreen
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.common.BackButtonListener
 import ru.radiationx.anilibria.ui.common.IntentHandler
 import ru.radiationx.anilibria.ui.common.ScreenMessagesObserver
-import ru.radiationx.quill.get
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
+import org.koin.android.ext.android.inject
+import org.koin.core.context.GlobalContext
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 import taiwa.TaiwaAction
@@ -47,13 +45,21 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
 
     private val linkHandler by inject<ILinkHandler>()
 
-    private val router by inject<Router>()
-
-    private val navigatorHolder by inject<NavigatorHolder>()
+    private val ciceroneHolder by inject<CiceroneHolder>()
 
     private val localScreen: BaseFragmentScreen by lazy {
         getExtraNotNull(ARG_ROOT_SCREEN)
     }
+
+    private val tabCicerone by lazy {
+        ciceroneHolder.getCicerone(localScreen.screenKey)
+    }
+
+    val router: Router
+        get() = tabCicerone.router
+
+    private val navigatorHolder: NavigatorHolder
+        get() = tabCicerone.getNavigatorHolder()
 
     private val navigationQueue = mutableListOf<Runnable>()
 
@@ -74,7 +80,6 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installModules(RouterModule(localScreen.screenKey), MessengerModule())
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(screenMessagesObserver)
         if (needsToInitialScreen()) {
@@ -186,7 +191,7 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
             }
 
             override fun activityBack() {
-                get<Router>().exit()
+                router.exit()
             }
         }
     }

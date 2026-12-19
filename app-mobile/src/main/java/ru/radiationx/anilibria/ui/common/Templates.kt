@@ -5,9 +5,8 @@ import biz.source_code.miniTemplator.MiniTemplator
 import timber.log.Timber
 import java.io.ByteArrayInputStream
 import java.io.IOException
-import javax.inject.Inject
 
-class Templates @Inject constructor(
+class Templates constructor(
     private val context: Context,
 ) {
 

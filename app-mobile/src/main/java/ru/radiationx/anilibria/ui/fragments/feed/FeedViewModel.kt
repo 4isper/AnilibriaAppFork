@@ -52,11 +52,10 @@ import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
 import java.util.Date
 import java.util.Locale
-import javax.inject.Inject
 
 /* Created by radiationx on 05.11.17. */
 
-class FeedViewModel @Inject constructor(
+class FeedViewModel constructor(
     private val feedRepository: FeedRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val scheduleRepository: ScheduleRepository,

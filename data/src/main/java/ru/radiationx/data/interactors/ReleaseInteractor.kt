@@ -17,12 +17,11 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseCode
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.ReleaseRepository
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 17.02.18.
  */
-class ReleaseInteractor @Inject constructor(
+class ReleaseInteractor constructor(
     private val releaseRepository: ReleaseRepository,
     private val episodesCheckerStorage: EpisodesCheckerHolder,
     private val preferencesHolder: PreferencesHolder,

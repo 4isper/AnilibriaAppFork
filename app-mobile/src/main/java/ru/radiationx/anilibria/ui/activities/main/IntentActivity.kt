@@ -8,7 +8,7 @@ import android.widget.Toast
 import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.activities.BaseActivity
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared_app.common.SystemUtils
 
 /**

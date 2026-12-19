@@ -10,15 +10,13 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
 import ru.radiationx.anilibria.ui.fragments.auth.social.WebAuthSoFastDetector
 import ru.radiationx.data.datasource.holders.AuthHolder
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
-import javax.inject.Inject
 
 data class AuthVkExtra(
     val url: String,
-) : QuillExtra
+)
 
-class AuthVkViewModel @Inject constructor(
+class AuthVkViewModel constructor(
     private val argExtra: AuthVkExtra,
     private val authHolder: AuthHolder,
     private val router: Router,

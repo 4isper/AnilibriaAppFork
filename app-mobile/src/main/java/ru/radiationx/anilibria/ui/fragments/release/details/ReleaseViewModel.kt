@@ -17,18 +17,16 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.HistoryRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
 data class ReleaseExtra(
     val id: ReleaseId?,
     val code: ReleaseCode?,
     val release: Release?,
-) : QuillExtra
+)
 
-class ReleaseViewModel @Inject constructor(
+class ReleaseViewModel constructor(
     private val argExtra: ReleaseExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val historyRepository: HistoryRepository,

@@ -6,9 +6,8 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.UserHolder
-import javax.inject.Inject
 
-class AppCookieJar @Inject constructor(
+class AppCookieJar constructor(
     private val cookieHolder: CookieHolder,
     private val userHolder: UserHolder
 ) : CookieJar {

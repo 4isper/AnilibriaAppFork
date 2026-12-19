@@ -11,12 +11,11 @@ import ru.radiationx.data.entity.domain.auth.Wrong2FaCodeException
 import ru.radiationx.data.entity.domain.auth.WrongPasswordException
 import ru.radiationx.data.entity.domain.auth.WrongUserAgentException
 import ru.radiationx.shared.ktx.android.nullString
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 31.12.17.
  */
-class AuthParser @Inject constructor() {
+class AuthParser constructor() {
 
     fun checkOtpError(error: Throwable): Throwable = if (error is ApiError) {
         when (error.description) {

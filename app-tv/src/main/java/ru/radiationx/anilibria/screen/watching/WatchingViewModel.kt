@@ -9,9 +9,8 @@ import ru.radiationx.data.datasource.holders.EpisodesCheckerHolder
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.HistoryRepository
-import javax.inject.Inject
 
-class WatchingViewModel @Inject constructor(
+class WatchingViewModel constructor(
     authRepository: AuthRepository,
     historyRepository: HistoryRepository,
     episodesCheckerHolder: EpisodesCheckerHolder,

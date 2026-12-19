@@ -15,9 +15,8 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.shared.ktx.asTimeSecString
 import java.util.Date
-import javax.inject.Inject
 
-class PlayerEpisodesViewModel @Inject constructor(
+class PlayerEpisodesViewModel constructor(
     private val argExtra: PlayerExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val guidedRouter: GuidedRouter,

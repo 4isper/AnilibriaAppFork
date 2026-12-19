@@ -6,7 +6,6 @@ import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.EpisodesCheckerHolder
 import ru.radiationx.data.entity.db.EpisodeAccessDb
@@ -16,13 +15,12 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.mapper.toDb
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 17.02.18.
  */
-class EpisodesCheckerStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class EpisodesCheckerStorage constructor(
+    private val sharedPreferences: SharedPreferences,
     private val moshi: Moshi,
 ) : EpisodesCheckerHolder {
 

@@ -6,17 +6,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.YearsHolder
 import ru.radiationx.data.entity.domain.release.YearItem
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 17.02.18.
  */
-class YearsStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class YearsStorage constructor(
+    private val sharedPreferences: SharedPreferences,
 ) : YearsHolder {
 
     companion object {

@@ -6,7 +6,6 @@ import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.ReleaseUpdateHolder
 import ru.radiationx.data.entity.db.ReleaseUpdateDb
@@ -15,13 +14,12 @@ import ru.radiationx.data.entity.domain.release.ReleaseUpdate
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.mapper.toDb
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 18.02.18.
  */
-class ReleaseUpdateStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class ReleaseUpdateStorage constructor(
+    private val sharedPreferences: SharedPreferences,
     private val moshi: Moshi,
 ) : ReleaseUpdateHolder {
 

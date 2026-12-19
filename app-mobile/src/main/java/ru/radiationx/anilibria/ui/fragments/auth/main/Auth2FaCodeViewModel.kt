@@ -15,16 +15,14 @@ import ru.radiationx.anilibria.utils.messages.SystemMessenger
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.entity.domain.auth.WrongPasswordException
 import ru.radiationx.data.repository.AuthRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
 data class Auth2FaCodeExtra(
     val login: String,
     val password: String
-) : QuillExtra
+)
 
-class Auth2FaCodeViewModel @Inject constructor(
+class Auth2FaCodeViewModel constructor(
     private val argExtra: Auth2FaCodeExtra,
     private val router: Router,
     private val systemMessenger: SystemMessenger,

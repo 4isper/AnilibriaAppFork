@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.page
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.net.http.SslError
 import android.os.Bundle
 import android.view.View
@@ -23,9 +25,9 @@ import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.anilibria.utils.ToolbarHelper
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.datasource.remote.api.PageApi
-import ru.radiationx.quill.get
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.core.context.GlobalContext
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.WebResourceErrorCompat
 import ru.radiationx.shared.ktx.android.WebResourceRequestCompat
 import ru.radiationx.shared.ktx.android.WebViewClientCompat
@@ -57,7 +59,7 @@ class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragme
     private val argPath by lazy { getExtraNotNull<String>(ARG_PATH) }
 
     private val viewModel by viewModel<PageViewModel> {
-        PageExtra(path = argPath)
+        parametersOf(PageExtra(path = argPath), composeRouter())
     }
 
     private var pageTitle: String? = null
@@ -150,7 +152,7 @@ class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragme
             webViewScrollPos = it.getInt(WEB_VIEW_SCROLL_Y, 0)
         }
 
-        val template = get<Templates>().staticPageTemplate
+        val template = GlobalContext.get().get<Templates>().staticPageTemplate
         binding.webView.easyLoadData(
             apiConfig.siteUrl,
             template.generateWithTheme(appThemeController.getTheme())

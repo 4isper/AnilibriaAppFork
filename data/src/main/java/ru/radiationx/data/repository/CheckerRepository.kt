@@ -9,12 +9,11 @@ import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.remote.api.CheckerApi
 import ru.radiationx.data.entity.domain.updater.UpdateData
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 28.01.18.
  */
-class CheckerRepository @Inject constructor(
+class CheckerRepository constructor(
     private val checkerApi: CheckerApi,
     private val sharedBuildConfig: SharedBuildConfig,
 ) {

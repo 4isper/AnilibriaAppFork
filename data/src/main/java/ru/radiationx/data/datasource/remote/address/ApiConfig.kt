@@ -6,9 +6,8 @@ import kotlinx.coroutines.runBlocking
 import ru.radiationx.data.datasource.remote.Api
 import ru.radiationx.data.datasource.storage.ApiConfigStorage
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
-class ApiConfig @Inject constructor(
+class ApiConfig constructor(
     private val configChanger: ApiConfigChanger,
     private val apiConfigStorage: ApiConfigStorage,
 ) {

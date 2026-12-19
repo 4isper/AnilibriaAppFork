@@ -14,13 +14,11 @@ import com.github.terrakok.cicerone.androidx.AppNavigator
 import dev.androidbroadcast.vbpd.viewBinding
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.databinding.ActivityAuthBinding
-import ru.radiationx.anilibria.di.DimensionsModule
 import ru.radiationx.anilibria.navigation.BaseFragmentScreen
 import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.ui.activities.BaseActivity
 import ru.radiationx.anilibria.ui.common.BackButtonListener
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.getExtra
 
 
@@ -53,7 +51,6 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.DayNightAppTheme_NoActionBar)
         enableEdgeToEdge()
-        installModules(DimensionsModule())
         super.onCreate(savedInstanceState)
 
         binding.initInsets()

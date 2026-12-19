@@ -5,9 +5,8 @@ import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.LibriaCard
 import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.data.repository.HistoryRepository
-import javax.inject.Inject
 
-class WatchingHistoryViewModel @Inject constructor(
+class WatchingHistoryViewModel constructor(
     private val historyRepository: HistoryRepository,
     private val converter: CardsDataConverter,
     private val cardRouter: LibriaCardRouter

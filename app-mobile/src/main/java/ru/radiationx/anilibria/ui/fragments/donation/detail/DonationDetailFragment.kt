@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.donation.detail
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.doOnNextLayout
@@ -19,7 +21,7 @@ import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogFrag
 import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyDialogFragment
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
 import ru.radiationx.anilibria.utils.dimensions.getPaddingOffsets
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 
 class DonationDetailFragment : BaseDimensionsFragment(R.layout.fragment_donation_detail) {
@@ -33,7 +35,7 @@ class DonationDetailFragment : BaseDimensionsFragment(R.layout.fragment_donation
 
     private val recyclerPaddings by lazy { binding.donationRecycler.getPaddingOffsets() }
 
-    private val viewModel by viewModel<DonationDetailViewModel>()
+    private val viewModel by viewModel<DonationDetailViewModel> { parametersOf(composeRouter()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

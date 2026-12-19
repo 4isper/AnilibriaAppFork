@@ -2,9 +2,8 @@ package ru.radiationx.anilibria
 
 import android.content.Context
 import ru.radiationx.data.SharedBuildConfig
-import javax.inject.Inject
 
-class AppBuildConfig @Inject constructor(
+class AppBuildConfig constructor(
     private val context: Context,
 ) : SharedBuildConfig {
 

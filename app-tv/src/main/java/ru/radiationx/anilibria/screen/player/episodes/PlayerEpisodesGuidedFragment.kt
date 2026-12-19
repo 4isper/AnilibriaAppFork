@@ -1,12 +1,13 @@
 package ru.radiationx.anilibria.screen.player.episodes
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.GuidedAction
 import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class PlayerEpisodesGuidedFragment : BasePlayerGuidedFragment() {
@@ -14,7 +15,7 @@ class PlayerEpisodesGuidedFragment : BasePlayerGuidedFragment() {
     companion object {
     }
 
-    private val viewModel by viewModel<PlayerEpisodesViewModel> { argExtra }
+    private val viewModel by viewModel<PlayerEpisodesViewModel> { parametersOf(argExtra) }
 
     override fun onProvideTheme(): Int = R.style.AppTheme_Player_LeanbackWizard
 

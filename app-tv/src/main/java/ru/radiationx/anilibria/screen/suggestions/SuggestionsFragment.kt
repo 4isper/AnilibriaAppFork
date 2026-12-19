@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.suggestions
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.speech.SpeechRecognizer
 import android.view.View
@@ -29,10 +30,8 @@ import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowViewHolder
 import ru.radiationx.anilibria.ui.widget.manager.ExternalProgressManager
 import ru.radiationx.anilibria.ui.widget.manager.ExternalTextManager
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
-import ru.radiationx.quill.quillModule
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class SuggestionsFragment : SearchSupportFragment(), SearchSupportFragment.SearchResultProvider {
@@ -47,12 +46,9 @@ class SuggestionsFragment : SearchSupportFragment(), SearchSupportFragment.Searc
     private val resultViewModel by viewModel<SuggestionsResultViewModel>()
     private val recommendsViewModel by viewModel<SuggestionsRecommendsViewModel>()
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installModules(quillModule {
-            single<SuggestionsController>()
-        })
         super.onCreate(savedInstanceState)
     }
 

@@ -17,9 +17,8 @@ import ru.radiationx.data.repository.CheckerRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
-class UpdateViewModel @Inject constructor(
+class UpdateViewModel constructor(
     private val checkerRepository: CheckerRepository,
     private val guidedRouter: GuidedRouter,
     private val updateController: UpdateController,

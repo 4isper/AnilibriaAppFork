@@ -4,9 +4,8 @@ import android.content.Context
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.migration.MigrationExecutor
 import java.io.File
-import javax.inject.Inject
 
-class AppMigrationExecutor @Inject constructor(
+class AppMigrationExecutor constructor(
     private val context: Context,
     private val appPreferences: PreferencesHolder
 ) : MigrationExecutor {

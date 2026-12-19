@@ -10,9 +10,8 @@ import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.LibriaCard
 import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.data.interactors.ReleaseInteractor
-import javax.inject.Inject
 
-class DetailRelatedViewModel @Inject constructor(
+class DetailRelatedViewModel constructor(
     argExtra: DetailExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,

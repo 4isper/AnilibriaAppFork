@@ -9,16 +9,14 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
-import ru.radiationx.data.SimpleClient
 import ru.radiationx.data.datasource.remote.IClient
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import javax.inject.Inject
 
-class RemoteFileRepository @Inject constructor(
+class RemoteFileRepository constructor(
     private val context: Context,
-    @SimpleClient private val client: IClient,
+    private val client: IClient,
     private val holder: RemoteFileHolder,
 ) {
 

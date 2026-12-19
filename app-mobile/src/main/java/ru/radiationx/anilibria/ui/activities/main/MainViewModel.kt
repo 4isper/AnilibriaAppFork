@@ -20,7 +20,6 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import com.github.terrakok.cicerone.Router
 import timber.log.Timber
-import javax.inject.Inject
 
 data class MainScreenState(
     val selectedTab: String? = null,
@@ -28,7 +27,7 @@ data class MainScreenState(
     val mainLogicCompleted: Boolean = false,
 )
 
-class MainViewModel @Inject constructor(
+class MainViewModel constructor(
     private val router: Router,
     private val authRepository: AuthRepository,
     private val donationRepository: DonationRepository,

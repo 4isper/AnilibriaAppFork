@@ -8,16 +8,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import okio.buffer
 import okio.source
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.holders.DonationHolder
 import ru.radiationx.data.entity.response.donation.DonationInfoResponse
 import timber.log.Timber
-import javax.inject.Inject
 
-class DonationStorage @Inject constructor(
+class DonationStorage constructor(
     private val moshi: Moshi,
     private val context: Context,
-    @DataPreferences private val sharedPreferences: SharedPreferences
+    private val sharedPreferences: SharedPreferences
 ) : DonationHolder {
 
     companion object {

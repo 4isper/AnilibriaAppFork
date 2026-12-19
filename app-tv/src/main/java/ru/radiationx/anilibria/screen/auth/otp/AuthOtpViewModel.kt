@@ -13,9 +13,8 @@ import ru.radiationx.data.entity.domain.auth.OtpNotFoundException
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class AuthOtpViewModel @Inject constructor(
+class AuthOtpViewModel constructor(
     private val authRepository: AuthRepository,
     private val guidedRouter: GuidedRouter,
 ) : LifecycleViewModel() {

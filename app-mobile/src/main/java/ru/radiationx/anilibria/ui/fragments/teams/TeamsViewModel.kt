@@ -20,10 +20,9 @@ import ru.radiationx.data.repository.TeamsRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TeamsViewModel @Inject constructor(
+class TeamsViewModel constructor(
     private val router: Router,
     private val repository: TeamsRepository,
     private val systemUtils: SystemUtils,

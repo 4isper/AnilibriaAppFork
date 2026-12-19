@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.fragments.auth.main
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -11,8 +12,8 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.databinding.FragmentAuth2faCodeBinding
 import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.addTextChangeListener
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
@@ -35,9 +36,11 @@ class Auth2FaCodeFragment :
     }
 
     private val viewModel by viewModel<Auth2FaCodeViewModel> {
-        Auth2FaCodeExtra(
-            login = getExtraNotNull(ARG_LOGIN),
-            password = getExtraNotNull(ARG_PASSWORD)
+        parametersOf(
+            Auth2FaCodeExtra(
+                login = getExtraNotNull(ARG_LOGIN),
+                password = getExtraNotNull(ARG_PASSWORD)
+            )
         )
     }
 

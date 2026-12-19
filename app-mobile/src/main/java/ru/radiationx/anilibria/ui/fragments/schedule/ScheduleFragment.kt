@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.schedule
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.doOnLayout
@@ -16,7 +18,7 @@ import ru.radiationx.anilibria.ui.fragments.SharedProvider
 import ru.radiationx.anilibria.ui.fragments.ToolbarShadowController
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.utils.ToolbarHelper
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
@@ -47,7 +49,7 @@ class ScheduleFragment :
     )
 
     private val viewModel by viewModel<ScheduleViewModel> {
-        ScheduleExtra(day = getExtra(ARG_DAY))
+        parametersOf(ScheduleExtra(day = getExtra(ARG_DAY)), composeRouter())
     }
 
     private val releaseDialog by releaseItemDialog(

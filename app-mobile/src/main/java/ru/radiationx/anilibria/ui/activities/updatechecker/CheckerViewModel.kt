@@ -14,17 +14,15 @@ import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.toLocalFile
 import ru.radiationx.data.entity.domain.updater.UpdateData
 import ru.radiationx.data.repository.CheckerRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
 data class CheckerExtra(
     val forceLoad: Boolean,
-) : QuillExtra
+)
 
-class CheckerViewModel @Inject constructor(
+class CheckerViewModel constructor(
     private val argExtra: CheckerExtra,
     private val checkerRepository: CheckerRepository,
     private val errorHandler: IErrorHandler,

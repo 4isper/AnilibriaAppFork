@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.favorites
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
@@ -26,7 +28,7 @@ import ru.radiationx.anilibria.ui.fragments.ToolbarShadowController
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.ui.fragments.release.list.ReleasesAdapter
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
 import ru.radiationx.shared_app.controllers.loaderpage.hasAnyLoading
 
@@ -71,7 +73,7 @@ class FavoritesFragment :
         )
     }
 
-    private val viewModel by viewModel<FavoritesViewModel>()
+    private val viewModel by viewModel<FavoritesViewModel> { parametersOf(composeRouter()) }
 
     private val releaseDialog by releaseItemDialog(
         onCopyClick = { viewModel.onCopyClick(it) },

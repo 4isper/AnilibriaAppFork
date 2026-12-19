@@ -6,9 +6,8 @@ import android.text.TextUtils
 import android.widget.Toast
 import ru.radiationx.data.SharedBuildConfig
 import timber.log.Timber
-import javax.inject.Inject
 
-class MigrationDataSourceImpl @Inject constructor(
+class MigrationDataSourceImpl constructor(
     private val context: Context,
     private val defaultPreferences: SharedPreferences,
     private val sharedBuildConfig: SharedBuildConfig,

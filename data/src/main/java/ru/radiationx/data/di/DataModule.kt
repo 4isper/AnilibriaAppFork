@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package ru.radiationx.data.di
 
 import android.content.Context
@@ -10,11 +8,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionSpec
-import ru.radiationx.data.ApiClient
-import ru.radiationx.data.DataPreferences
-import ru.radiationx.data.MainClient
+import org.koin.core.module.Module
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import org.koin.core.module.dsl.singleOf
 import ru.radiationx.data.R
-import ru.radiationx.data.SimpleClient
 import ru.radiationx.data.datasource.holders.AuthHolder
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.DonationHolder
@@ -77,12 +75,14 @@ import ru.radiationx.data.di.providers.SimpleOkHttpProvider
 import ru.radiationx.data.downloader.RemoteFileHolder
 import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.RemoteFileStorage
+import ru.radiationx.data.interactors.ConfiguringInteractor
 import ru.radiationx.data.interactors.HistoryRuntimeCache
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
+import ru.radiationx.data.historyfile.HistoryFileRepository
 import ru.radiationx.data.migration.MigrationDataSource
-import ru.radiationx.data.notifications.NewEpisodesStorage
 import ru.radiationx.data.migration.MigrationDataSourceImpl
+import ru.radiationx.data.notifications.NewEpisodesStorage
 import ru.radiationx.data.player.PlayerCacheDataSourceProvider
 import ru.radiationx.data.player.PlayerDataSourceProvider
 import ru.radiationx.data.repository.AuthRepository
@@ -102,17 +102,14 @@ import ru.radiationx.data.repository.YoutubeRepository
 import ru.radiationx.data.sslcompat.SslCompat
 import ru.radiationx.data.system.ApiUtils
 import ru.radiationx.data.system.AppCookieJar
-import ru.radiationx.quill.QuillModule
-import javax.inject.Inject
-import javax.inject.Provider
 
-class DataModule(context: Context) : QuillModule() {
+@Suppress("DEPRECATION")
+val dataModule: Module = module {
 
-    init {
-
-
-        instance<SslCompat> {
-            val rawCertResources = listOf(
+    single {
+        SslCompat(
+            context = get(),
+            rawCertResources = listOf(
                 R.raw.gsr4,
                 R.raw.gtsr1,
                 R.raw.gtsr2,
@@ -120,141 +117,144 @@ class DataModule(context: Context) : QuillModule() {
                 R.raw.gtsr4,
                 R.raw.isrg_root_x1,
                 R.raw.isrg_root_x2,
-            )
-            val connectionSpecs = listOf(
+            ),
+            connectionSpecs = listOf(
                 ConnectionSpec.COMPATIBLE_TLS,
                 ConnectionSpec.CLEARTEXT
             )
-            SslCompat(context, rawCertResources, connectionSpecs)
-        }
-
-        instance<Moshi> {
-            Moshi.Builder().build()
-        }
-
-
-        singleProvider<SharedPreferences, PreferencesProvider>()
-        singleProvider<SharedPreferences, DataPreferencesProvider>(DataPreferences::class)
-
-        singleImpl<MigrationDataSource, MigrationDataSourceImpl>()
-
-        single<PreferencesStorage>()
-
-        singleImpl<PreferencesHolder, PreferencesStorage>()
-        singleImpl<EpisodesCheckerHolder, EpisodesCheckerStorage>()
-        singleImpl<HistoryHolder, HistoryStorage>()
-        singleImpl<ReleaseUpdateHolder, ReleaseUpdateStorage>()
-        single<NewEpisodesStorage>()
-        singleImpl<GenresHolder, GenresStorage>()
-        singleImpl<YearsHolder, YearsStorage>()
-        singleImpl<SocialAuthHolder, SocialAuthStorage>()
-        singleImpl<MenuHolder, MenuStorage>()
-        singleImpl<DownloadsHolder, DownloadsStorage>()
-        singleImpl<DonationHolder, DonationStorage>()
-        singleImpl<TeamsHolder, TeamsStorage>()
-        singleImpl<RemoteFileHolder, RemoteFileStorage>()
-
-        singleImpl<CookieHolder, CookiesStorage>()
-        singleImpl<UserHolder, UserStorage>()
-        singleImpl<AuthHolder, AuthStorage>()
-
-        single<ApiConfigChanger>()
-
-        single<AppCookieJar>()
-        single<UnauthorizedInterceptor>()
-        single<ApiConfig>()
-        single<ApiConfigStorage>()
-
-
-        single<PlayerOkHttpProvider>()
-        single<SimpleOkHttpProvider>()
-        single<MainOkHttpProvider>()
-        single<ApiOkHttpProvider>()
-
-        single<SimpleClientWrapper>()
-        single<MainClientWrapper>()
-        single<ApiClientWrapper>()
-
-        singleImpl<IClient, SimpleNetworkClient>(SimpleClient::class)
-        singleImpl<IClient, MainNetworkClient>(MainClient::class)
-        singleImpl<IClient, ApiNetworkClient>(ApiClient::class)
-
-        singleImpl<IApiUtils, ApiUtils>()
-
-        single<AuthParser>()
-        single<PagesParser>()
-        single<PagesParser>()
-
-        single<AuthApi>()
-        single<CheckerApi>()
-        single<ConfigurationApi>()
-        single<FavoriteApi>()
-        single<ReleaseApi>()
-        single<SearchApi>()
-        single<PageApi>()
-        single<YoutubeApi>()
-        single<ScheduleApi>()
-        single<FeedApi>()
-        single<MenuApi>()
-        single<DonationApi>()
-        single<TeamsApi>()
-
-        single<AuthRepository>()
-        single<ReleaseRepository>()
-        single<ConfigurationRepository>()
-        single<SearchRepository>()
-        single<PageRepository>()
-        single<CheckerRepository>()
-        single<HistoryRepository>()
-        single<FavoriteRepository>()
-        single<YoutubeRepository>()
-        single<ScheduleRepository>()
-        single<FeedRepository>()
-        single<MenuRepository>()
-        single<DonationRepository>()
-        single<TeamsRepository>()
-        single<RemoteFileRepository>()
-
-        single<ReleaseUpdateMiddleware>()
-
-        single<ReleaseInteractor>()
-
-        single<HistoryRuntimeCache>()
-
-
-        /* Player */
-        single<PlayerDataSourceProvider>()
-        single<PlayerCacheDataSourceProvider>()
+        )
     }
 
-    class PreferencesProvider @Inject constructor(
-        private val context: Context,
-    ) : Provider<SharedPreferences> {
-        @Suppress("DEPRECATION")
-        override fun get(): SharedPreferences {
-            // for strict-mode pass
-            return runBlocking {
-                withContext(Dispatchers.IO) {
-                    PreferenceManager.getDefaultSharedPreferences(context)
-                }
+    single<Moshi> { Moshi.Builder().build() }
+
+    single<SharedPreferences> { PreferencesProvider(get()).get() }
+    single<SharedPreferences>(DataPreferencesQualifier) { DataPreferencesProvider(get()).get() }
+
+    single<MigrationDataSource> { MigrationDataSourceImpl(get(), get(), get(), get()) }
+
+    single { PreferencesStorage(get(), get()) } bind PreferencesHolder::class
+    single { EpisodesCheckerStorage(get(qualifier = DataPreferencesQualifier), get()) } bind EpisodesCheckerHolder::class
+    single { HistoryStorage(get(qualifier = DataPreferencesQualifier)) } bind HistoryHolder::class
+    single { ReleaseUpdateStorage(get(qualifier = DataPreferencesQualifier), get()) } bind ReleaseUpdateHolder::class
+    single { NewEpisodesStorage(get(qualifier = DataPreferencesQualifier), get()) }
+    single { GenresStorage(get(qualifier = DataPreferencesQualifier)) } bind GenresHolder::class
+    single { YearsStorage(get(qualifier = DataPreferencesQualifier)) } bind YearsHolder::class
+    single { SocialAuthStorage(get(qualifier = DataPreferencesQualifier)) } bind SocialAuthHolder::class
+    single { MenuStorage(get(qualifier = DataPreferencesQualifier)) } bind MenuHolder::class
+    single { DownloadsStorage(get(qualifier = DataPreferencesQualifier)) } bind DownloadsHolder::class
+    single {
+        DonationStorage(
+            moshi = get(),
+            context = get(),
+            sharedPreferences = get(qualifier = DataPreferencesQualifier)
+        )
+    } bind DonationHolder::class
+    single { TeamsStorage(get(), get(qualifier = DataPreferencesQualifier)) } bind TeamsHolder::class
+    single { RemoteFileStorage(get(qualifier = DataPreferencesQualifier), get()) } bind RemoteFileHolder::class
+
+    single { CookiesStorage(get()) } bind CookieHolder::class
+    single { UserStorage(get()) } bind UserHolder::class
+    single { AuthStorage(get(qualifier = DataPreferencesQualifier)) } bind AuthHolder::class
+
+    singleOf(::ApiConfigChanger)
+    single { ApiConfigStorage(get(qualifier = DataPreferencesQualifier), get()) }
+    singleOf(::ApiConfig)
+
+    singleOf(::AppCookieJar)
+    singleOf(::UnauthorizedInterceptor)
+
+    singleOf(::PlayerOkHttpProvider)
+    singleOf(::SimpleOkHttpProvider)
+    singleOf(::MainOkHttpProvider)
+    singleOf(::ApiOkHttpProvider)
+
+    singleOf(::SimpleClientWrapper)
+    singleOf(::MainClientWrapper)
+    singleOf(::ApiClientWrapper)
+
+    single<IClient>(SimpleClientQualifier) { SimpleNetworkClient(get(), get()) }
+    single<IClient>(MainClientQualifier) { MainNetworkClient(get(), get()) }
+    single<IClient>(ApiClientQualifier) { ApiNetworkClient(get(), get()) }
+
+    singleOf(::ApiUtils) bind IApiUtils::class
+
+    singleOf(::AuthParser)
+    singleOf(::PagesParser)
+
+    single { AuthApi(get(ApiClientQualifier), get(), get(), get()) }
+    single { CheckerApi(get(MainClientQualifier), get(), get()) }
+    single { ConfigurationApi(get(MainClientQualifier), get(), get()) }
+    single { FavoriteApi(get(ApiClientQualifier), get(), get()) }
+    single { ReleaseApi(get(ApiClientQualifier), get(), get()) }
+    single { SearchApi(get(ApiClientQualifier), get(), get()) }
+    single { PageApi(get(ApiClientQualifier), get(), get(), get()) }
+    single { YoutubeApi(get(ApiClientQualifier), get(), get()) }
+    single { ScheduleApi(get(ApiClientQualifier), get(), get()) }
+    single { FeedApi(get(ApiClientQualifier), get(), get()) }
+    single { MenuApi(get(ApiClientQualifier), get(), get()) }
+    single { DonationApi(get(ApiClientQualifier), get(MainClientQualifier), get(), get()) }
+    single { TeamsApi(get(ApiClientQualifier), get(), get()) }
+
+    singleOf(::AuthRepository)
+    singleOf(::ReleaseRepository)
+    singleOf(::ConfigurationRepository)
+    singleOf(::SearchRepository)
+    single { PageRepository(get(MainClientQualifier), get()) }
+    singleOf(::CheckerRepository)
+    singleOf(::HistoryRepository)
+    singleOf(::FavoriteRepository)
+    singleOf(::YoutubeRepository)
+    singleOf(::ScheduleRepository)
+    singleOf(::FeedRepository)
+    singleOf(::MenuRepository)
+    singleOf(::DonationRepository)
+    singleOf(::TeamsRepository)
+    single {
+        RemoteFileRepository(
+            context = get(),
+            client = get(SimpleClientQualifier),
+            holder = get()
+        )
+    }
+
+    singleOf(::ReleaseUpdateMiddleware)
+
+    singleOf(::ReleaseInteractor)
+
+    singleOf(::HistoryRuntimeCache)
+    singleOf(::ConfiguringInteractor)
+    singleOf(::HistoryFileRepository)
+
+    /* Player */
+    singleOf(::PlayerDataSourceProvider)
+    singleOf(::PlayerCacheDataSourceProvider)
+}
+
+class PreferencesProvider(
+    private val context: Context,
+) {
+    fun get(): SharedPreferences {
+        // for strict-mode pass
+        return runBlocking {
+            withContext(Dispatchers.IO) {
+                PreferenceManager.getDefaultSharedPreferences(context)
             }
         }
     }
+}
 
-    class DataPreferencesProvider @Inject constructor(
-        private val context: Context,
-    ) : Provider<SharedPreferences> {
-        override fun get(): SharedPreferences {
-            // for strict-mode pass
-            return runBlocking {
-                withContext(Dispatchers.IO) {
-                    context.getSharedPreferences(
-                        "${context.packageName}_datastorage",
-                        Context.MODE_PRIVATE
-                    )
-                }
+class DataPreferencesProvider(
+    private val context: Context,
+) {
+    fun get(): SharedPreferences {
+        // for strict-mode pass
+        return runBlocking {
+            withContext(Dispatchers.IO) {
+                context.getSharedPreferences(
+                    "${context.packageName}_datastorage",
+                    Context.MODE_PRIVATE
+                )
             }
         }
     }
-
 }

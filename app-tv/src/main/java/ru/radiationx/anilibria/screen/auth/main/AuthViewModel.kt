@@ -7,9 +7,8 @@ import ru.radiationx.anilibria.screen.AuthCredentialsGuidedScreen
 import ru.radiationx.anilibria.screen.AuthOtpGuidedScreen
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.data.repository.AuthRepository
-import javax.inject.Inject
 
-class AuthViewModel @Inject constructor(
+class AuthViewModel constructor(
     private val authRepository: AuthRepository,
     private val guidedRouter: GuidedRouter
 ) : LifecycleViewModel() {

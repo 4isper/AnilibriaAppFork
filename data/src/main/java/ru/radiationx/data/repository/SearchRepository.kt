@@ -23,9 +23,8 @@ import ru.radiationx.data.entity.mapper.toYearItem
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
 import ru.radiationx.data.system.ApiUtils
 import ru.radiationx.shared.ktx.capitalizeDefault
-import javax.inject.Inject
 
-class SearchRepository @Inject constructor(
+class SearchRepository constructor(
     private val searchApi: SearchApi,
     private val releaseApi: ReleaseApi,
     private val genresHolder: GenresHolder,

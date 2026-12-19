@@ -9,12 +9,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.CookieHolder.Companion.cookieNames
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 30.12.17.
  */
-class CookiesStorage @Inject constructor(
+class CookiesStorage constructor(
     private val sharedPreferences: SharedPreferences,
 ) : CookieHolder {
 

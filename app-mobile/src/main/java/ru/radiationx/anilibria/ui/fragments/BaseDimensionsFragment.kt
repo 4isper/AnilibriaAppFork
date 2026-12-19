@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
 import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 
 abstract class BaseDimensionsFragment(
     @LayoutRes contentLayoutId: Int

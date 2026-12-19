@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.watching
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
@@ -15,23 +16,23 @@ import ru.radiationx.anilibria.extension.applyCard
 import ru.radiationx.anilibria.extension.createCardsRowBy
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowViewHolder
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.subscribeTo
-import ru.radiationx.shared_app.di.quillParentViewModel
+import ru.radiationx.anilibria.screen.parentViewModel
 
 class WatchingFragment : RowsSupportFragment() {
 
     private val rowsPresenter by lazy { CustomListRowPresenter() }
     private val rowsAdapter by lazy { ArrayObjectAdapter(rowsPresenter) }
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
-    private val watchingViewModel by quillParentViewModel<WatchingViewModel>()
+    private val watchingViewModel by parentViewModel<WatchingViewModel>()
 
-    private val historyViewModel by quillParentViewModel<WatchingHistoryViewModel>()
-    private val continueViewModel by quillParentViewModel<WatchingContinueViewModel>()
-    private val favoritesViewModel by quillParentViewModel<WatchingFavoritesViewModel>()
-    private val recommendsViewModel by quillParentViewModel<WatchingRecommendsViewModel>()
+    private val historyViewModel by parentViewModel<WatchingHistoryViewModel>()
+    private val continueViewModel by parentViewModel<WatchingContinueViewModel>()
+    private val favoritesViewModel by parentViewModel<WatchingFavoritesViewModel>()
+    private val recommendsViewModel by parentViewModel<WatchingRecommendsViewModel>()
 
     private fun getViewModel(rowId: Long): BaseCardsViewModel? = when (rowId) {
         WatchingViewModel.HISTORY_ROW_ID -> historyViewModel

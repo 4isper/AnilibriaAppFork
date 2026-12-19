@@ -5,9 +5,8 @@ import okhttp3.Interceptor
 import okhttp3.Response
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.UserHolder
-import javax.inject.Inject
 
-class UnauthorizedInterceptor @Inject constructor(
+class UnauthorizedInterceptor constructor(
     private val tokenHolder: UserHolder,
     private val cookieHolder: CookieHolder,
 ) : Interceptor {

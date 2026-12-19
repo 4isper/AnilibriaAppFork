@@ -17,8 +17,8 @@ import ru.radiationx.anilibria.databinding.ActivityMoonBinding
 import ru.radiationx.anilibria.extension.generateWithTheme
 import ru.radiationx.anilibria.ui.common.Templates
 import ru.radiationx.data.datasource.remote.address.ApiConfig
-import ru.radiationx.quill.get
-import ru.radiationx.quill.inject
+import org.koin.core.context.GlobalContext
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.WebResourceErrorCompat
 import ru.radiationx.shared.ktx.android.WebResourceRequestCompat
 import ru.radiationx.shared.ktx.android.WebViewClientCompat
@@ -138,7 +138,7 @@ class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
     private fun loadUrl() {
         val releaseUrl = "${apiConfig.widgetsSiteUrl}/release/$argReleaseCode.html\""
 
-        val template = get<Templates>().videoPageTemplate
+        val template = GlobalContext.get().get<Templates>().videoPageTemplate
         template.setVariableOpt("iframe_url", argUrl)
 
         binding.webView.easyLoadData(releaseUrl, template.generateWithTheme(AppTheme.DARK))

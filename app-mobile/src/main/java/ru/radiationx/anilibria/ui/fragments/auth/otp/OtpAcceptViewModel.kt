@@ -12,9 +12,8 @@ import ru.radiationx.data.entity.domain.auth.OtpAcceptedException
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
-class OtpAcceptViewModel @Inject constructor(
+class OtpAcceptViewModel constructor(
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
 ) : ViewModel() {

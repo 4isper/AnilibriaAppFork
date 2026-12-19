@@ -4,7 +4,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.ksp)
 }
 
 fun getDateTime(): String {
@@ -142,7 +141,6 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
-    implementation(project(":quill-di"))
     implementation(project(":media-mobile"))
     implementation(project(":taiwa"))
     implementation(project(":envoy"))
@@ -176,14 +174,14 @@ dependencies {
 
     implementation(libs.materialprogressbar)
 
-    compileOnly(libs.toothpick)
-    ksp(libs.toothpick.compiler)
 
     implementation(libs.androidnetworktools)
 
 
 
     implementation(libs.viewbindingpropertydelegate)
+
+    implementation(libs.koin.android)
 
     testImplementation(libs.junit)
 }

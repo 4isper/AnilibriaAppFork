@@ -16,7 +16,7 @@ import ru.radiationx.anilibria.ui.adapters.ListItem
 import ru.radiationx.anilibria.ui.adapters.PlaylistEpisodeListItem
 import ru.radiationx.anilibria.ui.adapters.feed.FeedSectionDelegate
 import ru.radiationx.anilibria.ui.common.adapters.ListItemAdapter
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.launchInResumed
 import taiwa.dialogs.TaiwaDialogFragment
 

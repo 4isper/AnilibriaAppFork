@@ -7,9 +7,8 @@ import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.SearchRepository
-import javax.inject.Inject
 
-class SuggestionsRecommendsViewModel @Inject constructor(
+class SuggestionsRecommendsViewModel constructor(
     private val searchRepository: SearchRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,

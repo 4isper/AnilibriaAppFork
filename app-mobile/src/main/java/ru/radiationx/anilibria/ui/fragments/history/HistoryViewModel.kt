@@ -25,12 +25,11 @@ import ru.radiationx.shared_app.common.SystemUtils
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoader
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 18.02.18.
  */
-class HistoryViewModel @Inject constructor(
+class HistoryViewModel constructor(
     private val router: Router,
     private val historyRepository: HistoryRepository,
     private val shortcutHelper: ShortcutHelper,

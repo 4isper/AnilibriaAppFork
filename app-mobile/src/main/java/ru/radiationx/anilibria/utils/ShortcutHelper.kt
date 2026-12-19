@@ -22,10 +22,9 @@ import ru.radiationx.shared.ktx.android.use
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.imageloader.loadImageBitmap
 import timber.log.Timber
-import javax.inject.Inject
 import kotlin.math.min
 
-class ShortcutHelper @Inject constructor(
+class ShortcutHelper constructor(
     private val context: Context,
 ) {
 

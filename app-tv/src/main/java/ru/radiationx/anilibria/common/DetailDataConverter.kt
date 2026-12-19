@@ -8,9 +8,8 @@ import ru.radiationx.data.entity.domain.schedule.ScheduleDay
 import ru.radiationx.shared.ktx.capitalizeDefault
 import java.text.NumberFormat
 import java.util.Calendar
-import javax.inject.Inject
 
-class DetailDataConverter @Inject constructor() {
+class DetailDataConverter constructor() {
 
     fun toDetail(
         releaseItem: Release,

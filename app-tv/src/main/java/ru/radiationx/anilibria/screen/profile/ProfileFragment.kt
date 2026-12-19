@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.profile
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isGone
@@ -13,8 +14,8 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.GradientBackgroundManager
 import ru.radiationx.anilibria.databinding.FragmentProfileBinding
-import ru.radiationx.quill.inject
-import ru.radiationx.shared_app.di.quillParentViewModel
+import org.koin.android.ext.android.inject
+import ru.radiationx.anilibria.screen.parentViewModel
 import ru.radiationx.shared_app.imageloader.showImageUrl
 
 class ProfileFragment : Fragment(R.layout.fragment_profile),
@@ -22,9 +23,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile),
 
     private val binding by viewBinding<FragmentProfileBinding>()
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
-    private val viewModel by quillParentViewModel<ProfileViewModel>()
+    private val viewModel by parentViewModel<ProfileViewModel>()
 
     private val selfMainFragmentAdapter by lazy { BrowseSupportFragment.MainFragmentAdapter(this) }
 

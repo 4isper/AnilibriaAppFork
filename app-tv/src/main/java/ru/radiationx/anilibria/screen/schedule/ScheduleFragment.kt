@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.schedule
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.app.BrowseSupportFragment
@@ -16,8 +17,8 @@ import ru.radiationx.anilibria.extension.applyCard
 import ru.radiationx.anilibria.ui.presenter.CardPresenterSelector
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowViewHolder
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class ScheduleFragment : BrowseSupportFragment() {
@@ -27,7 +28,7 @@ class ScheduleFragment : BrowseSupportFragment() {
 
     private val viewModel by viewModel<ScheduleViewModel>()
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

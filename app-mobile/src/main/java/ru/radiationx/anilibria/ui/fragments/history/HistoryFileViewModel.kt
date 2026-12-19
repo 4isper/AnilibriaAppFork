@@ -9,9 +9,8 @@ import ru.radiationx.anilibria.utils.messages.SystemMessenger
 import ru.radiationx.data.historyfile.HistoryFileRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
-class HistoryFileViewModel @Inject constructor(
+class HistoryFileViewModel constructor(
     private val historyFileRepository: HistoryFileRepository,
     private val systemUtils: SystemUtils,
     private val errorHandler: ErrorHandler,

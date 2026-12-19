@@ -10,12 +10,11 @@ import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 03.02.18.
  */
-class PreferencesStorage @Inject constructor(
+class PreferencesStorage constructor(
     private val sharedPreferences: SharedPreferences,
     private val sharedBuildConfig: SharedBuildConfig,
 ) : PreferencesHolder {

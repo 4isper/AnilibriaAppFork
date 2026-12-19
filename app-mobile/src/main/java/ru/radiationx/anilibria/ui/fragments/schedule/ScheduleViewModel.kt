@@ -19,19 +19,17 @@ import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.schedule.ScheduleDay
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.ScheduleRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.asDayName
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import java.util.Calendar
-import javax.inject.Inject
 
 data class ScheduleExtra(
     val day: Int?,
-) : QuillExtra
+)
 
-class ScheduleViewModel @Inject constructor(
+class ScheduleViewModel constructor(
     private val argExtra: ScheduleExtra,
     private val scheduleRepository: ScheduleRepository,
     private val router: Router,

@@ -20,9 +20,8 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class AppLauncherViewModel @Inject constructor(
+class AppLauncherViewModel constructor(
     private val apiConfig: ApiConfig,
     private val router: Router,
     private val authRepository: AuthRepository

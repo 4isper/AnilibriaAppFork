@@ -12,9 +12,8 @@ import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.shared_app.controllers.loadersearch.SearchLoader
 import ru.radiationx.shared_app.controllers.loadersearch.SearchQuery
 import ru.radiationx.shared_app.controllers.loadersingle.mapData
-import javax.inject.Inject
 
-class SuggestionsResultViewModel @Inject constructor(
+class SuggestionsResultViewModel constructor(
     private val searchRepository: SearchRepository,
     private val cardRouter: LibriaCardRouter,
     private val suggestionsController: SuggestionsController,

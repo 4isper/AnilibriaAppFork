@@ -14,9 +14,8 @@ import ru.radiationx.data.entity.domain.other.ProfileItem
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class ProfileViewModel @Inject constructor(
+class ProfileViewModel constructor(
     private val authRepository: AuthRepository,
     private val guidedRouter: GuidedRouter
 ) : LifecycleViewModel() {

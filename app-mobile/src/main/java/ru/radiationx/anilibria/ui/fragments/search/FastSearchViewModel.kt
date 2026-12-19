@@ -20,9 +20,8 @@ import ru.radiationx.shared_app.controllers.loadersearch.SearchLoader
 import ru.radiationx.shared_app.controllers.loadersearch.SearchQuery
 import ru.radiationx.shared_app.controllers.loadersingle.mapData
 import java.net.URLEncoder
-import javax.inject.Inject
 
-class FastSearchViewModel @Inject constructor(
+class FastSearchViewModel constructor(
     private val searchRepository: SearchRepository,
     private val router: Router,
     private val systemUtils: SystemUtils,

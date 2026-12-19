@@ -14,9 +14,8 @@ import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.SearchRepository
-import javax.inject.Inject
 
-class DetailRecommendsViewModel @Inject constructor(
+class DetailRecommendsViewModel constructor(
     argExtra: DetailExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val searchRepository: SearchRepository,

@@ -7,9 +7,8 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.common.BaseRowsViewModel
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.repository.AuthRepository
-import javax.inject.Inject
 
-class MainViewModel @Inject constructor(
+class MainViewModel constructor(
     authRepository: AuthRepository,
 ) : BaseRowsViewModel() {
 

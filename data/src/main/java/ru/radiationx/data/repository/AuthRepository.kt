@@ -20,12 +20,11 @@ import ru.radiationx.data.entity.domain.other.ProfileItem
 import ru.radiationx.data.entity.mapper.toDomain
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 30.12.17.
  */
-class AuthRepository @Inject constructor(
+class AuthRepository constructor(
     private val authApi: AuthApi,
     private val userHolder: UserHolder,
     private val authHolder: AuthHolder,

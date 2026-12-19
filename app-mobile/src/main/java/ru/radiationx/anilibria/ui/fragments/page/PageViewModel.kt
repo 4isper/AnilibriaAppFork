@@ -10,15 +10,13 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.data.entity.domain.page.PageLibria
 import ru.radiationx.data.repository.PageRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
 data class PageExtra(
     val path: String,
-) : QuillExtra
+)
 
-class PageViewModel @Inject constructor(
+class PageViewModel constructor(
     argExtra: PageExtra,
     private val pageRepository: PageRepository,
     private val router: Router,

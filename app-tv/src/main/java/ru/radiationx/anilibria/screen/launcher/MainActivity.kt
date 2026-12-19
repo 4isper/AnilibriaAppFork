@@ -4,21 +4,18 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import ru.radiationx.anilibria.R
+import ru.radiationx.anilibria.common.GradientBackgroundManager
 import ru.radiationx.anilibria.common.fragment.GuidedStepNavigator
 import ru.radiationx.anilibria.contentprovider.suggestions.SuggestionsContentProvider
-import ru.radiationx.anilibria.di.ActivityModule
-import ru.radiationx.anilibria.di.NavigationModule
-import ru.radiationx.anilibria.di.PlayerModule
-import ru.radiationx.anilibria.di.SearchModule
-import ru.radiationx.anilibria.di.UpdateModule
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 import com.github.terrakok.cicerone.NavigatorHolder
 
 class MainActivity : FragmentActivity() {
+
+    val backgroundManager: GradientBackgroundManager by lazy { GradientBackgroundManager(this) }
 
     private val viewModel: AppLauncherViewModel by viewModel()
 
@@ -33,13 +30,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.AppTheme)
-        installModules(
-            ActivityModule(this),
-            NavigationModule(),
-            PlayerModule(),
-            UpdateModule(),
-            SearchModule(),
-        )
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_fragments)
         lifecycle.addObserver(viewModel)

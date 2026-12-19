@@ -13,9 +13,8 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
-class DonationDetailViewModel @Inject constructor(
+class DonationDetailViewModel constructor(
     private val router: Router,
     private val donationRepository: DonationRepository,
     private val systemUtils: SystemUtils

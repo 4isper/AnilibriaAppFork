@@ -41,9 +41,8 @@ import ru.radiationx.data.repository.FavoriteRepository
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
-class ReleaseInfoViewModel @Inject constructor(
+class ReleaseInfoViewModel constructor(
     private val argExtra: ReleaseExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val authRepository: AuthRepository,

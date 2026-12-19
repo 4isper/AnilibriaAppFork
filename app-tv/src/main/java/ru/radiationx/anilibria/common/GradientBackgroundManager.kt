@@ -25,9 +25,8 @@ import ru.radiationx.shared.ktx.android.getCompatColor
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.imageloader.loadImageBitmap
 import timber.log.Timber
-import javax.inject.Inject
 
-class GradientBackgroundManager @Inject constructor(
+class GradientBackgroundManager constructor(
     private val activity: FragmentActivity,
 ) {
 

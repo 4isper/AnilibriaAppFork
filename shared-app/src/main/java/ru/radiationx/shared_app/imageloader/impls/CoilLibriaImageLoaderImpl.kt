@@ -21,9 +21,8 @@ import ru.radiationx.shared_app.R
 import ru.radiationx.shared_app.imageloader.ImageLoaderScopeConfig
 import ru.radiationx.shared_app.imageloader.LibriaImageLoader
 import ru.radiationx.shared_app.imageloader.utils.toCacheKey
-import javax.inject.Inject
 
-class CoilLibriaImageLoaderImpl @Inject constructor(
+class CoilLibriaImageLoaderImpl constructor(
     private val context: Context,
     private val apiClientWrapper: ApiClientWrapper,
 ) : LibriaImageLoader {

@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.fragments.auth.social
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebSettings
@@ -19,8 +20,8 @@ import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
 import ru.radiationx.anilibria.ui.fragments.auth.PageErrorWebViewClient
 import ru.radiationx.anilibria.ui.fragments.auth.AuthPatternWebViewClient
 import ru.radiationx.data.datasource.remote.address.ApiConfig
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.setWebViewClientCompat
@@ -65,7 +66,7 @@ class AuthSocialFragment :
     }
 
     private val viewModel by viewModel<AuthSocialViewModel> {
-        AuthSocialExtra(key = getExtraNotNull(ARG_KEY))
+        parametersOf(AuthSocialExtra(key = getExtraNotNull(ARG_KEY)))
     }
 
     private val errorTaiwa by bottomSheetTaiwa {

@@ -1,9 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.comments
 
 import android.content.Context
-import javax.inject.Inject
 
-class VkCommentsCss @Inject constructor(
+class VkCommentsCss constructor(
     private val context: Context
 ) {
 

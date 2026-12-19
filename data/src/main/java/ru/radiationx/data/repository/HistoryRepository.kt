@@ -14,12 +14,11 @@ import ru.radiationx.data.entity.domain.HistoryReleases
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.interactors.HistoryRuntimeCache
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 18.02.18.
  */
-class HistoryRepository @Inject constructor(
+class HistoryRepository constructor(
     private val historyStorage: HistoryHolder,
     private val updateHolder: ReleaseUpdateHolder,
     private val historyRuntimeCache: HistoryRuntimeCache,

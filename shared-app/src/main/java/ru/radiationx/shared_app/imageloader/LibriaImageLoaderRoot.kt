@@ -1,10 +1,10 @@
 package ru.radiationx.shared_app.imageloader
 
-import ru.radiationx.quill.Quill
+import org.koin.core.context.GlobalContext
 
 internal object LibriaImageLoaderRoot {
 
     fun getImpl(): LibriaImageLoader {
-        return Quill.getRootScope().get(LibriaImageLoader::class)
+        return GlobalContext.get().get<LibriaImageLoader>()
     }
 }

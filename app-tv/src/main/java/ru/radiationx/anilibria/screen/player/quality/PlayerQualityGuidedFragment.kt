@@ -1,18 +1,19 @@
 package ru.radiationx.anilibria.screen.player.quality
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.GuidedAction
 import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getCompatDrawable
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class PlayerQualityGuidedFragment : BasePlayerGuidedFragment() {
 
-    private val viewModel by viewModel<PlayerQualityViewModel> { argExtra }
+    private val viewModel by viewModel<PlayerQualityViewModel> { parametersOf(argExtra) }
 
     private val sdAction by lazy {
         GuidedAction.Builder(requireContext())

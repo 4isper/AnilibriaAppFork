@@ -11,8 +11,7 @@ import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.databinding.TestFragmentBinding
 import ru.radiationx.anilibria.screen.TestGuidedStepScreen
 import ru.radiationx.anilibria.screen.TestScreen
-import ru.radiationx.quill.getScope
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.attachBackPressed
 import com.github.terrakok.cicerone.Router
 
@@ -43,8 +42,6 @@ class TestFragment : Fragment(R.layout.test_fragment),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.testText.text =
-            "${requireParentFragment().getScope().name} > ${getScope().name}"
         binding.btnback.setOnClickListener {
             router.exit()
         }

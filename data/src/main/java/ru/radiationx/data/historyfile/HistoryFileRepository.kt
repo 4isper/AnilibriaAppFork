@@ -20,9 +20,8 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
-import javax.inject.Inject
 
-class HistoryFileRepository @Inject constructor(
+class HistoryFileRepository constructor(
     private val context: Context,
     private val historyHolder: HistoryHolder,
     private val releaseHolder: ReleaseUpdateHolder,

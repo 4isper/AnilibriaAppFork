@@ -11,17 +11,15 @@ import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
 import ru.radiationx.data.entity.domain.auth.SocialAuthException
 import ru.radiationx.data.repository.AuthRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
 data class AuthSocialExtra(
     val key: String,
-) : QuillExtra
+)
 
-class AuthSocialViewModel @Inject constructor(
+class AuthSocialViewModel constructor(
     private val argExtra: AuthSocialExtra,
     private val authRepository: AuthRepository,
     private val router: Router,

@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.activities.updatechecker
 
+import org.koin.core.parameter.parametersOf
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -20,8 +21,8 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.databinding.ActivityUpdaterBinding
 import ru.radiationx.anilibria.ui.activities.BaseActivity
 import ru.radiationx.anilibria.ui.activities.updatechecker.adapter.UpdateContentAdapter
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.isLaunchedFromHistory
 import ru.radiationx.shared.ktx.android.launchInResumed
@@ -43,7 +44,7 @@ class UpdateCheckerActivity : BaseActivity(R.layout.activity_updater) {
     private val binding by viewBinding<ActivityUpdaterBinding>()
 
     private val viewModel by viewModel<CheckerViewModel> {
-        CheckerExtra(forceLoad = getExtraNotNull(ARG_FORCE))
+        parametersOf(CheckerExtra(forceLoad = getExtraNotNull(ARG_FORCE)))
     }
 
     private val systemUtils by inject<SystemUtils>()

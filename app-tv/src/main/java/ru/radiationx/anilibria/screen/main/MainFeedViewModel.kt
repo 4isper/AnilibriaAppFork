@@ -6,9 +6,8 @@ import ru.radiationx.anilibria.common.LibriaCard
 import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.FeedRepository
-import javax.inject.Inject
 
-class MainFeedViewModel @Inject constructor(
+class MainFeedViewModel constructor(
     private val feedRepository: FeedRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,

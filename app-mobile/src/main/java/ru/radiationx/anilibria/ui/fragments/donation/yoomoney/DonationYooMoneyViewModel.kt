@@ -13,9 +13,8 @@ import ru.radiationx.data.repository.DonationRepository
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
-class DonationYooMoneyViewModel @Inject constructor(
+class DonationYooMoneyViewModel constructor(
     private val donationRepository: DonationRepository,
     private val errorHandler: ErrorHandler,
     private val systemUtils: SystemUtils

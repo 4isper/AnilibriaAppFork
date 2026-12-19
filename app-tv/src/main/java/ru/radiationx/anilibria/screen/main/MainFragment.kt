@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.main
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
@@ -19,9 +20,9 @@ import ru.radiationx.anilibria.extension.applyCard
 import ru.radiationx.anilibria.extension.createCardsRowBy
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowViewHolder
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.subscribeTo
-import ru.radiationx.shared_app.di.quillParentViewModel
+import ru.radiationx.anilibria.screen.parentViewModel
 
 
 class MainFragment : RowsSupportFragment() {
@@ -29,14 +30,14 @@ class MainFragment : RowsSupportFragment() {
     private val rowsPresenter by lazy { CustomListRowPresenter() }
     private val rowsAdapter by lazy { ArrayObjectAdapter(rowsPresenter) }
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
-    private val mainViewModel by quillParentViewModel<MainViewModel>()
+    private val mainViewModel by parentViewModel<MainViewModel>()
 
-    private val feedViewModel by quillParentViewModel<MainFeedViewModel>()
-    private val scheduleViewModel by quillParentViewModel<MainScheduleViewModel>()
-    private val favoritesViewModel by quillParentViewModel<MainFavoritesViewModel>()
-    private val youtubeViewModel by quillParentViewModel<MainYouTubeViewModel>()
+    private val feedViewModel by parentViewModel<MainFeedViewModel>()
+    private val scheduleViewModel by parentViewModel<MainScheduleViewModel>()
+    private val favoritesViewModel by parentViewModel<MainFavoritesViewModel>()
+    private val youtubeViewModel by parentViewModel<MainYouTubeViewModel>()
 
     private fun getViewModel(rowId: Long): BaseCardsViewModel? = when (rowId) {
         MainViewModel.FEED_ROW_ID -> feedViewModel

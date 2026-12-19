@@ -25,7 +25,7 @@ import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import taiwa.TaiwaAction
 import taiwa.bottomsheet.bottomSheetTaiwa
 

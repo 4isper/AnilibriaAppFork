@@ -23,7 +23,7 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.player.PlayerDataSourceProvider
-import ru.radiationx.quill.get
+import org.koin.core.context.GlobalContext
 
 open class BasePlayerFragment : VideoSupportFragment() {
 
@@ -49,7 +49,7 @@ open class BasePlayerFragment : VideoSupportFragment() {
             parent = view as FrameLayout,
             skipButtonText = getString(R.string.player_skip),
             coroutineScope = viewLifecycleOwner.lifecycleScope,
-            playerSkipsTimer = get<PreferencesHolder>().playerSkipsTimer,
+            playerSkipsTimer = GlobalContext.get().get<PreferencesHolder>().playerSkipsTimer,
             onSeek = {
                 player?.seekTo(it)
             },
@@ -125,7 +125,7 @@ open class BasePlayerFragment : VideoSupportFragment() {
             throw RuntimeException("Player already initialized")
         }
 
-        val dataSourceProvider = get<PlayerDataSourceProvider>()
+        val dataSourceProvider = GlobalContext.get().get<PlayerDataSourceProvider>()
         val dataSourceType = dataSourceProvider.get()
         val dataSourceFactory = DefaultDataSource.Factory(requireContext(), dataSourceType.factory)
         val mediaSourceFactory = DefaultMediaSourceFactory(requireContext()).apply {

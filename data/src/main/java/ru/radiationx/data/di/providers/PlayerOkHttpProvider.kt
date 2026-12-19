@@ -6,10 +6,9 @@ import okhttp3.OkHttpClient
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.sslcompat.SslCompat
 import ru.radiationx.data.sslcompat.appendSslCompat
-import javax.inject.Inject
 import javax.inject.Provider
 
-class PlayerOkHttpProvider @Inject constructor(
+class PlayerOkHttpProvider constructor(
     private val context: Context,
     private val sharedBuildConfig: SharedBuildConfig,
     private val sslCompat: SslCompat,

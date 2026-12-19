@@ -8,10 +8,9 @@ import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.sslcompat.SslCompat
 import ru.radiationx.data.sslcompat.appendSslCompat
 import ru.radiationx.data.system.appendTimeouts
-import javax.inject.Inject
 import javax.inject.Provider
 
-class MainOkHttpProvider @Inject constructor(
+class MainOkHttpProvider constructor(
     private val context: Context,
     private val sharedBuildConfig: SharedBuildConfig,
     private val sslCompat: SslCompat,

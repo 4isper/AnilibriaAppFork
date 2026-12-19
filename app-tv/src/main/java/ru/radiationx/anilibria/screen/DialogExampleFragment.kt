@@ -5,7 +5,7 @@ import androidx.leanback.widget.GuidanceStylist.Guidance
 import androidx.leanback.widget.GuidedAction
 import ru.radiationx.anilibria.common.fragment.FakeGuidedStepFragment
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import com.github.terrakok.cicerone.Router
 import java.util.*
 

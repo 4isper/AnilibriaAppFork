@@ -3,15 +3,13 @@ package ru.radiationx.data.notifications
 import android.content.SharedPreferences
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import ru.radiationx.data.DataPreferences
-import javax.inject.Inject
 
 /**
  * Хранит момент последней проверки каждой серии, о которой уже уведомляли.
  * Ключ — id релиза, значение — release.torrentUpdate на момент проверки.
  */
-class NewEpisodesStorage @Inject constructor(
-    @DataPreferences private val preferences: SharedPreferences,
+class NewEpisodesStorage constructor(
+    private val preferences: SharedPreferences,
     private val moshi: Moshi,
 ) {
 

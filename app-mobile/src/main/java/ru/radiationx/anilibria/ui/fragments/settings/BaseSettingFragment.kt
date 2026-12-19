@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
 import ru.radiationx.anilibria.utils.dimensions.DimensionsApplier
 import ru.radiationx.anilibria.utils.dimensions.Side
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 import java.util.WeakHashMap
 
 /**

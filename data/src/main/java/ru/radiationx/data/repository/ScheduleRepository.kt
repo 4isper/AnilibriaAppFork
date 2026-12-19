@@ -17,9 +17,8 @@ import ru.radiationx.shared.ktx.isSameDay
 import java.util.Calendar
 import java.util.Date
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
-class ScheduleRepository @Inject constructor(
+class ScheduleRepository constructor(
     private val scheduleApi: ScheduleApi,
     private val updateMiddleware: ReleaseUpdateMiddleware,
     private val apiUtils: ApiUtils,

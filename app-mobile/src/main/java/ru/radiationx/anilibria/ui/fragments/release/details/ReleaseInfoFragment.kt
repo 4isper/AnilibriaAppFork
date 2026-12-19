@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
+import ru.radiationx.anilibria.navigation.composeRouter
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
@@ -22,8 +24,8 @@ import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.TorrentId
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared_app.common.SystemUtils
 import taiwa.TaiwaAction
@@ -50,7 +52,9 @@ class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopS
 
     private val systemUtils by inject<SystemUtils>()
 
-    private val viewModel by viewModel<ReleaseInfoViewModel>()
+    private val viewModel by viewModel<ReleaseInfoViewModel> {
+        parametersOf(requireReleaseExtra(), composeRouter())
+    }
 
     private val binding by viewBinding<FragmentListBinding>()
 

@@ -9,14 +9,13 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.fragment.FakeGuidedStepFragment
 import ru.radiationx.anilibria.screen.search.BaseSearchValuesGuidedFragment.Companion.ARG_VALUES
 import ru.radiationx.anilibria.ui.widget.manager.ExternalProgressManager
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 data class SearchValuesExtra(
     val values: List<String>,
-) : QuillExtra
+)
 
 abstract class BaseSearchValuesGuidedFragment : FakeGuidedStepFragment() {
 

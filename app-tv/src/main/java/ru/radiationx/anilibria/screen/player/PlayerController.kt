@@ -4,9 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.shared.ktx.EventFlow
-import javax.inject.Inject
 
-class PlayerController @Inject constructor() {
+class PlayerController constructor() {
 
     val data = MutableStateFlow<List<Release>?>(null)
 

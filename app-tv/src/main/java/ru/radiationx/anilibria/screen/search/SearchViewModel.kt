@@ -12,9 +12,8 @@ import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.anilibria.screen.SuggestionsScreen
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.repository.SearchRepository
-import javax.inject.Inject
 
-class SearchViewModel @Inject constructor(
+class SearchViewModel constructor(
     private val searchRepository: SearchRepository,
     private val converter: CardsDataConverter,
     private val router: Router,

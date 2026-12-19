@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.screen.details
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.core.graphics.ColorUtils
@@ -22,16 +24,15 @@ import ru.radiationx.anilibria.ui.presenter.ReleaseDetailsPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowPresenter
 import ru.radiationx.anilibria.ui.presenter.cust.CustomListRowViewHolder
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.QuillExtra
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 data class DetailExtra(
     val id: ReleaseId,
-) : QuillExtra
+)
 
 class DetailFragment : RowsSupportFragment() {
 
@@ -43,7 +44,7 @@ class DetailFragment : RowsSupportFragment() {
         }
     }
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
     private val argExtra by lazy {
         DetailExtra(id = getExtraNotNull(ARG_ID))
@@ -65,13 +66,13 @@ class DetailFragment : RowsSupportFragment() {
     }
     private val rowsAdapter by lazy { ArrayObjectAdapter(rowsPresenter) }
 
-    private val detailsViewModel by viewModel<DetailsViewModel> { argExtra }
+    private val detailsViewModel by viewModel<DetailsViewModel> { parametersOf(argExtra) }
 
-    private val headerViewModel by viewModel<DetailHeaderViewModel> { argExtra }
+    private val headerViewModel by viewModel<DetailHeaderViewModel> { parametersOf(argExtra) }
 
-    private val relatedViewModel by viewModel<DetailRelatedViewModel> { argExtra }
+    private val relatedViewModel by viewModel<DetailRelatedViewModel> { parametersOf(argExtra) }
 
-    private val recommendsViewModel by viewModel<DetailRecommendsViewModel> { argExtra }
+    private val recommendsViewModel by viewModel<DetailRecommendsViewModel> { parametersOf(argExtra) }
 
     private fun getViewModel(rowId: Long): ViewModel? = when (rowId) {
         DetailsViewModel.RELEASE_ROW_ID -> headerViewModel

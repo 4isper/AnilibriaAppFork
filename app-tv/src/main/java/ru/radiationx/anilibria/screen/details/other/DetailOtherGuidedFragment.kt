@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.details.other
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.GuidedAction
@@ -7,7 +8,7 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.fragment.FakeGuidedStepFragment
 import ru.radiationx.anilibria.screen.details.DetailExtra
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 
@@ -24,7 +25,7 @@ class DetailOtherGuidedFragment : FakeGuidedStepFragment() {
     }
 
     private val viewModel by viewModel<DetailOtherViewModel> {
-        DetailExtra(getExtraNotNull(ARG_ID))
+        parametersOf(DetailExtra(getExtraNotNull(ARG_ID)))
     }
 
     override fun onProvideTheme(): Int = R.style.AppTheme_Player_LeanbackWizard

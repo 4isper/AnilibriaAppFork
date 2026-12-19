@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.update
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -14,8 +15,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.GradientBackgroundManager
 import ru.radiationx.anilibria.databinding.FragmentUpdateBinding
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class UpdateFragment : Fragment(R.layout.fragment_update) {
@@ -24,7 +25,7 @@ class UpdateFragment : Fragment(R.layout.fragment_update) {
 
     private val progressBarManager by lazy { ProgressBarManager() }
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
     private val viewModel by viewModel<UpdateViewModel>()
 

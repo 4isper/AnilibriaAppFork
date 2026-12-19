@@ -24,7 +24,6 @@ import ru.radiationx.data.entity.domain.release.YearItem
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.SearchRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
@@ -33,13 +32,12 @@ import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderAction
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderParams
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
 data class CatalogExtra(
     val genre: String?,
-) : QuillExtra
+)
 
-class CatalogViewModel @Inject constructor(
+class CatalogViewModel constructor(
     argExtra: CatalogExtra,
     private val searchRepository: SearchRepository,
     private val router: Router,

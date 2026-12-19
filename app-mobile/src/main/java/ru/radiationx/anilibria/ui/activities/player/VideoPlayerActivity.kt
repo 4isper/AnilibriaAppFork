@@ -45,10 +45,8 @@ import ru.radiationx.anilibria.ui.activities.player.models.PlayerAction
 import ru.radiationx.anilibria.ui.activities.player.playlist.PlaylistDialogFragment
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.media.mobile.models.PlayButtonState
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
-import ru.radiationx.quill.quillModule
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.isLaunchedFromHistory
@@ -112,6 +110,8 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
 
     private val player by inject<PlayerHolder>()
 
+    private val sharedPlayerData by inject<SharedPlayerData>()
+
     private val viewModel by viewModel<PlayerViewModel>()
 
     private val settingsViewModel by viewModel<PlayerSettingViewModel>()
@@ -130,9 +130,7 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
             finish()
             return
         }
-        installModules(quillModule {
-            instance { SharedPlayerData(getExtraNotNull(ARG_EPISODE_ID)) }
-        })
+        sharedPlayerData.attach(getExtraNotNull(ARG_EPISODE_ID))
         initKeepScreenOnController()
         initUiController()
         initFullscreenController()

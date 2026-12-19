@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.search.sort
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.GuidedAction
@@ -7,15 +8,14 @@ import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.fragment.FakeGuidedStepFragment
 import ru.radiationx.data.entity.domain.search.SearchForm
-import ru.radiationx.quill.QuillExtra
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 data class SearchSortExtra(
     val sort: SearchForm.Sort
-) : QuillExtra
+)
 
 class SearchSortGuidedFragment : FakeGuidedStepFragment() {
 
@@ -28,7 +28,7 @@ class SearchSortGuidedFragment : FakeGuidedStepFragment() {
     }
 
     private val viewModel by viewModel<SearchSortViewModel> {
-        SearchSortExtra(getExtraNotNull(ARG_SORT))
+        parametersOf(SearchSortExtra(getExtraNotNull(ARG_SORT)))
     }
 
     override fun onProvideTheme(): Int = R.style.AppTheme_Player_LeanbackWizard

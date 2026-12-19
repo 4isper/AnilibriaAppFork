@@ -16,9 +16,8 @@ import ru.radiationx.shared.ktx.getDayOfWeek
 import ru.radiationx.shared.ktx.isSameDay
 import ru.radiationx.shared.ktx.lowercaseDefault
 import java.util.Date
-import javax.inject.Inject
 
-class MainScheduleViewModel @Inject constructor(
+class MainScheduleViewModel constructor(
     private val scheduleRepository: ScheduleRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,

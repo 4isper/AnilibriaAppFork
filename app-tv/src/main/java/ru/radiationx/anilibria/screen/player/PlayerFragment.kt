@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.player
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.media3.common.PlaybackParameters
@@ -7,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.filterNotNull
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
@@ -30,9 +31,11 @@ class PlayerFragment : BasePlayerFragment() {
     }
 
     private val viewModel by viewModel<PlayerViewModel> {
-        PlayerExtra(
-            releaseId = getExtraNotNull(ARG_RELEASE_ID),
-            episodeId = getExtra(ARG_EPISODE_ID)
+        parametersOf(
+            PlayerExtra(
+                releaseId = getExtraNotNull(ARG_RELEASE_ID),
+                episodeId = getExtra(ARG_EPISODE_ID)
+            )
         )
     }
 

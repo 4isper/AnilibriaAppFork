@@ -7,12 +7,11 @@ import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.data.entity.domain.types.ReleaseCode
 import java.util.regex.Pattern
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 03.02.18.
  */
-class LinkRouter @Inject constructor(
+class LinkRouter constructor(
 ) : ILinkHandler {
 
     private val releaseDetail by lazy {

@@ -4,13 +4,11 @@ import android.content.SharedPreferences
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.entity.response.config.ApiConfigResponse
 import timber.log.Timber
-import javax.inject.Inject
 
-class ApiConfigStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class ApiConfigStorage constructor(
+    private val sharedPreferences: SharedPreferences,
     private val moshi: Moshi
 ) {
 

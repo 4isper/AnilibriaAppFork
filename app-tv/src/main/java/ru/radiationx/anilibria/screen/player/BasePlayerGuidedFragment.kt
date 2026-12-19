@@ -5,7 +5,6 @@ import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment.Companion.
 import ru.radiationx.anilibria.screen.player.BasePlayerGuidedFragment.Companion.ARG_RELEASE_ID
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
@@ -13,7 +12,7 @@ import ru.radiationx.shared.ktx.android.putExtra
 data class PlayerExtra(
     val releaseId: ReleaseId,
     val episodeId: EpisodeId?
-) : QuillExtra
+)
 
 abstract class BasePlayerGuidedFragment : FakeGuidedStepFragment() {
 

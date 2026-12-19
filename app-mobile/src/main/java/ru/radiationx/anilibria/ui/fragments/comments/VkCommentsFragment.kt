@@ -1,5 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.comments
 
+import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsCss
+import ru.radiationx.data.di.MainClientQualifier
+import ru.radiationx.anilibria.ui.fragments.release.details.requireReleaseExtra
+import ru.radiationx.anilibria.navigation.composeRouter
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
@@ -28,11 +33,10 @@ import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebChromeClient
 import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebViewClient
 import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import ru.radiationx.data.MainClient
 import ru.radiationx.data.datasource.remote.IClient
-import ru.radiationx.quill.get
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.core.context.GlobalContext
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.setWebViewClientCompat
 import ru.radiationx.shared.ktx.android.toBase64
@@ -50,7 +54,9 @@ class VkCommentsFragment : BaseDimensionsFragment(R.layout.fragment_vk_comments)
 
     private val binding by viewBinding<FragmentVkCommentsBinding>()
 
-    private val viewModel by viewModel<VkCommentsViewModel>()
+    private val viewModel by viewModel<VkCommentsViewModel> {
+        parametersOf(requireReleaseExtra(), composeRouter())
+    }
 
     private val appThemeController by inject<AppThemeController>()
 
@@ -89,8 +95,8 @@ class VkCommentsFragment : BaseDimensionsFragment(R.layout.fragment_vk_comments)
         val webViewClient = composite(
             viewModel = viewModel,
             systemUtils = systemUtils,
-            networkClient = get(MainClient::class),
-            commentsCss = get(),
+            networkClient = GlobalContext.get().get(qualifier = MainClientQualifier),
+            commentsCss = GlobalContext.get().get<VkCommentsCss>(),
             appThemeController = appThemeController
         )
         binding.webView.setWebViewClientCompat(webViewClient)
@@ -175,7 +181,7 @@ class VkCommentsFragment : BaseDimensionsFragment(R.layout.fragment_vk_comments)
     }
 
     private fun showBody(comments: VkCommentsState) {
-        val template = get<Templates>().vkCommentsTemplate
+        val template = GlobalContext.get().get<Templates>().vkCommentsTemplate
         binding.webView.easyLoadData(
             comments.url,
             template.generateWithTheme(appThemeController.getTheme())

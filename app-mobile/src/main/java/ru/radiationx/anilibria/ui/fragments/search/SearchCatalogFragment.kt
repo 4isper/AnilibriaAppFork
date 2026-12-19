@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.search
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
@@ -23,7 +25,7 @@ import ru.radiationx.anilibria.ui.fragments.ToolbarShadowController
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
 import ru.radiationx.data.entity.domain.search.SearchForm
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
@@ -71,10 +73,10 @@ class SearchCatalogFragment :
         retryClickListener = { searchViewModel.refresh() }
     )
 
-    private val searchViewModel by viewModel<FastSearchViewModel>()
+    private val searchViewModel by viewModel<FastSearchViewModel> { parametersOf(composeRouter()) }
 
     private val viewModel by viewModel<CatalogViewModel> {
-        CatalogExtra(genre = getExtra(ARG_GENRE))
+        parametersOf(CatalogExtra(genre = getExtra(ARG_GENRE)), composeRouter())
     }
 
     private val releaseDialog by releaseItemDialog(

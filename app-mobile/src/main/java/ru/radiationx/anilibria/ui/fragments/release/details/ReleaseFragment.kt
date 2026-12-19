@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
+import ru.radiationx.anilibria.navigation.composeRouter
+import org.koin.core.parameter.parametersOf
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PorterDuff
@@ -35,9 +37,8 @@ import ru.radiationx.anilibria.utils.ToolbarHelper
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.types.ReleaseCode
 import ru.radiationx.data.entity.domain.types.ReleaseId
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.installModules
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
@@ -84,12 +85,16 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
 
     private val systemUtils by inject<SystemUtils>()
 
-    private val viewModel by viewModel<ReleaseViewModel> {
+    val releaseExtra: ReleaseExtra by lazy {
         ReleaseExtra(
             id = getExtra(ARG_ID),
             code = getExtra(ARG_ID_CODE),
             release = getExtra(ARG_ITEM)
         )
+    }
+
+    private val viewModel by viewModel<ReleaseViewModel> {
+        parametersOf(releaseExtra, composeRouter())
     }
 
     override var transitionNameLocal = ""
@@ -98,10 +103,6 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
         transitionNameLocal = name
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        installModules(ReleaseModule())
-        super.onCreate(savedInstanceState)
-    }
 
     override fun onCreateBinding(view: View): FragmentPagedBinding {
         return FragmentPagedBinding.bind(view)
@@ -326,4 +327,13 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
         val lightStatusBar: Boolean,
         val scrim: Boolean
     )
+}
+
+fun Fragment.requireReleaseExtra(): ReleaseExtra {
+    var parent = parentFragment
+    while (parent != null) {
+        if (parent is ReleaseFragment) return parent.releaseExtra
+        parent = parent.parentFragment
+    }
+    throw IllegalStateException("ReleaseFragment is not found in parent chain")
 }

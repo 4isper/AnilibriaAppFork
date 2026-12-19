@@ -5,15 +5,13 @@ import com.squareup.moshi.Moshi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.holders.TeamsHolder
 import ru.radiationx.data.entity.response.team.TeamsResponse
 import timber.log.Timber
-import javax.inject.Inject
 
-class TeamsStorage @Inject constructor(
+class TeamsStorage constructor(
     private val moshi: Moshi,
-    @DataPreferences private val sharedPreferences: SharedPreferences
+    private val sharedPreferences: SharedPreferences
 ) : TeamsHolder {
 
     companion object {

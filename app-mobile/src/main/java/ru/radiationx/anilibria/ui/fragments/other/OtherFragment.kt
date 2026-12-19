@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.other
 
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
@@ -21,7 +23,7 @@ import ru.radiationx.anilibria.ui.adapters.other.ProfileItemDelegate
 import ru.radiationx.anilibria.ui.common.adapters.ListItemAdapter
 import ru.radiationx.anilibria.ui.fragments.BaseDimensionsFragment
 import ru.radiationx.anilibria.ui.fragments.auth.otp.OtpAcceptDialogFragment
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 
 
@@ -34,7 +36,7 @@ class OtherFragment : BaseDimensionsFragment(R.layout.fragment_list) {
 
     private val binding by viewBinding<FragmentListBinding>()
 
-    private val viewModel by viewModel<OtherViewModel>()
+    private val viewModel by viewModel<OtherViewModel> { parametersOf(composeRouter()) }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

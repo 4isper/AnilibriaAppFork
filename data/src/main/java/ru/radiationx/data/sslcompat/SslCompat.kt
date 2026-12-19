@@ -8,14 +8,13 @@ import java.security.KeyStore
 import java.security.Provider
 import java.security.Security
 import java.security.cert.CertificateFactory
-import javax.inject.Inject
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
 
-class SslCompat @Inject constructor(
+class SslCompat constructor(
     private val context: Context,
     private val rawCertResources: List<Int>,
     private val connectionSpecs: List<ConnectionSpec>,

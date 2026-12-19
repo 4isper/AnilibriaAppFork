@@ -15,10 +15,9 @@ import ru.radiationx.data.system.Client
 import ru.radiationx.data.system.appendTimeouts
 import java.net.InetSocketAddress
 import java.net.Proxy
-import javax.inject.Inject
 import javax.inject.Provider
 
-class ApiOkHttpProvider @Inject constructor(
+class ApiOkHttpProvider constructor(
     private val context: Context,
     private val appCookieJar: AppCookieJar,
     private val apiConfig: ApiConfig,

@@ -10,7 +10,7 @@ import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.notifications.NewEpisodesStorage
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.FavoriteRepository
-import ru.radiationx.quill.get
+import org.koin.core.context.GlobalContext
 import timber.log.Timber
 
 /**
@@ -35,11 +35,11 @@ class NewEpisodesWorker(
     }
 
     private suspend fun checkNewEpisodes() {
-        if (!applicationContext.get<PreferencesHolder>().notificationsAll.value) return
+        if (!GlobalContext.get().get<PreferencesHolder>().notificationsAll.value) return
         if (!NewEpisodesNotifier.canNotify(applicationContext)) return
-        if (applicationContext.get<AuthRepository>().getAuthState() != AuthState.AUTH) return
+        if (GlobalContext.get().get<AuthRepository>().getAuthState() != AuthState.AUTH) return
 
-        val storage = applicationContext.get<NewEpisodesStorage>()
+        val storage = GlobalContext.get().get<NewEpisodesStorage>()
         val favorites = loadFavorites()
         if (favorites.isEmpty()) {
             storage.saveLastSeen(emptyMap())
@@ -58,7 +58,7 @@ class NewEpisodesWorker(
     }
 
     private suspend fun loadFavorites(): List<Release> {
-        val repository = applicationContext.get<FavoriteRepository>()
+        val repository = GlobalContext.get().get<FavoriteRepository>()
         val result = mutableListOf<Release>()
         var page = 1
         do {

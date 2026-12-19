@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.screen.youtube
 
+import ru.radiationx.anilibria.extension.activityBackgroundManager
 import android.os.Bundle
 import android.view.View
 import androidx.leanback.widget.ArrayObjectAdapter
@@ -9,8 +10,8 @@ import ru.radiationx.anilibria.common.*
 import ru.radiationx.anilibria.common.fragment.GridFragment
 import ru.radiationx.anilibria.extension.applyCard
 import ru.radiationx.anilibria.ui.presenter.CardPresenterSelector
-import ru.radiationx.quill.inject
-import ru.radiationx.quill.viewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.subscribeTo
 
 class YoutubeFragment : GridFragment() {
@@ -21,7 +22,7 @@ class YoutubeFragment : GridFragment() {
         })
     }
 
-    private val backgroundManager by inject<GradientBackgroundManager>()
+    private val backgroundManager by lazy { activityBackgroundManager() }
 
     private val viewModel by viewModel<YouTubeViewModel>()
 

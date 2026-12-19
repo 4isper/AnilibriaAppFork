@@ -13,9 +13,8 @@ import ru.radiationx.anilibria.ui.activities.player.di.SharedPlayerData
 import ru.radiationx.combineflow.buildCombineFlow
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
-import javax.inject.Inject
 
-class PlayerSettingViewModel @Inject constructor(
+class PlayerSettingViewModel constructor(
     private val sharedPlayerData: SharedPlayerData,
     private val preferencesHolder: PreferencesHolder,
 ) : ViewModel() {

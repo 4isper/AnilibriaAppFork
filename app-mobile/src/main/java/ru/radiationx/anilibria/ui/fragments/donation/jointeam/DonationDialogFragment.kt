@@ -1,5 +1,6 @@
 package ru.radiationx.anilibria.ui.fragments.donation.jointeam
 
+import org.koin.core.parameter.parametersOf
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
@@ -12,7 +13,7 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.databinding.DialogDonationContentBinding
 import ru.radiationx.anilibria.extension.disableItemChangeAnimation
 import ru.radiationx.anilibria.ui.fragments.donation.adapter.DonationContentAdapter
-import ru.radiationx.quill.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
 import taiwa.dialogs.TaiwaDialogFragment
@@ -38,7 +39,7 @@ class DonationDialogFragment : TaiwaDialogFragment(R.layout.dialog_donation_cont
     private val binding by viewBinding<DialogDonationContentBinding>()
 
     private val viewModel by viewModel<DonationDialogViewModel> {
-        DonationDialogExtra(tag = getExtraNotNull(ARG_TAG))
+        parametersOf(DonationDialogExtra(tag = getExtraNotNull(ARG_TAG)))
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

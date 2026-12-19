@@ -26,7 +26,6 @@ kotlin {
 
 dependencies {
     implementation(project(":shared-android-ktx"))
-    implementation(project(":quill-di"))
 
     api(platform(libs.okhttp.bom))
     api(libs.okhttp)
@@ -53,10 +52,11 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.datasource.cronet)
 
-    compileOnly(libs.toothpick)
-    ksp(libs.toothpick.compiler)
 
     implementation(libs.androidnetworktools)
+
+    implementation(libs.koin.core)
+    implementation(libs.javax.inject)
 
     testImplementation(libs.junit)
 }

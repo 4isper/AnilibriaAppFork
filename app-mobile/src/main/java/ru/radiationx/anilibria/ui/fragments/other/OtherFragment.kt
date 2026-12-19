@@ -14,15 +14,19 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.composeRouter
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
-import ru.radiationx.anilibria.ui.fragments.auth.otp.OtpAcceptDialogFragment
-import ru.radiationx.shared.ktx.android.launchInResumed
+import ru.radiationx.anilibria.ui.fragments.auth.otp.OtpAcceptDialog
+import ru.radiationx.anilibria.ui.fragments.auth.otp.OtpAcceptViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 
 /**
@@ -31,6 +35,8 @@ import ru.radiationx.shared.ktx.android.launchInResumed
 class OtherFragment : Fragment() {
 
     private val viewModel by viewModel<OtherViewModel> { parametersOf(composeRouter()) }
+
+    private val otpViewModel by viewModel<OtpAcceptViewModel>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -43,6 +49,10 @@ class OtherFragment : Fragment() {
                 AppComposeTheme {
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val colors = LocalAppComposeColors.current
+                    var showOtp by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        viewModel.otpEvent.collect { showOtp = true }
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -56,6 +66,17 @@ class OtherFragment : Fragment() {
                             modifier = Modifier.padding(rememberScreenInsetsPadding()),
                         )
                     }
+                    if (showOtp) {
+                        val otpState by otpViewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(Unit) {
+                            otpViewModel.closeEvent.collect { showOtp = false }
+                        }
+                        OtpAcceptDialog(
+                            state = otpState,
+                            onAcceptClick = otpViewModel::onAcceptClick,
+                            onDismiss = { showOtp = false },
+                        )
+                    }
                 }
             }
         }
@@ -64,8 +85,5 @@ class OtherFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         viewModel.refresh()
-        viewModel.otpEvent.onEach {
-            OtpAcceptDialogFragment().show(childFragmentManager, "otp_f")
-        }.launchInResumed(viewLifecycleOwner)
     }
 }

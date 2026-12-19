@@ -68,15 +68,16 @@ class ConfigurationApi @Inject constructor(
     }
 
     private suspend fun getConfigFromReserve(): ApiConfigResponse {
-        return try {
-            getReserve("https://raw.githubusercontent.com/anilibria/anilibria-app/master/config.json")
-        } catch (ex: Throwable) {
-            getReserve("https://bitbucket.org/RadiationX/anilibria-app/raw/master/config.json")
-        }
+        return getReserve(CONFIG_RESERVE_URL)
     }
 
     private suspend fun getReserve(url: String): ApiConfigResponse = mainClient
         .get(url, emptyMap())
         .fetchResponse(moshi)
 
+
+    companion object {
+        private const val CONFIG_RESERVE_URL =
+            "https://raw.githubusercontent.com/4isper/AnilibriaAppFork/4isper/dev/config.json"
+    }
 }

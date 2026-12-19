@@ -5,11 +5,11 @@ app-target-sdk-version = "36"
 app-min-sdk-version = "21"
 tv-min-sdk-version = "21"
 
-mobile-version-code = "73"
-mobile-version-name = "2.14.2"
+mobile-version-code = "7301"
+mobile-version-name = "2.14.2-fork.1"
 
-tv-version-code = "8"
-tv-version-name = "1.3.2"
+tv-version-code = "801"
+tv-version-name = "1.3.2-fork.1"
 
 #project-build-versions
 jvm-toolchain-version = "17"

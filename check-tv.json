@@ -1,23 +1,22 @@
 {
   "update": {
-    "version_code": "8",
-    "version_name": "1.3.2",
+    "version_code": "801",
+    "version_name": "1.3.2-fork.1",
     "version_build": "0",
-    "build_date": "26 января 2026 г.",
+    "build_date": "19 декабря 2026 г.",
     "links": [
       {
-        "name": "AniLiberty TV",
-        "url": "https://github.com/anilibria/anilibria-app/releases/download/tv-1.3.2/AniLiberty_TV_v1.3.2.apk",
-        "type": "file"
+        "name": "AniLiberty Unofficial TV",
+        "url": "https://github.com/4isper/AnilibriaAppFork/releases",
+        "type": "site"
       }
     ],
     "important": [],
     "added": [],
-    "fixed": [
-      "Исправление багов и повышение стабильности"
-    ],
+    "fixed": [],
     "changed": [
-      "Ребрендинг на AniLiberty"
+      "Удалены аналитика AppMetrica и реклама Yandex Mobile Ads",
+      "Свой канал обновлений и резервной конфигурации"
     ]
   }
 }

@@ -5,6 +5,8 @@
 > Отличия от оригинала: свой `applicationId` (`com.m4isper.aniliberty`, `.lite`, `.tv`), имя «AniLiberty Unofficial», своя иконка, удалены аналитика (AppMetrica), реклама (Yandex Mobile Ads) и пуши на Firebase. Уведомления о новых сериях в избранном — локальные, через WorkManager, без сервера и Google Play Services.
 >
 > Код распространяется под GPL v3, права на название и логотип принадлежат авторам оригинала. Ветки: `4isper/dev` — разработка, `4isper/stable` — стабильная линия, `develop`/`master` — зеркала апстрима.
+>
+> Версии форка: mobile `2.14.2-fork.1` (versionCode `7301`), tv `1.3.2-fork.1` (`801`). Канал обновлений и резервная конфигурация — `check.json`, `check-tv.json` и `config.json` в ветке `4isper/dev` этого репозитория. При бампе версии поднимайте `versionCode` в `gradle/libs.versions.toml` и `version_code` в `check*.json` синхронно — это проверяет тест `ForkUpdateFilesTest`.
 
 Клиент для [aniliberty.top](https://aniliberty.top/)
 

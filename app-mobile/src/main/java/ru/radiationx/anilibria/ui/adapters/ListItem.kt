@@ -49,8 +49,6 @@ open class ListItem(private val idData: Any?) {
 
 /* Other screen*/
 
-data class ProfileListItem(val id: Any, val state: ProfileItemState) : ListItem(id)
-data class MenuListItem(val menuItem: OtherMenuItemState) : ListItem(menuItem.title)
 data class DividerShadowListItem(val direction: ShadowDirection, val id: Any) : ListItem(id)
 enum class ShadowDirection {
     Top, Bottom, Double

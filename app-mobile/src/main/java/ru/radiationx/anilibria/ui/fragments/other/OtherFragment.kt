@@ -1,111 +1,71 @@
 package ru.radiationx.anilibria.ui.fragments.other
 
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.onEach
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.composeRouter
-import android.os.Bundle
-import android.view.View
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import dev.androidbroadcast.vbpd.viewBinding
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentListBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
-import ru.radiationx.anilibria.ui.adapters.DividerShadowListItem
-import ru.radiationx.anilibria.ui.adapters.ListItem
-import ru.radiationx.anilibria.ui.adapters.MenuListItem
-import ru.radiationx.anilibria.ui.adapters.ProfileListItem
-import ru.radiationx.anilibria.ui.adapters.ShadowDirection
-import ru.radiationx.anilibria.ui.adapters.other.DividerShadowItemDelegate
-import ru.radiationx.anilibria.ui.adapters.other.MenuItemDelegate
-import ru.radiationx.anilibria.ui.adapters.other.ProfileItemDelegate
-import ru.radiationx.anilibria.ui.common.adapters.ListItemAdapter
-import ru.radiationx.anilibria.ui.fragments.BaseDimensionsFragment
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.fragments.auth.otp.OtpAcceptDialogFragment
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 
 
 /**
  * Created by radiationx on 16.12.17.
  */
-class OtherFragment : BaseDimensionsFragment(R.layout.fragment_list) {
-
-    private val adapter = OtherAdapter()
-
-    private val binding by viewBinding<FragmentListBinding>()
+class OtherFragment : Fragment() {
 
     private val viewModel by viewModel<OtherViewModel> { parametersOf(composeRouter()) }
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    ) {
+                        OtherScreen(
+                            state = state,
+                            onProfileClick = viewModel::onProfileClick,
+                            onLogoutClick = viewModel::signOut,
+                            onMenuClick = viewModel::onMenuClick,
+                            modifier = Modifier.padding(rememberScreenInsetsPadding()),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.recyclerView.apply {
-            layoutManager = LinearLayoutManager(this.context)
-            adapter = this@OtherFragment.adapter
-            disableItemChangeAnimation()
-        }
-
         viewModel.refresh()
-
-        viewModel.state.onEach { state ->
-            adapter.bindItems(state)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-
         viewModel.otpEvent.onEach {
             OtpAcceptDialogFragment().show(childFragmentManager, "otp_f")
         }.launchInResumed(viewLifecycleOwner)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.recyclerView.adapter = null
-    }
-
-    inner class OtherAdapter : ListItemAdapter() {
-
-        private val profileClickListener = { _: ProfileItemState -> viewModel.onProfileClick() }
-
-        private val logoutClickListener = { viewModel.signOut() }
-
-        private val menuClickListener = { item: OtherMenuItemState -> viewModel.onMenuClick(item) }
-
-        init {
-            delegatesManager.apply {
-                addDelegate(ProfileItemDelegate(profileClickListener, logoutClickListener))
-                addDelegate(DividerShadowItemDelegate())
-                addDelegate(MenuItemDelegate(menuClickListener))
-            }
-        }
-
-        fun bindItems(state: ProfileScreenState) {
-            items = mutableListOf<ListItem>().apply {
-
-                add(ProfileListItem("profile", state.profile))
-                addAll(state.profileMenuGroups.map { MenuListItem(it) })
-                val profileShadow = if (state.menuGroups.isNotEmpty()) {
-                    ShadowDirection.Double
-                } else {
-                    ShadowDirection.Bottom
-                }
-                add(DividerShadowListItem(profileShadow, "profile"))
-
-                val lastGroup = state.menuGroups.lastOrNull()
-                state.menuGroups.forEach { menuItems ->
-                    addAll(menuItems.map { MenuListItem(it) })
-                    val itemsShadow = if (lastGroup != menuItems) {
-                        ShadowDirection.Double
-                    } else {
-                        ShadowDirection.Bottom
-                    }
-                    add(
-                        DividerShadowListItem(
-                            itemsShadow,
-                            "divider_${menuItems.lastOrNull()?.id ?: 0}"
-                        )
-                    )
-                }
-            }
-        }
     }
 }

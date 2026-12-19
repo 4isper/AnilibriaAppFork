@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,14 @@ fun TeamsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
+    val hasQuery = state.data?.hasQuery
+    LaunchedEffect(hasQuery) {
+        // при сбросе поиска возвращаемся к шапке, иначе LazyColumn удерживает
+        // прокрутку на секции и шапка остаётся выше экрана
+        if (hasQuery == false) {
+            listState.scrollToItem(0)
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()

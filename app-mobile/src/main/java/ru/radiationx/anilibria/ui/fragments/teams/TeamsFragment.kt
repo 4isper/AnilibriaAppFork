@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -82,6 +82,7 @@ class TeamsFragment : Fragment(), TopScroller {
                     }
 
                     val colors = LocalAppComposeColors.current
+                    val density = LocalDensity.current
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -98,9 +99,9 @@ class TeamsFragment : Fragment(), TopScroller {
                             onApplyClick = viewModel::onHeaderActionClick,
                             listState = listState,
                             modifier = Modifier.padding(
-                                start = dimensions.left.dp,
-                                top = dimensions.top.dp,
-                                end = dimensions.right.dp,
+                                start = with(density) { dimensions.left.toDp() },
+                                top = with(density) { dimensions.top.toDp() },
+                                end = with(density) { dimensions.right.toDp() },
                             ),
                         )
                     }

@@ -142,4 +142,7 @@ dependencies {
     implementation(libs.viewbindingpropertydelegate)
 
     implementation(libs.koin.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.koin.test)
 }

@@ -55,10 +55,14 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.YoutubeItemState
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.AppLoadErrorRow
+import ru.radiationx.anilibria.ui.compose.AppLoadMoreRow
 import ru.radiationx.anilibria.ui.compose.AppLoadingIndicator
 import ru.radiationx.anilibria.ui.compose.AppPlaceholder
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.YoutubeCard
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.ui.compose.rememberUrlImage
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderState
 import ru.radiationx.shared_app.imageloader.loadImageBitmap
 
@@ -135,9 +139,9 @@ fun YoutubeScreen(
                     if (data.hasMoreData) {
                         item(key = "footer") {
                             if (data.error != null) {
-                                LoadErrorRow(onRetry = onLoadMore)
+                                AppLoadErrorRow(onRetry = onLoadMore)
                             } else {
-                                LoadMoreRow()
+                                AppLoadMoreRow()
                                 LaunchedEffect(items.size) {
                                     if (!data.moreLoading) {
                                         onLoadMore()
@@ -167,148 +171,6 @@ fun YoutubeScreen(
                 dialogItem = null
             },
         )
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun YoutubeCard(
-    item: YoutubeItemState,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    val colors = LocalAppComposeColors.current
-    val image = rememberUrlImage(item.image)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(435f / 245f)
-                .clip(RoundedCornerShape(6.dp))
-                .background(colors.imageBackground)
-        ) {
-            if (image != null) {
-                Image(
-                    bitmap = image,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(8.dp)
-                    .background(Color(0x99000000), RoundedCornerShape(3.dp))
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "YouTube",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-        Text(
-            text = item.title,
-            color = colors.textPrimary,
-            fontSize = 16.sp,
-            modifier = Modifier.padding(start = 2.dp, top = 12.dp),
-        )
-        Row(
-            modifier = Modifier.padding(start = 2.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MetaIcon(iconRes = R.drawable.ic_comment)
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = item.comments,
-                color = colors.textSecondary,
-                fontSize = 14.sp,
-            )
-            Spacer(Modifier.width(12.dp))
-            MetaIcon(iconRes = R.drawable.ic_eye)
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = item.views,
-                color = colors.textSecondary,
-                fontSize = 14.sp,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MetaIcon(iconRes: Int) {
-    val colors = LocalAppComposeColors.current
-    val bitmap = rememberDrawableBitmap(iconRes, sizeDp = 16)
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(colors.textSecondary),
-            modifier = Modifier.size(16.dp),
-        )
-    } else {
-        Spacer(Modifier.size(16.dp))
-    }
-}
-
-@Composable
-private fun LoadMoreRow() {
-    val colors = LocalAppComposeColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
-            color = colors.accent,
-            strokeWidth = 2.dp,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.loading),
-            color = colors.textSecondary,
-            fontSize = 14.sp,
-        )
-    }
-}
-
-@Composable
-private fun LoadErrorRow(onRetry: () -> Unit) {
-    val colors = LocalAppComposeColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.item_loading_error),
-            color = colors.textSecondary,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 16.dp),
-        )
-        TextButton(onClick = onRetry) {
-            Text(
-                text = "Повторить",
-                color = colors.accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
     }
 }
 
@@ -369,19 +231,6 @@ private fun SheetActionRow(
             fontSize = 16.sp,
         )
     }
-}
-
-@Composable
-private fun rememberUrlImage(url: String): ImageBitmap? {
-    val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(initialValue = null, key1 = url) {
-        value = if (url.isNotEmpty()) {
-            context.loadImageBitmap(url)?.asImageBitmap()
-        } else {
-            null
-        }
-    }
-    return image
 }
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 780)

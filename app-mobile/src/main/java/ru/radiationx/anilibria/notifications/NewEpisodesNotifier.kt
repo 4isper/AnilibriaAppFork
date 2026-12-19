@@ -1,6 +1,7 @@
 package ru.radiationx.anilibria.notifications
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -52,6 +53,7 @@ object NewEpisodesNotifier {
         )
     }
 
+    @SuppressLint("MissingPermission") // перед показом вызывающий проверяет canNotify()
     private fun post(context: Context, title: String, text: String, lines: List<String>) {
         createChannel(context)
 

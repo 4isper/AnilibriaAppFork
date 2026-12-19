@@ -47,14 +47,24 @@ class SettingsFragment : BaseSettingFragment() {
 
     private val transportTaiwa by bottomSheetTaiwa()
 
+    private var pendingTestNotification = false
+
     private val notificationsPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) {
-                Toast.makeText(
-                    requireContext(),
-                    "Уведомления запрещены — включите их в настройках системы",
-                    Toast.LENGTH_SHORT
-                ).show()
+            when {
+                granted && pendingTestNotification -> {
+                    pendingTestNotification = false
+                    NewEpisodesNotifier.showTest(requireContext())
+                }
+
+                !granted -> {
+                    pendingTestNotification = false
+                    Toast.makeText(
+                        requireContext(),
+                        "Уведомления запрещены — включите их в настройках системы",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
 
@@ -244,8 +254,8 @@ class SettingsFragment : BaseSettingFragment() {
         }
     }
 
-    private fun requestNotificationsPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    private fun requestNotificationsPermissionIfNeeded(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
         val granted = ContextCompat.checkSelfPermission(
             requireContext(),
             Manifest.permission.POST_NOTIFICATIONS
@@ -253,6 +263,7 @@ class SettingsFragment : BaseSettingFragment() {
         if (!granted) {
             notificationsPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        return granted
     }
 
     private fun addNotificationTestPreference() {
@@ -263,8 +274,11 @@ class SettingsFragment : BaseSettingFragment() {
             title = "Проверить уведомление"
             summary = "Показать тестовое уведомление (debug)"
             setOnPreferenceClickListener {
-                requestNotificationsPermissionIfNeeded()
-                NewEpisodesNotifier.showTest(requireContext())
+                if (requestNotificationsPermissionIfNeeded()) {
+                    NewEpisodesNotifier.showTest(requireContext())
+                } else {
+                    pendingTestNotification = true
+                }
                 true
             }
         }

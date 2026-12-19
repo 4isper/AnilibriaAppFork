@@ -33,6 +33,7 @@ data class AppComposeColors(
     val onAccent: Color,
     val divider: Color,
     val outline: Color,
+    val imageBackground: Color,
     val isDark: Boolean,
 )
 
@@ -80,6 +81,7 @@ private fun resolveColors(context: Context, isDark: Boolean): AppComposeColors {
         onAccent = context.themeColor(com.google.android.material.R.attr.colorOnPrimary, android.R.color.white),
         divider = context.themeColor(R.attr.divider_line, android.R.color.darker_gray),
         outline = context.themeColor(R.attr.btn_border, android.R.color.darker_gray),
+        imageBackground = context.themeColor(R.attr.imageBackground, android.R.color.transparent),
         isDark = isDark,
     )
 }

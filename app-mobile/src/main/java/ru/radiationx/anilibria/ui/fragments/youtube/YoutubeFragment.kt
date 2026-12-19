@@ -1,95 +1,69 @@
 package ru.radiationx.anilibria.ui.fragments.youtube
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import androidx.core.view.isVisible
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentListRefreshBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
-import ru.radiationx.anilibria.ui.adapters.PlaceholderListItem
-import ru.radiationx.anilibria.ui.common.youtubeItemDialog
-import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
-import ru.radiationx.anilibria.ui.fragments.ToolbarShadowController
-import ru.radiationx.anilibria.ui.fragments.TopScroller
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
+import ru.radiationx.anilibria.ui.fragments.TopScroller
 
-class YoutubeFragment :
-    BaseToolbarFragment<FragmentListRefreshBinding>(R.layout.fragment_list_refresh),
-    TopScroller {
-
-    private val youtubeAdapter: YoutubeAdapter by lazy {
-        YoutubeAdapter(
-            loadMoreListener = { viewModel.loadMore() },
-            loadRetryListener = { viewModel.loadMore() },
-            clickListener = { viewModel.onItemClick(it) },
-            longClickListener = { youtubeDialog.show(it) },
-            emptyPlaceHolder = PlaceholderListItem(
-                R.drawable.ic_youtube,
-                R.string.placeholder_title_nodata_base,
-                R.string.placeholder_desc_nodata_base
-            ),
-            errorPlaceHolder = PlaceholderListItem(
-                R.drawable.ic_youtube,
-                R.string.placeholder_title_errordata_base,
-                R.string.placeholder_desc_nodata_base
-            )
-        )
-    }
+class YoutubeFragment : Fragment(), TopScroller {
 
     private val viewModel by viewModel<YoutubeViewModel>()
 
-    private val youtubeDialog by youtubeItemDialog(
-        onCopyClick = { viewModel.onCopyClick(it) },
-        onShareClick = { viewModel.onShareClick(it) }
-    )
+    private val listState = LazyListState()
 
-    override val statusBarVisible: Boolean = true
-
-    override fun onCreateBinding(view: View): FragmentListRefreshBinding {
-        return FragmentListRefreshBinding.bind(view)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        baseBinding.toolbar.apply {
-            title = getString(R.string.fragment_title_youtube)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    ) {
+                        YoutubeScreen(
+                            state = state,
+                            onRefresh = viewModel::refresh,
+                            onLoadMore = viewModel::loadMore,
+                            onItemClick = viewModel::onItemClick,
+                            onCopyClick = viewModel::onCopyClick,
+                            onShareClick = viewModel::onShareClick,
+                            listState = listState,
+                            modifier = Modifier.padding(rememberScreenInsetsPadding()),
+                        )
+                    }
+                }
+            }
         }
-
-        binding.refreshLayout.setOnRefreshListener { viewModel.refresh() }
-
-        binding.recyclerView.apply {
-            adapter = youtubeAdapter
-            layoutManager = LinearLayoutManager(context)
-            disableItemChangeAnimation()
-        }
-
-        ToolbarShadowController(
-            binding.recyclerView,
-            baseBinding.appbarLayout
-        ) {
-            updateToolbarShadow(it)
-        }
-
-        viewModel.state.onEach { state ->
-            binding.progressBarList.isVisible = state.data.emptyLoading
-            binding.refreshLayout.isRefreshing = state.data.refreshLoading
-            youtubeAdapter.bindState(state)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.recyclerView.adapter = null
     }
 
     override fun scrollToTop() {
-        binding.recyclerView.scrollToPosition(0)
-        baseBinding.appbarLayout.setExpanded(true, true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            listState.scrollToItem(0)
+        }
     }
-
 }

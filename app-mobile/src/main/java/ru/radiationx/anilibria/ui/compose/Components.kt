@@ -1,7 +1,9 @@
 package ru.radiationx.anilibria.ui.compose
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -33,9 +35,13 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.radiationx.anilibria.R
 
 /**
  * Тулбар как у MaterialToolbar в текущем приложении: 56dp, стрелка назад 48dp,
@@ -185,5 +191,52 @@ fun rememberDrawableBitmap(
         ContextCompat.getDrawable(context, resId)
             ?.toBitmap(sizePx, sizePx)
             ?.asImageBitmap()
+    }
+}
+
+/**
+ * Заглушка пустого/ошибочного списка (аналог PlaceholderDelegate в старых адаптерах).
+ */
+@Composable
+fun AppPlaceholder(
+    iconRes: Int,
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalAppComposeColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val icon = rememberDrawableBitmap(iconRes, sizeDp = 96)
+        if (icon != null) {
+            Image(
+                bitmap = icon,
+                contentDescription = null,
+                modifier = Modifier.size(96.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = title,
+            color = colors.textPrimary,
+            fontSize = 20.sp,
+            lineHeight = 28.sp,
+            fontFamily = FontFamily(Font(R.font.medium)),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = description,
+            color = colors.textSecondary,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

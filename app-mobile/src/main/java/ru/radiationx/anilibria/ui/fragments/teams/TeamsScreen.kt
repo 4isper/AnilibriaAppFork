@@ -2,51 +2,47 @@ package ru.radiationx.anilibria.ui.fragments.teams
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.radiationx.anilibria.R
+import ru.radiationx.anilibria.ui.compose.AlibriaSearchField
+import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.AppDivider
 import ru.radiationx.anilibria.ui.compose.AppIcons
+import ru.radiationx.anilibria.ui.compose.AppLoadingIndicator
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.data.entity.domain.team.TeamRole
 
 @Composable
 fun TeamsScreen(
@@ -72,8 +68,15 @@ fun TeamsScreen(
             .fillMaxSize()
             .background(colors.surface)
     ) {
-        TeamsToolbar(onBackClick = onBackClick)
-        SearchField(query = query, onQueryChange = onQueryChange)
+        AlibriaToolbar(
+            title = "Команда проекта",
+            onBackClick = onBackClick,
+        )
+        AlibriaSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -85,98 +88,7 @@ fun TeamsScreen(
                 listState = listState,
             )
             if (state.loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = colors.accent,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TeamsToolbar(onBackClick: () -> Unit) {
-    val colors = LocalAppComposeColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBackClick) {
-            Icon(
-                imageVector = AppIcons.ArrowBack,
-                contentDescription = "Назад",
-                tint = colors.textPrimary,
-            )
-        }
-        Text(
-            text = "Команда проекта",
-            color = colors.textPrimary,
-            fontSize = 20.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 4.dp, end = 16.dp),
-        )
-    }
-}
-
-@Composable
-private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-) {
-    val colors = LocalAppComposeColors.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.divider),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = "Поиск",
-                        color = colors.textSecondary,
-                        fontSize = 16.sp,
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        color = colors.textPrimary,
-                        fontSize = 16.sp,
-                    ),
-                    cursorBrush = SolidColor(colors.accent),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Close,
-                        contentDescription = "Очистить",
-                        tint = colors.textSecondary,
-                    )
-                }
+                AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
     }
@@ -219,7 +131,7 @@ private fun TeamsList(
 
 @Composable
 private fun TeamsHeader(
-    roles: List<ru.radiationx.data.entity.domain.team.TeamRole>,
+    roles: List<TeamRole>,
     onApplyClick: () -> Unit,
 ) {
     val colors = LocalAppComposeColors.current
@@ -255,6 +167,7 @@ private fun TeamsHeader(
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = onApplyClick,
+            shape = RoundedCornerShape(4.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = telegram),
             border = BorderStroke(1.dp, colors.outline),
         ) {
@@ -295,10 +208,7 @@ private fun TeamSection(section: TeamSectionState) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = colors.divider,
-        )
+        AppDivider()
     }
 }
 
@@ -333,5 +243,44 @@ private fun TeamUser(user: TeamUserState) {
                 fontSize = 12.sp,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun TeamsScreenPreview() {
+    AppComposeTheme {
+        TeamsScreen(
+            state = TeamsScreenState(
+                data = TeamsState(
+                    headerRoles = listOf(
+                        TeamRole("Актёры", 0xFF4CAF50.toInt()),
+                        TeamRole("Переводчики", 0xFFFFC107.toInt()),
+                        TeamRole("Сидеры", null),
+                    ),
+                    teams = listOf(
+                        TeamState(
+                            section = TeamSectionState("0 Лига", "Руководство проекта"),
+                            users = listOf(
+                                TeamUserState("Kirja", null, listOf("Главный технический администратор"), emptyList()),
+                            ),
+                        ),
+                        TeamState(
+                            section = TeamSectionState("I Лига", "Совет"),
+                            users = listOf(
+                                TeamUserState("Silv", 0xFF4CAF50.toInt(), listOf("Актёр"), emptyList()),
+                                TeamUserState("Spiny", 0xFF00BCD4.toInt(), listOf("Дизайнер"), listOf("В отпуске")),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            query = "",
+            onQueryChange = {},
+            onBackClick = {},
+            onApplyClick = {},
+            listState = rememberLazyListState(),
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

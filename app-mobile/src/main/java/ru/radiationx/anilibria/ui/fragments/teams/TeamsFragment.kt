@@ -17,20 +17,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.LocalDensity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.AutoTransition
 import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.composeRouter
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.fragments.TopScroller
-import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
 import ru.radiationx.shared.ktx.android.putExtra
 
 /**
@@ -52,8 +50,6 @@ class TeamsFragment : Fragment(), TopScroller {
 
     private val viewModel by viewModel<TeamsViewModel> { parametersOf(composeRouter()) }
 
-    private val dimensionsProvider by inject<DimensionsProvider>()
-
     private val listState = LazyListState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,9 +68,6 @@ class TeamsFragment : Fragment(), TopScroller {
             setContent {
                 AppComposeTheme {
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    val dimensions by dimensionsProvider
-                        .observe()
-                        .collectAsStateWithLifecycle(initialValue = dimensionsProvider.get())
                     var query by rememberSaveable { mutableStateOf(argQuery.orEmpty()) }
 
                     LaunchedEffect(Unit) {
@@ -82,7 +75,7 @@ class TeamsFragment : Fragment(), TopScroller {
                     }
 
                     val colors = LocalAppComposeColors.current
-                    val density = LocalDensity.current
+                    val insetsPadding = rememberScreenInsetsPadding()
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -98,11 +91,7 @@ class TeamsFragment : Fragment(), TopScroller {
                             onBackClick = viewModel::onBackPressed,
                             onApplyClick = viewModel::onHeaderActionClick,
                             listState = listState,
-                            modifier = Modifier.padding(
-                                start = with(density) { dimensions.left.toDp() },
-                                top = with(density) { dimensions.top.toDp() },
-                                end = with(density) { dimensions.right.toDp() },
-                            ),
+                            modifier = Modifier.padding(insetsPadding),
                         )
                     }
                 }

@@ -1,7 +1,9 @@
 package ru.radiationx.anilibria.ui.activities.main
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import org.koin.core.parameter.parametersOf
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -125,6 +128,18 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
 
         binding.initInsets(dimensionsProvider)
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val fragment = supportFragmentManager.findFragmentByTag(tabsStack.lastOrNull())
+                val handled = fragment != null &&
+                    fragment is BackButtonListener &&
+                    fragment.onBackPressed()
+                if (!handled) {
+                    viewModel.onBackPressed()
+                }
+            }
+        })
+
         binding.tabsRecycler.apply {
             layoutManager = GridLayoutManager(this.context, allTabs.size)
             adapter = tabsAdapter
@@ -213,7 +228,14 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
             defaults = defaults or NotificationCompat.DEFAULT_VIBRATE
             mBuilder.setDefaults(defaults)
 
-            mNotificationManager.notify(update.code, mBuilder.build())
+            val canNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            if (canNotify) {
+                mNotificationManager.notify(update.code, mBuilder.build())
+            }
         }
     }
 
@@ -263,19 +285,6 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
         outState.putString(SELECTED_TAB, viewModel.state.value.selectedTab)
     }
 
-    @Deprecated("Deprecated in Java")
-    @SuppressLint("MissingSuperCall")
-    override fun onBackPressed() {
-        val fragment = supportFragmentManager.findFragmentByTag(tabsStack.lastOrNull())
-        val check = fragment != null
-                && fragment is BackButtonListener
-                && (fragment as BackButtonListener).onBackPressed()
-        if (check) {
-            return
-        } else {
-            viewModel.onBackPressed()
-        }
-    }
 
     private fun ActivityMainBinding.initInsets(provider: DimensionsProvider) {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->

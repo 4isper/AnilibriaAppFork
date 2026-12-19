@@ -43,6 +43,9 @@ jobs:
           :app-mobile:testAppDebugUnitTest
           :app-tv:testAppDebugUnitTest
 
+      - name: Lint
+        run: ./gradlew :app-mobile:lintAppDebug :app-tv:lintAppDebug :data:lintDebug
+
       - name: Assemble debug
         run: ./gradlew :app-mobile:assembleDebug :app-tv:assembleDebug
 

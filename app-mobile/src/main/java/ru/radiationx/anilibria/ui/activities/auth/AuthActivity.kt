@@ -3,6 +3,7 @@ package ru.radiationx.anilibria.ui.activities.auth
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -55,6 +56,22 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
 
         binding.initInsets()
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val fragment = supportFragmentManager.findFragmentById(R.id.root_container)
+                val fragmentBackHandled = (fragment as? BackButtonListener)?.onBackPressed() ?: false
+                val canPopScreen = supportFragmentManager.backStackEntryCount >= 1
+                when {
+                    fragmentBackHandled -> Unit
+                    canPopScreen -> router.exit()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
         if (savedInstanceState == null) {
             val initScreen = getExtra<BaseFragmentScreen>(ARG_INIT_SCREEN) ?: Screens.AuthMain()
             router.newRootScreen(initScreen)
@@ -71,24 +88,6 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
         navigationHolder.removeNavigator()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val fragment = supportFragmentManager.findFragmentById(R.id.root_container)
-        val fragmentBackHandled = (fragment as? BackButtonListener)?.onBackPressed() ?: false
-        val canPopScreen = supportFragmentManager.backStackEntryCount >= 1
-        val handleResult = when {
-            fragmentBackHandled -> true
-            canPopScreen -> {
-                router.exit()
-                true
-            }
-
-            else -> false
-        }
-        if (!handleResult) {
-            super.onBackPressed()
-        }
-    }
 
     private fun ActivityAuthBinding.initInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->

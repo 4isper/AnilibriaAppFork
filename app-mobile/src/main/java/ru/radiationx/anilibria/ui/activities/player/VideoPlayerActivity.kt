@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.Insets
@@ -131,6 +132,14 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
             return
         }
         sharedPlayerData.attach(getExtraNotNull(ARG_EPISODE_ID))
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!binding.playerView.uiLockState.value) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
         initKeepScreenOnController()
         initUiController()
         initFullscreenController()
@@ -230,11 +239,6 @@ class VideoPlayerActivity : BaseActivity(R.layout.activity_videoplayer) {
         handleEpisode(intent, null, true)
     }
 
-    override fun onBackPressed() {
-        if (!binding.playerView.uiLockState.value) {
-            super.onBackPressed()
-        }
-    }
 
     @UnstableApi
     override fun onStart() {

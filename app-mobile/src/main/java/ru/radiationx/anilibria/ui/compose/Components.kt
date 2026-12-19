@@ -21,6 +21,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.annotation.DrawableRes
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.radiationx.anilibria.R
+import ru.radiationx.shared_app.imageloader.loadImageBitmap
 
 /**
  * Тулбар как у MaterialToolbar в текущем приложении: 56dp, стрелка назад 48dp,
@@ -239,4 +242,20 @@ fun AppPlaceholder(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/**
+ * Загрузка картинки по URL через LibriaImageLoader (Coil) в Compose.
+ */
+@Composable
+fun rememberUrlImage(url: String): ImageBitmap? {
+    val context = LocalContext.current
+    val image by produceState<ImageBitmap?>(initialValue = null, key1 = url) {
+        value = if (url.isNotEmpty()) {
+            context.loadImageBitmap(url)?.asImageBitmap()
+        } else {
+            null
+        }
+    }
+    return image
 }

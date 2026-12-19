@@ -18,8 +18,6 @@ import ru.radiationx.anilibria.ui.fragments.auth.vk.AuthVkExtra
 import ru.radiationx.anilibria.ui.fragments.auth.vk.AuthVkViewModel
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.detail.DonationDetailViewModel
-import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogExtra
-import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogViewModel
 import ru.radiationx.anilibria.ui.fragments.feed.FeedViewModel
 import ru.radiationx.anilibria.ui.fragments.favorites.FavoritesViewModel
 import ru.radiationx.anilibria.ui.fragments.history.HistoryViewModel
@@ -57,7 +55,6 @@ class DiGraphTest {
                 definition<Auth2FaCodeViewModel>(Auth2FaCodeExtra::class),
                 definition<AuthSocialViewModel>(AuthSocialExtra::class),
                 definition<AuthVkViewModel>(AuthVkExtra::class),
-                definition<DonationDialogViewModel>(DonationDialogExtra::class),
                 definition<CatalogViewModel>(CatalogExtra::class),
                 definition<PageViewModel>(PageExtra::class),
                 definition<ScheduleViewModel>(ScheduleExtra::class),

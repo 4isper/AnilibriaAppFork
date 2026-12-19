@@ -21,8 +21,6 @@ import ru.radiationx.anilibria.ui.fragments.auth.vk.AuthVkViewModel
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsViewModel
 import ru.radiationx.anilibria.ui.fragments.configuring.ConfiguringViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.detail.DonationDetailViewModel
-import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogExtra
-import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyViewModel
 import ru.radiationx.anilibria.ui.fragments.favorites.FavoritesViewModel
 import ru.radiationx.anilibria.ui.fragments.feed.FeedViewModel
@@ -65,9 +63,6 @@ val viewModelModule: Module = module {
     }
     viewModel { (extra: AuthVkExtra) ->
         AuthVkViewModel(extra, get(), get())
-    }
-    viewModel { (extra: DonationDialogExtra) ->
-        DonationDialogViewModel(extra, get(), get())
     }
 
     viewModel { (router: Router) ->

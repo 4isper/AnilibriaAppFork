@@ -19,9 +19,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -46,16 +54,26 @@ import ru.radiationx.data.entity.domain.donation.DonationContentDivider
 import ru.radiationx.data.entity.domain.donation.DonationContentHeader
 import ru.radiationx.data.entity.domain.donation.DonationContentItem
 import ru.radiationx.data.entity.domain.donation.DonationContentSection
+import ru.radiationx.data.entity.domain.donation.DonationDialog
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 fun DonationDetailScreen(
     content: List<DonationContentItem>,
+    contentDialogs: List<DonationDialog>,
+    dialogEvents: Flow<String>,
     onBackClick: () -> Unit,
     onButtonClick: (DonationContentButton) -> Unit,
+    onDialogButtonClick: (DonationContentButton) -> Unit,
     onLinkClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
+    var dialogTag by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(dialogEvents) {
+        dialogEvents.collect { tag -> dialogTag = tag }
+    }
     val uriHandler = remember(onLinkClick) {
         object : UriHandler {
             override fun openUri(uri: String) = onLinkClick(uri)
@@ -93,6 +111,59 @@ fun DonationDetailScreen(
                     .background(colors.surface.copy(alpha = 0.95f)),
             )
         }
+        val activeDialog = contentDialogs.firstOrNull { it.tag == dialogTag }
+        if (activeDialog != null) {
+            DonationDialogSheet(
+                dialog = activeDialog,
+                onDismiss = { dialogTag = null },
+                onButtonClick = { button ->
+                    dialogTag = null
+                    onDialogButtonClick(button)
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DonationDialogSheet(
+    dialog: DonationDialog,
+    onDismiss: () -> Unit,
+    onButtonClick: (DonationContentButton) -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+        ) {
+            itemsIndexed(
+                items = dialog.content,
+                key = { index, item -> "dialog_${index}:${item.hashCode()}" },
+            ) { _, item ->
+                DonationItem(item = item, onButtonClick = onButtonClick)
+            }
+        }
+        val cancelText = dialog.cancelText
+        if (cancelText != null) {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, colors.outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            ) {
+                Text(text = cancelText, fontSize = 14.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -209,8 +280,11 @@ private fun DonationDetailScreenPreview() {
                     icon = "patreon",
                 ),
             ),
+            contentDialogs = emptyList(),
+            dialogEvents = emptyFlow(),
             onBackClick = {},
             onButtonClick = {},
+            onDialogButtonClick = {},
             onLinkClick = {},
             modifier = Modifier.fillMaxSize(),
         )

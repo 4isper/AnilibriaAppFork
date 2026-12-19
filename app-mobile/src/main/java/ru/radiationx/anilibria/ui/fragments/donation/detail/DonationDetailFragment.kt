@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -22,7 +23,6 @@ import ru.radiationx.anilibria.navigation.composeRouter
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
-import ru.radiationx.anilibria.ui.fragments.donation.jointeam.DonationDialogFragment
 import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyDialogFragment
 import ru.radiationx.data.entity.domain.donation.DonationInfo
 import ru.radiationx.shared.ktx.android.launchInResumed
@@ -46,15 +46,16 @@ class DonationDetailFragment : Fragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AppComposeTheme {
-                    val info by viewModel.state.collectAsStateWithLifecycle(
-                        initialValue = DonationInfo(
+                    val initialInfo = remember {
+                        DonationInfo(
                             cardNewDonations = null,
                             cardRelease = null,
                             detailContent = emptyList(),
                             contentDialogs = emptyList(),
                             yooMoneyDialog = null,
                         )
-                    )
+                    }
+                    val info by viewModel.state.collectAsStateWithLifecycle(initialValue = initialInfo)
                     val colors = LocalAppComposeColors.current
                     Box(
                         modifier = Modifier
@@ -63,8 +64,11 @@ class DonationDetailFragment : Fragment() {
                     ) {
                         DonationDetailScreen(
                             content = info.detailContent,
+                            contentDialogs = info.contentDialogs,
+                            dialogEvents = viewModel.dialogEvent,
                             onBackClick = viewModel::onBackPressed,
                             onButtonClick = viewModel::onButtonClick,
+                            onDialogButtonClick = viewModel::onButtonClick,
                             onLinkClick = viewModel::onLinkClick,
                             modifier = Modifier.padding(rememberScreenInsetsPadding()),
                         )
@@ -78,10 +82,6 @@ class DonationDetailFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         viewModel.yoomoneyEvent.onEach {
             DonationYooMoneyDialogFragment().show(childFragmentManager, "yoomoney")
-        }.launchInResumed(viewLifecycleOwner)
-
-        viewModel.dialogEvent.onEach { tag ->
-            DonationDialogFragment.newInstance(tag).show(childFragmentManager, tag)
         }.launchInResumed(viewLifecycleOwner)
     }
 }

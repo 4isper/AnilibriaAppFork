@@ -16,20 +16,20 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.transition.AutoTransition
-import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.composeRouter
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
-import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyDialogFragment
+import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyViewModel
 import ru.radiationx.data.entity.domain.donation.DonationInfo
-import ru.radiationx.shared.ktx.android.launchInResumed
 
 class DonationDetailFragment : Fragment() {
 
     private val viewModel by viewModel<DonationDetailViewModel> { parametersOf(composeRouter()) }
+
+    private val yooMoneyViewModel by viewModel<DonationYooMoneyViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +56,7 @@ class DonationDetailFragment : Fragment() {
                         )
                     }
                     val info by viewModel.state.collectAsStateWithLifecycle(initialValue = initialInfo)
+                    val yooMoneyState by yooMoneyViewModel.state.collectAsStateWithLifecycle()
                     val colors = LocalAppComposeColors.current
                     Box(
                         modifier = Modifier
@@ -66,9 +67,16 @@ class DonationDetailFragment : Fragment() {
                             content = info.detailContent,
                             contentDialogs = info.contentDialogs,
                             dialogEvents = viewModel.dialogEvent,
+                            yooMoneyState = yooMoneyState,
+                            yooMoneyEvents = viewModel.yoomoneyEvent,
+                            yooMoneyCloseEvents = yooMoneyViewModel.closeEvent,
                             onBackClick = viewModel::onBackPressed,
                             onButtonClick = viewModel::onButtonClick,
                             onDialogButtonClick = viewModel::onButtonClick,
+                            onYooMoneyAmountSelect = yooMoneyViewModel::setSelectedAmount,
+                            onYooMoneyCustomAmount = yooMoneyViewModel::setCustomAmount,
+                            onYooMoneyPaymentType = yooMoneyViewModel::setPaymentType,
+                            onYooMoneyAccept = yooMoneyViewModel::onAcceptClick,
                             onLinkClick = viewModel::onLinkClick,
                             modifier = Modifier.padding(rememberScreenInsetsPadding()),
                         )
@@ -76,12 +84,5 @@ class DonationDetailFragment : Fragment() {
                 }
             }
         }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        viewModel.yoomoneyEvent.onEach {
-            DonationYooMoneyDialogFragment().show(childFragmentManager, "yoomoney")
-        }.launchInResumed(viewLifecycleOwner)
     }
 }

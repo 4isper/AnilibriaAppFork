@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import ru.radiationx.anilibria.R
@@ -42,7 +43,10 @@ val LocalAppComposeColors = staticCompositionLocalOf<AppComposeColors> {
 @Composable
 fun AppComposeTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val colors = remember(context) { resolveColors(context) }
+    val configuration = LocalConfiguration.current
+    val isDark = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val colors = remember(context, isDark) { resolveColors(context, isDark) }
     val colorScheme = remember(colors) {
         val base = if (colors.isDark) darkColorScheme() else lightColorScheme()
         base.copy(
@@ -64,15 +68,15 @@ fun AppComposeTheme(content: @Composable () -> Unit) {
     }
 }
 
-private fun resolveColors(context: Context): AppComposeColors {
-    val isDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
+private fun resolveColors(context: Context, isDark: Boolean): AppComposeColors {
     return AppComposeColors(
         surface = context.themeColor(com.google.android.material.R.attr.colorSurface, android.R.color.white),
         background = context.themeColor(android.R.attr.colorBackground, android.R.color.white),
         textPrimary = context.themeColor(R.attr.textDefault, android.R.color.black),
         textSecondary = context.themeColor(R.attr.textSecond, android.R.color.darker_gray),
-        accent = context.themeColor(androidx.appcompat.R.attr.colorPrimary, R.color.alib_red),
+        // colorSecondary, а не colorPrimary: в теме настроек colorPrimary белый,
+        // акцент всегда лежит в colorSecondary
+        accent = context.themeColor(com.google.android.material.R.attr.colorSecondary, R.color.alib_red),
         onAccent = context.themeColor(com.google.android.material.R.attr.colorOnPrimary, android.R.color.white),
         divider = context.themeColor(R.attr.divider_line, android.R.color.darker_gray),
         outline = context.themeColor(R.attr.btn_border, android.R.color.darker_gray),

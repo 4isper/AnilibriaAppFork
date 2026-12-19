@@ -90,7 +90,6 @@
     <style name="BasePreferencesDayNightAppTheme" parent="DayNightAppTheme.NoActionBar">
         <item name="colorPrimary">@color/light_colorPrimary</item>
         <item name="colorPrimaryDark">@color/light_colorPrimaryDark</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
     </style>
 
     <style name="PreferencesDayNightAppTheme" parent="BasePreferencesDayNightAppTheme" />

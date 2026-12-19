@@ -154,7 +154,6 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.preference)
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.kotlin.coroutines.core)

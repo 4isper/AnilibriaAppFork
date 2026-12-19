@@ -1,85 +1,42 @@
 package ru.radiationx.anilibria.ui.fragments.feed
 
-import org.koin.core.parameter.parametersOf
-import ru.radiationx.anilibria.navigation.composeRouter
 import android.os.Bundle
 import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.Insets
-import androidx.core.view.doOnLayout
-import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentListRefreshBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
-import ru.radiationx.anilibria.model.ReleaseItemState
-import ru.radiationx.anilibria.ui.adapters.PlaceholderListItem
-import ru.radiationx.anilibria.ui.common.releaseItemDialog
-import ru.radiationx.anilibria.ui.common.youtubeItemDialog
+import ru.radiationx.anilibria.databinding.FragmentFeedComposeBinding
+import ru.radiationx.anilibria.navigation.composeRouter
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.fragments.BaseSearchFragment
-import ru.radiationx.anilibria.ui.fragments.SharedProvider
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.ui.fragments.search.FastSearchAdapter
 import ru.radiationx.anilibria.ui.fragments.search.FastSearchViewModel
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import org.koin.androidx.viewmodel.ext.android.viewModel
-import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
 import searchbar.NavigationIcon
 
-
-/* Created by radiationx on 05.11.17. */
-
-class FeedFragment :
-    BaseSearchFragment<FragmentListRefreshBinding>(R.layout.fragment_list_refresh),
-    SharedProvider,
-    TopScroller {
-
-    private val adapter = FeedAdapter(
-        loadMoreListener = {
-            viewModel.loadMore()
-        }, loadRetryListener = {
-            viewModel.loadMore()
-        }, warningClickListener = {
-            viewModel.appWarningClick(it)
-        }, warningClickCloseListener = {
-            viewModel.appWarningCloseClick(it)
-        }, donationListener = {
-            viewModel.onDonationClick(it)
-        }, donationCloseListener = {
-            viewModel.onDonationCloseClick(it)
-        }, schedulesClickListener = {
-            viewModel.onSchedulesClick()
-        }, scheduleScrollListener = { position ->
-            viewModel.onScheduleScroll(position)
-        }, randomClickListener = {
-            viewModel.onRandomClick()
-        }, releaseClickListener = { releaseItem, view ->
-            this.sharedViewLocal = view
-            viewModel.onItemClick(releaseItem)
-        }, releaseLongClickListener = { releaseItem ->
-            releaseOnLongClick(releaseItem)
-        }, youtubeClickListener = { youtubeItem ->
-            viewModel.onYoutubeClick(youtubeItem)
-        },
-        youtubeLongClickListener = {
-            youtubeDialog.show(it)
-        }, scheduleClickListener = { feedScheduleItem, view, position ->
-            this.sharedViewLocal = view
-            viewModel.onScheduleItemClick(feedScheduleItem, position)
-        }, emptyPlaceHolder = PlaceholderListItem(
-            R.drawable.ic_newspaper,
-            R.string.placeholder_title_nodata_base,
-            R.string.placeholder_desc_nodata_search
-        ), errorPlaceHolder = PlaceholderListItem(
-            R.drawable.ic_newspaper,
-            R.string.placeholder_title_errordata_base,
-            R.string.placeholder_desc_nodata_base
-        )
-    )
+/**
+ * Лента: контент (предупреждения, расписание, донат-карточка, релизы/YouTube,
+ * «Случайный релиз», футеры, плейсхолдеры) на Compose. Строка поиска и оверлей
+ * fast-search пока остаются на View-компоненте BaseSearchFragment/SearchView.
+ */
+class FeedFragment : BaseSearchFragment<FragmentFeedComposeBinding>(R.layout.fragment_feed_compose), TopScroller {
 
     private val searchAdapter = FastSearchAdapter(
         clickListener = { searchViewModel.onItemClick(it) },
@@ -91,57 +48,16 @@ class FeedFragment :
 
     private val searchViewModel by viewModel<FastSearchViewModel> { parametersOf(composeRouter()) }
 
-    private val releaseDialog by releaseItemDialog(
-        onCopyClick = { viewModel.onCopyClick(it) },
-        onShareClick = { viewModel.onShareClick(it) },
-        onShortcutClick = { viewModel.onShortcutClick(it) }
-    )
+    private val listState = LazyListState()
 
-    private val youtubeDialog by youtubeItemDialog(
-        onCopyClick = { viewModel.onCopyClick(it) },
-        onShareClick = { viewModel.onShareClick(it) },
-    )
-
-    override var sharedViewLocal: View? = null
-
-    override fun getSharedView(): View? {
-        val sharedView = sharedViewLocal
-        sharedViewLocal = null
-        return sharedView
-    }
-
-    override val statusBarVisible: Boolean = true
-
-    override fun onCreateBinding(view: View): FragmentListRefreshBinding {
-        return FragmentListRefreshBinding.bind(view)
+    override fun onCreateBinding(view: View): FragmentFeedComposeBinding {
+        return FragmentFeedComposeBinding.bind(view)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        postopneEnterTransitionWithTimout()
-        binding.recyclerView.doOnLayout {
-            startPostponedEnterTransition()
-        }
-
-        binding.refreshLayout.setOnRefreshListener { viewModel.refreshReleases() }
-        binding.recyclerView.apply {
-            adapter = this@FeedFragment.adapter
-            layoutManager = LinearLayoutManager(this.context)
-            disableItemChangeAnimation()
-        }
-
-        baseBinding.toolbar.apply {
-            title = getString(R.string.fragment_title_releases)
-            title = "Лента"
-        }
-
-        FeedToolbarShadowController(
-            binding.recyclerView,
-            baseBinding.appbarLayout
-        ) {
-            updateToolbarShadow(it)
-        }
+        baseBinding.toolbar.title = "Лента"
 
         baseBinding.searchView.apply {
             setHint("Поиск по названию")
@@ -158,20 +74,47 @@ class FeedFragment :
             setOnQueryTextListener { newText ->
                 searchViewModel.onQueryChange(newText)
             }
-
             setContentAdapter(searchAdapter)
         }
-
-        viewModel.state.onEach { state ->
-            binding.progressBarList.isVisible = state.data.emptyLoading
-            binding.refreshLayout.isRefreshing = state.data.refreshLoading
-            adapter.bindState(state)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
 
         searchViewModel.state.onEach { state ->
             baseBinding.searchView.setLoading(state.loaderState.loading)
             searchAdapter.bindItems(state)
         }.launchIn(viewLifecycleOwner.lifecycleScope)
+
+        binding.root.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        binding.root.setContent {
+            AppComposeTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val colors = LocalAppComposeColors.current
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.background)
+                ) {
+                    FeedScreen(
+                        state = state,
+                        listState = listState,
+                        onRefresh = viewModel::refreshReleases,
+                        onLoadMore = viewModel::loadMore,
+                        onSchedulesClick = viewModel::onSchedulesClick,
+                        onScheduleItemClick = viewModel::onScheduleItemClick,
+                        onRandomClick = viewModel::onRandomClick,
+                        onReleaseClick = viewModel::onItemClick,
+                        onReleaseCopyClick = { viewModel.onCopyClick(it) },
+                        onReleaseShareClick = { viewModel.onShareClick(it) },
+                        onReleaseShortcutClick = viewModel::onShortcutClick,
+                        onYoutubeClick = viewModel::onYoutubeClick,
+                        onYoutubeCopyClick = { viewModel.onCopyClick(it) },
+                        onYoutubeShareClick = { viewModel.onShareClick(it) },
+                        onWarningClick = viewModel::appWarningClick,
+                        onWarningCloseClick = viewModel::appWarningCloseClick,
+                        onDonationClick = viewModel::onDonationClick,
+                        onDonationCloseClick = viewModel::onDonationCloseClick,
+                    )
+                }
+            }
+        }
     }
 
     override fun updateDimens(dimensions: Dimensions) {
@@ -182,29 +125,15 @@ class FeedFragment :
         baseBinding.searchView.setFieldInsets(Insets.of(dimensions.left, 0, dimensions.right, 0))
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        adapter.saveState(outState)
-    }
-
-    override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        super.onViewStateRestored(savedInstanceState)
-        adapter.restoreState(savedInstanceState)
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
-        adapter.saveState(null)
-        binding.recyclerView.adapter = null
         baseBinding.searchView.setContentAdapter(null)
     }
 
     override fun scrollToTop() {
-        binding.recyclerView.scrollToPosition(0)
+        viewLifecycleOwner.lifecycleScope.launch {
+            listState.scrollToItem(0)
+        }
         baseBinding.appbarLayout.setExpanded(true, true)
-    }
-
-    private fun releaseOnLongClick(item: ReleaseItemState) {
-        releaseDialog.show(item)
     }
 }

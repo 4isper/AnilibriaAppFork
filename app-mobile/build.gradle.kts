@@ -184,4 +184,6 @@ dependencies {
 
 
     implementation(libs.viewbindingpropertydelegate)
+
+    testImplementation(libs.junit)
 }

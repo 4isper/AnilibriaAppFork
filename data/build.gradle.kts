@@ -57,4 +57,6 @@ dependencies {
     ksp(libs.toothpick.compiler)
 
     implementation(libs.androidnetworktools)
+
+    testImplementation(libs.junit)
 }

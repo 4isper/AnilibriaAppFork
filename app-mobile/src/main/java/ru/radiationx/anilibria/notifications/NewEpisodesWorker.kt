@@ -46,19 +46,15 @@ class NewEpisodesWorker(
             return
         }
 
-        val lastSeen = storage.getLastSeen()
-        val fresh = favorites.filter { release ->
-            val seenUpdate = lastSeen[release.id.id.toString()]
-            seenUpdate != null && release.torrentUpdate > seenUpdate
-        }
+        val current = favorites.associate { it.id.id.toString() to it.torrentUpdate }
+        val updatedIds = findUpdatedReleaseIds(storage.getLastSeen(), current)
+        val fresh = favorites.filter { it.id.id.toString() in updatedIds }
 
         if (fresh.isNotEmpty()) {
             NewEpisodesNotifier.show(applicationContext, fresh)
         }
 
-        storage.saveLastSeen(
-            favorites.associate { it.id.id.toString() to it.torrentUpdate }
-        )
+        storage.saveLastSeen(current)
     }
 
     private suspend fun loadFavorites(): List<Release> {
@@ -77,3 +73,15 @@ class NewEpisodesWorker(
         private const val MAX_PAGES = 20
     }
 }
+
+/**
+ * Возвращает id релизов, у которых torrentUpdate вырос относительно прошлой проверки.
+ * Релизы, которых нет в [lastSeen], считаются новыми для отслеживания и не попадают в результат:
+ * так первый запуск и только что добавленное избранное не вызывают уведомлений.
+ */
+internal fun findUpdatedReleaseIds(
+    lastSeen: Map<String, Int>,
+    current: Map<String, Int>,
+): Set<String> = current
+    .filter { (id, update) -> lastSeen[id]?.let { update > it } == true }
+    .keys

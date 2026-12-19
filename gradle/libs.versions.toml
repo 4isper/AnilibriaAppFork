@@ -1,7 +1,7 @@
 [versions]
 #project-versions
-app-compile-sdk-version = "36"
-app-target-sdk-version = "36"
+app-compile-sdk-version = "37"
+app-target-sdk-version = "37"
 app-min-sdk-version = "21"
 tv-min-sdk-version = "21"
 

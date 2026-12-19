@@ -1,29 +1,44 @@
 package ru.radiationx.anilibria.ui.fragments.teams
 
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.transition.AutoTransition
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.composeRouter
-import android.os.Bundle
-import android.view.View
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
-import androidx.core.widget.doOnTextChanged
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.transition.AutoTransition
-import dev.androidbroadcast.vbpd.viewBinding
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentTeamsBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
-import ru.radiationx.anilibria.ui.fragments.BaseDimensionsFragment
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.fragments.TopScroller
-import ru.radiationx.anilibria.ui.fragments.teams.adapter.TeamsAdapter
-import ru.radiationx.anilibria.utils.dimensions.Dimensions
-import org.koin.androidx.viewmodel.ext.android.viewModel
+import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
 import ru.radiationx.shared.ktx.android.putExtra
 
-class TeamsFragment : BaseDimensionsFragment(R.layout.fragment_teams), TopScroller {
+/**
+ * Compose-пилот: экран команд полностью на Compose, без XML-разметки и адаптеров.
+ * Фрагмент остаётся только оболочкой (навигация Cicerone, ViewModel из Koin,
+ * размеры из DimensionsProvider).
+ */
+class TeamsFragment : Fragment(), TopScroller {
 
     companion object {
         private const val ARG_QUERY = "arg_query"
@@ -33,15 +48,13 @@ class TeamsFragment : BaseDimensionsFragment(R.layout.fragment_teams), TopScroll
         }
     }
 
-    private val argQuery by lazy { requireArguments().getString(ARG_QUERY) }
-
-    private val contentAdapter = TeamsAdapter {
-        viewModel.onHeaderActionClick()
-    }
-
-    private val binding by viewBinding<FragmentTeamsBinding>()
+    private val argQuery by lazy { arguments?.getString(ARG_QUERY) }
 
     private val viewModel by viewModel<TeamsViewModel> { parametersOf(composeRouter()) }
+
+    private val dimensionsProvider by inject<DimensionsProvider>()
+
+    private val listState = LazyListState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,46 +62,56 @@ class TeamsFragment : BaseDimensionsFragment(R.layout.fragment_teams), TopScroll
         exitTransition = AutoTransition()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val dimensions by dimensionsProvider
+                        .observe()
+                        .collectAsStateWithLifecycle(initialValue = dimensionsProvider.get())
+                    var query by rememberSaveable { mutableStateOf(argQuery.orEmpty()) }
 
-        binding.teamsToolbar.setNavigationOnClickListener { viewModel.onBackPressed() }
+                    LaunchedEffect(Unit) {
+                        viewModel.setQueryText(query)
+                    }
 
-        binding.rvTeams.apply {
-            adapter = contentAdapter
-            layoutManager = LinearLayoutManager(context)
-            disableItemChangeAnimation()
+                    val colors = LocalAppComposeColors.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.surface)
+                    ) {
+                        TeamsScreen(
+                            state = state,
+                            query = query,
+                            onQueryChange = {
+                                query = it
+                                viewModel.setQueryText(it)
+                            },
+                            onBackClick = viewModel::onBackPressed,
+                            onApplyClick = viewModel::onHeaderActionClick,
+                            listState = listState,
+                            modifier = Modifier.padding(
+                                start = dimensions.left.dp,
+                                top = dimensions.top.dp,
+                                end = dimensions.right.dp,
+                            ),
+                        )
+                    }
+                }
+            }
         }
-
-        binding.btSearchClear.setOnClickListener { binding.etSearch.text?.clear() }
-        binding.etSearch.doOnTextChanged { text, _, _, _ ->
-            viewModel.setQueryText(text?.toString().orEmpty())
-            binding.btSearchClear.isVisible = text?.isNotEmpty() == true
-        }
-        binding.etSearch.setText(argQuery)
-
-        viewModel.state.onEach { state ->
-            state.data?.also { contentAdapter.bindState(it) }
-            binding.pbLoading.isVisible = state.loading
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-    }
-
-    override fun updateDimens(dimensions: Dimensions) {
-        super.updateDimens(dimensions)
-        binding.root.updatePadding(
-            left = dimensions.left,
-            top = dimensions.top,
-            right = dimensions.right
-        )
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.rvTeams.adapter = null
     }
 
     override fun scrollToTop() {
-        binding.rvTeams.scrollToPosition(0)
+        viewLifecycleOwner.lifecycleScope.launch {
+            listState.scrollToItem(0)
+        }
     }
-
 }

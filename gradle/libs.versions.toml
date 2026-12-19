@@ -49,6 +49,7 @@ androidx-swiperefreshlayout = "1.2.0"
 androidx-work = "2.10.5"
 junit = "4.13.2"
 koin = "4.2.2"
+compose-bom = "2026.06.01"
 timber = "5.0.1"
 viewbindingpropertydelegate = "2.0.4"
 android-plugin = "9.0.0"
@@ -105,6 +106,11 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 junit = { module = "junit:junit", version.ref = "junit" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 viewbindingpropertydelegate = { module = "dev.androidbroadcast.vbpd:vbpd-reflection", version.ref = "viewbindingpropertydelegate" }
 
@@ -112,5 +118,6 @@ viewbindingpropertydelegate = { module = "dev.androidbroadcast.vbpd:vbpd-reflect
 android-application = { id = "com.android.application", version.ref = "android-plugin" }
 android-library = { id = "com.android.library", version.ref = "android-plugin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp-plugin" }
 

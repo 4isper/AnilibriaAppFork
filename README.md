@@ -2,7 +2,7 @@
 
 > **Неофициальный форк.** Не связан с командой AniLiberty. Оригинал: [anilibria/anilibria-app](https://github.com/anilibria/anilibria-app); ссылки на RuStore ниже ведут на официальные сборки.
 >
-> Отличия от оригинала: свой `applicationId` (`com.m4isper.aniliberty`, `.lite`, `.tv`), имя «AniLiberty Unofficial», своя иконка, удалены аналитика (AppMetrica), реклама (Yandex Mobile Ads) и пуши на Firebase. Уведомления о новых сериях в избранном — локальные, через WorkManager, без сервера и Google Play Services. DI переведён с Toothpick/quill-di на Koin 4.1 (модули `dataModule`, `appModule`, `viewModelModule`, параметры ViewModel через `parametersOf`).
+> Отличия от оригинала: свой `applicationId` (`com.m4isper.aniliberty`, `.lite`, `.tv`), имя «AniLiberty Unofficial», своя иконка, удалены аналитика (AppMetrica), реклама (Yandex Mobile Ads) и пуши на Firebase. Уведомления о новых сериях в избранном — локальные, через WorkManager, без сервера и Google Play Services. DI переведён с Toothpick/quill-di на Koin 4.2 (модули `dataModule`, `appModule`, `viewModelModule`, параметры ViewModel через `parametersOf`). UI постепенно переезжает на Compose: пилот — экран команд (`TeamsScreen`, `AppComposeTheme`, `ComposeView` во фрагменте).
 >
 > Код распространяется под GPL v3, права на название и логотип принадлежат авторам оригинала. Ветки: `4isper/dev` — разработка, `4isper/stable` — стабильная линия, `develop`/`master` — зеркала апстрима.
 >

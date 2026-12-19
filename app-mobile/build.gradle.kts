@@ -27,6 +27,7 @@ android {
     namespace = "ru.radiationx.anilibria"
 
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.m4isper.aniliberty"

@@ -8,6 +8,7 @@ android {
     namespace = "ru.radiationx.data"
 
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = libs.versions.tv.min.sdk.version.get().toInt()

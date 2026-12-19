@@ -12,7 +12,6 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.core.module.dsl.singleOf
-import ru.radiationx.data.R
 import ru.radiationx.data.datasource.holders.AuthHolder
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.DonationHolder
@@ -108,16 +107,6 @@ val dataModule: Module = module {
 
     single {
         SslCompat(
-            context = get(),
-            rawCertResources = listOf(
-                R.raw.gsr4,
-                R.raw.gtsr1,
-                R.raw.gtsr2,
-                R.raw.gtsr3,
-                R.raw.gtsr4,
-                R.raw.isrg_root_x1,
-                R.raw.isrg_root_x2,
-            ),
             connectionSpecs = listOf(
                 ConnectionSpec.COMPATIBLE_TLS,
                 ConnectionSpec.CLEARTEXT

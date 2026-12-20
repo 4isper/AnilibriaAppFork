@@ -140,7 +140,6 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlin.stdlib)
-    implementation(libs.androidx.constraintlayout)
 
     implementation(project(":data"))
     implementation(project(":shared-android-ktx"))
@@ -150,8 +149,6 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)
     implementation(libs.google.material)
-    implementation(libs.androidx.cardview)
-    implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.kotlin.coroutines.core)
@@ -159,7 +156,6 @@ dependencies {
     implementation(libs.cicerone)
 
 
-    implementation(libs.google.flexbox)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
@@ -167,12 +163,10 @@ dependencies {
 
     implementation(libs.minitemplator)
 
-    implementation(libs.adapterdelegates)
 
     implementation(libs.mintpermissions)
     implementation(libs.mintpermissions.flows)
 
-    implementation(libs.materialprogressbar)
 
 
     implementation(libs.androidnetworktools)

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
@@ -75,8 +76,10 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View? {
-        return inflater.inflate(R.layout.fragment_tab_root, container, false)
+    ): View {
+        return FrameLayout(requireContext()).apply {
+            id = R.id.fragments_container
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

@@ -3,6 +3,9 @@ package ru.radiationx.anilibria.ui.activities.auth
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -12,21 +15,18 @@ import androidx.core.view.updatePadding
 import com.github.terrakok.cicerone.NavigatorHolder
 import com.github.terrakok.cicerone.Router
 import com.github.terrakok.cicerone.androidx.AppNavigator
-import dev.androidbroadcast.vbpd.viewBinding
+import org.koin.android.ext.android.inject
 import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.ActivityAuthBinding
 import ru.radiationx.anilibria.navigation.BaseFragmentScreen
 import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.ui.activities.BaseActivity
 import ru.radiationx.anilibria.ui.common.BackButtonListener
-import org.koin.android.ext.android.inject
 import ru.radiationx.shared.ktx.android.getExtra
-
 
 /**
  * Created by radiationx on 30.12.17.
  */
-class AuthActivity : BaseActivity(R.layout.activity_auth) {
+class AuthActivity : BaseActivity() {
 
     companion object {
         private const val ARG_INIT_SCREEN = "arg_screen"
@@ -36,8 +36,6 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
                 putExtra(ARG_INIT_SCREEN, rootScreen)
             }
     }
-
-    private val binding by viewBinding<ActivityAuthBinding>()
 
     private val router by inject<Router>()
 
@@ -54,7 +52,47 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        binding.initInsets()
+        val root = FrameLayout(this).apply {
+            val value = TypedValue()
+            if (theme.resolveAttribute(
+                    com.google.android.material.R.attr.colorSurface,
+                    value,
+                    true
+                )
+            ) {
+                setBackgroundColor(value.data)
+            }
+        }
+        val container = FrameLayout(this).apply {
+            id = R.id.root_container
+        }
+        root.addView(
+            container,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val contentInsets = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+                    .or(WindowInsetsCompat.Type.displayCutout())
+                    .or(WindowInsetsCompat.Type.ime())
+            )
+            container.updatePadding(
+                top = contentInsets.top,
+                left = contentInsets.left,
+                right = contentInsets.right,
+                bottom = contentInsets.bottom
+            )
+            insets
+        }
+
+        root.doOnAttach {
+            it.requestApplyInsets()
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -86,27 +124,5 @@ class AuthActivity : BaseActivity(R.layout.activity_auth) {
     override fun onPause() {
         super.onPause()
         navigationHolder.removeNavigator()
-    }
-
-
-    private fun ActivityAuthBinding.initInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val contentInsets = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars()
-                    .or(WindowInsetsCompat.Type.displayCutout())
-                    .or(WindowInsetsCompat.Type.ime())
-            )
-            layoutActivityContainer.root.updatePadding(
-                top = contentInsets.top,
-                left = contentInsets.left,
-                right = contentInsets.right,
-                bottom = contentInsets.bottom
-            )
-            insets
-        }
-
-        root.doOnAttach {
-            it.requestApplyInsets()
-        }
     }
 }

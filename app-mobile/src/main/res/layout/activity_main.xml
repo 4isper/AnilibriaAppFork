@@ -6,11 +6,16 @@
     android:layout_height="match_parent"
     tools:context="ru.radiationx.anilibria.ui.activities.main.MainActivity">
 
-    <include
-        android:id="@+id/layoutActivityContainer"
-        layout="@layout/activity_container"
+    <FrameLayout
+        android:id="@+id/root_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:id="@+id/root_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 
     <View
         android:id="@+id/bottomShadow"
@@ -27,12 +32,10 @@
         android:layout_alignParentBottom="true"
         android:orientation="vertical">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/tabsRecycler"
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/tabsCompose"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:overScrollMode="never"
-            android:transitionGroup="true" />
+            android:layout_height="wrap_content" />
     </androidx.appcompat.widget.LinearLayoutCompat>
 
     <androidx.constraintlayout.widget.ConstraintLayout

@@ -1,35 +1,28 @@
 package ru.radiationx.anilibria.ui.activities.updatechecker
 
-import org.koin.core.parameter.parametersOf
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.Spanned
 import androidx.activity.enableEdgeToEdge
-import androidx.core.text.bold
-import androidx.core.text.buildSpannedString
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.ActivityUpdaterBinding
-import ru.radiationx.anilibria.ui.activities.BaseActivity
-import ru.radiationx.anilibria.ui.activities.updatechecker.adapter.UpdateContentAdapter
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.ui.activities.BaseActivity
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.isLaunchedFromHistory
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.startMainActivity
 import ru.radiationx.shared_app.common.SystemUtils
 
-class UpdateCheckerActivity : BaseActivity(R.layout.activity_updater) {
+class UpdateCheckerActivity : BaseActivity() {
 
     companion object {
         private const val ARG_FORCE = "force"
@@ -41,18 +34,11 @@ class UpdateCheckerActivity : BaseActivity(R.layout.activity_updater) {
             }
     }
 
-    private val binding by viewBinding<ActivityUpdaterBinding>()
-
     private val viewModel by viewModel<CheckerViewModel> {
         parametersOf(CheckerExtra(forceLoad = getExtraNotNull(ARG_FORCE)))
     }
 
     private val systemUtils by inject<SystemUtils>()
-
-    private val contentAdapter = UpdateContentAdapter(
-        actionClickListener = { viewModel.onLinkClick(it) },
-        cancelClickListener = { viewModel.onCancelDownloadClick(it) }
-    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -62,73 +48,29 @@ class UpdateCheckerActivity : BaseActivity(R.layout.activity_updater) {
             finish()
             return
         }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val systemBarInsets = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            binding.root.updatePadding(
-                top = systemBarInsets.top,
-                left = systemBarInsets.left,
-                right = systemBarInsets.right,
-            )
-            binding.updateRecycler.updatePadding(
-                bottom = systemBarInsets.bottom
-            )
-            binding.updatePlaceholder.updatePadding(
-                bottom = systemBarInsets.bottom
-            )
-            insets
-        }
         viewModel.checkUpdate()
 
-        binding.toolbar.setNavigationOnClickListener { finish() }
-
-        binding.updateRecycler.apply {
-            layoutManager = LinearLayoutManager(context)
-            itemAnimator = null
-            adapter = contentAdapter
+        val composeView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle(
+                        initialValue = CheckerScreenState()
+                    )
+                    UpdateCheckerScreen(
+                        state = state,
+                        onBackClick = { finish() },
+                        onRetryClick = { viewModel.checkUpdate(true) },
+                        onLinkClick = viewModel::onLinkClick,
+                        onCancelDownloadClick = viewModel::onCancelDownloadClick,
+                    )
+                }
+            }
         }
-
-        binding.updatePlaceholderAction.setOnClickListener {
-            viewModel.checkUpdate(true)
-        }
-
-        viewModel.state.onEach { state ->
-            bindState(state)
-        }.launchIn(lifecycleScope)
+        setContentView(composeView)
 
         viewModel.openDownloadedFileAction.observe().onEach {
             systemUtils.openLocalFile(it)
         }.launchInResumed(this)
-
     }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        if (!isLaunchedFromHistory()) {
-            binding.updateRecycler.adapter = null
-        }
-    }
-
-    private fun bindState(state: CheckerScreenState) {
-        binding.updatePlaceholder.isVisible =
-            (state.data == null || !state.data.hasUpdate) && !state.loading
-        binding.updatePlaceholderTitle.isVisible = state.data?.hasUpdate != true
-        binding.updateRecycler.isVisible = state.data?.hasUpdate == true
-        binding.updateLoading.isVisible = state.loading
-        binding.updateHeader.isVisible = state.data?.hasUpdate == true
-        state.data?.let {
-            binding.updateInfo.text = generateInfo(it.name, it.date)
-            contentAdapter.bindState(it)
-        }
-    }
-
-    private fun generateInfo(name: String?, date: String?): Spanned = buildSpannedString {
-        bold { append("Версия: ") }
-        append(name)
-        appendLine()
-        bold { append("Сборка от: ") }
-        append(date)
-    }
-
 }

@@ -25,11 +25,14 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
 import com.github.terrakok.cicerone.Back
 import com.github.terrakok.cicerone.Command
 import com.github.terrakok.cicerone.NavigatorHolder
@@ -46,7 +49,6 @@ import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.apptheme.AppThemeController
 import ru.radiationx.anilibria.databinding.ActivityMainBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
 import ru.radiationx.anilibria.navigation.BaseFragmentScreen
 import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.ui.activities.BaseActivity
@@ -56,6 +58,7 @@ import ru.radiationx.anilibria.ui.activities.updatechecker.UpdateDataState
 import ru.radiationx.anilibria.ui.common.BackButtonListener
 import ru.radiationx.anilibria.ui.common.IntentHandler
 import ru.radiationx.anilibria.ui.fragments.TabResetter
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.fragments.TopScroller
 import ru.radiationx.anilibria.ui.fragments.configuring.ConfiguringFragment
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
@@ -92,8 +95,6 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
 
     private val binding by viewBinding<ActivityMainBinding>()
 
-    private val tabsAdapter by lazy { BottomTabsAdapter(tabsListener) }
-
     private val allTabs = arrayOf(
         Tab(R.string.fragment_title_releases, R.drawable.ic_newspaper, Screens.MainFeed()),
         Tab(R.string.fragment_title_favorites, R.drawable.ic_star, Screens.Favorites()),
@@ -112,6 +113,10 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
     }
 
     private var createdWithSavedState = false
+
+    private var tabsUi by mutableStateOf<List<Tab>>(emptyList())
+
+    private var selectedTabKey by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.DayNightAppTheme_NoActionBar)
@@ -140,10 +145,18 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
             }
         })
 
-        binding.tabsRecycler.apply {
-            layoutManager = GridLayoutManager(this.context, allTabs.size)
-            adapter = tabsAdapter
-            disableItemChangeAnimation()
+        binding.tabsCompose.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.tabsCompose.setContent {
+            AppComposeTheme {
+                BottomTabsBar(
+                    tabs = tabsUi,
+                    selectedKey = selectedTabKey,
+                    onTabClick = ::onTabClick,
+                    onTabLongClick = ::onTabLongClick,
+                )
+            }
         }
 
         updateTabs()
@@ -180,10 +193,6 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
         }.launchInResumed(this)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        binding.tabsRecycler.adapter = null
-    }
 
     private fun showUpdateData(update: UpdateDataState) {
         if (update.hasUpdate) {
@@ -305,7 +314,7 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
                 top = systemBarInsets.top,
                 right = systemBarInsets.right,
             )
-            layoutActivityContainer.root.updatePadding(
+            rootContent.updatePadding(
                 bottom = containerInsetsBottom
             )
             configuringContainer.updatePadding(
@@ -377,8 +386,7 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
     }
 
     private fun updateBottomTabs() {
-        tabsAdapter.bindItems(tabs)
-        (binding.tabsRecycler.layoutManager as GridLayoutManager).spanCount = tabs.size
+        tabsUi = tabs.toList()
     }
 
     private fun updateTabs() {
@@ -393,7 +401,7 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
     }
 
     private fun highlightTab(screenKey: String) {
-        tabsAdapter.setSelected(screenKey)
+        selectedTabKey = screenKey
         val screen = tabs.first { it.screen.screenKey == screenKey }.screen
         router.replaceScreen(screen)
     }
@@ -407,23 +415,21 @@ class MainActivity : BaseActivity(R.layout.activity_main) {
         tabsStack.remove(screenKey)
     }
 
-    private val tabsListener = object : BottomTabsAdapter.Listener {
-        override fun onTabClick(tab: Tab) {
-            if (viewModel.state.value.selectedTab == tab.screen.screenKey) {
-                val fragment = supportFragmentManager.findFragmentByTag(tab.screen.screenKey)
-                if (fragment is TopScroller) {
-                    fragment.scrollToTop()
-                }
+    private fun onTabClick(tab: Tab) {
+        if (viewModel.state.value.selectedTab == tab.screen.screenKey) {
+            val fragment = supportFragmentManager.findFragmentByTag(tab.screen.screenKey)
+            if (fragment is TopScroller) {
+                fragment.scrollToTop()
             }
-            viewModel.selectTab(tab.screen.screenKey)
         }
+        viewModel.selectTab(tab.screen.screenKey)
+    }
 
-        override fun onTabLongClick(tab: Tab) {
-            if (viewModel.state.value.selectedTab == tab.screen.screenKey) {
-                val fragment = supportFragmentManager.findFragmentByTag(tab.screen.screenKey)
-                if (fragment is TabResetter) {
-                    fragment.resetTab()
-                }
+    private fun onTabLongClick(tab: Tab) {
+        if (viewModel.state.value.selectedTab == tab.screen.screenKey) {
+            val fragment = supportFragmentManager.findFragmentByTag(tab.screen.screenKey)
+            if (fragment is TabResetter) {
+                fragment.resetTab()
             }
         }
     }

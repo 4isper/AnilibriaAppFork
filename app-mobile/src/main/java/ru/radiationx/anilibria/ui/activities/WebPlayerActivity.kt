@@ -10,12 +10,10 @@ import android.webkit.SslErrorHandler
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
-import dev.androidbroadcast.vbpd.viewBinding
-import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.apptheme.AppTheme
-import ru.radiationx.anilibria.databinding.ActivityMoonBinding
 import ru.radiationx.anilibria.extension.generateWithTheme
 import ru.radiationx.anilibria.ui.common.Templates
+import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import org.koin.core.context.GlobalContext
 import org.koin.android.ext.android.inject
@@ -30,7 +28,7 @@ import ru.radiationx.shared.ktx.android.toException
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
 
-class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
+class WebPlayerActivity : BaseActivity() {
 
     companion object {
         const val ARG_URL = "iframe_url"
@@ -46,11 +44,11 @@ class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
     private val argUrl by lazy { getExtraNotNull(ARG_URL, "") }
     private val argReleaseCode by lazy { getExtraNotNull(ARG_RELEASE_CODE, "") }
 
-    private val binding by viewBinding<ActivityMoonBinding>()
-
     private val apiConfig by inject<ApiConfig>()
 
     private val systemUtils by inject<SystemUtils>()
+
+    private lateinit var webView: ExtendedWebView
 
     private fun isInvalidIntent(): Boolean {
         return isLaunchedFromHistory() || argUrl.isEmpty() || argReleaseCode.isEmpty()
@@ -71,7 +69,10 @@ class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
         )
         supportActionBar?.hide()
 
-        binding.webView.settings.apply {
+        webView = ExtendedWebView(this)
+        setContentView(webView)
+
+        webView.settings.apply {
             cacheMode = WebSettings.LOAD_NO_CACHE
         }
 
@@ -123,16 +124,16 @@ class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
             }
         }
 
-        binding.webView.setWebViewClientCompat(webViewClient)
+        webView.setWebViewClientCompat(webViewClient)
 
         loadUrl()
     }
 
     override fun onDestroy() {
-        super.onDestroy()
-        if (!isInvalidIntent()) {
-            binding.webView.setWebViewClientCompat(null)
+        if (!isInvalidIntent() && ::webView.isInitialized) {
+            webView.setWebViewClientCompat(null)
         }
+        super.onDestroy()
     }
 
     private fun loadUrl() {
@@ -141,7 +142,7 @@ class WebPlayerActivity : BaseActivity(R.layout.activity_moon) {
         val template = GlobalContext.get().get<Templates>().videoPageTemplate
         template.setVariableOpt("iframe_url", argUrl)
 
-        binding.webView.easyLoadData(releaseUrl, template.generateWithTheme(AppTheme.DARK))
+        webView.easyLoadData(releaseUrl, template.generateWithTheme(AppTheme.DARK))
     }
 
     private fun onPageError(error: Exception) {

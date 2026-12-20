@@ -108,7 +108,6 @@ data class ReleaseHeadListItem(
 
 
 
-data class SocialAuthListItem(val state: SocialAuthItemState) : ListItem(state.key)
 
 data class FeedSectionListItem(
     val tag: String,

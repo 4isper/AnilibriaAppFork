@@ -1,31 +1,36 @@
 package ru.radiationx.anilibria.ui.fragments.auth.vk
 
-import org.koin.core.parameter.parametersOf
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebSettings
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.mapNotNull
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentAuthSocialBinding
-import ru.radiationx.anilibria.ui.common.webpage.WebPageStateWebViewClient
-import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
-import ru.radiationx.anilibria.ui.common.webpage.compositeWebViewClientOf
-import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
-import ru.radiationx.anilibria.ui.fragments.auth.AuthPatternWebViewClient
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.ui.common.webpage.WebPageStateWebViewClient
+import ru.radiationx.anilibria.ui.common.webpage.compositeWebViewClientOf
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.fragments.auth.AuthPatternWebViewClient
+import ru.radiationx.anilibria.ui.fragments.auth.AuthWebScreen
+import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.putExtra
 import ru.radiationx.shared.ktx.android.setWebViewClientCompat
 
-class AuthVkFragment :
-    BaseToolbarFragment<FragmentAuthSocialBinding>(R.layout.fragment_auth_social) {
+class AuthVkFragment : Fragment() {
+
     companion object {
         private const val ARG_URL = "ARG_SOCIAL_URL"
 
@@ -34,9 +39,13 @@ class AuthVkFragment :
         }
     }
 
-    private val authPatternWebViewClient by lazy { AuthPatternWebViewClient(viewModel::onSuccessAuthResult) }
+    private val authPatternWebViewClient by lazy {
+        AuthPatternWebViewClient(viewModel::onSuccessAuthResult)
+    }
 
-    private val webPageWebViewClient by lazy { WebPageStateWebViewClient(viewModel::onPageStateChanged) }
+    private val webPageWebViewClient by lazy {
+        WebPageStateWebViewClient(viewModel::onPageStateChanged)
+    }
 
     private val compositeWebViewClient by lazy {
         compositeWebViewClientOf(
@@ -49,54 +58,60 @@ class AuthVkFragment :
         parametersOf(AuthVkExtra(url = getExtraNotNull(ARG_URL)))
     }
 
-    override val statusBarVisible: Boolean = true
+    private var webView: ExtendedWebView? = null
 
-    override fun onCreateBinding(view: View): FragmentAuthSocialBinding {
-        return FragmentAuthSocialBinding.bind(view)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.surface)
+                    ) {
+                        val data = state.data
+                        AuthWebScreen(
+                            pageState = state.pageState,
+                            isAuthProgress = false,
+                            showClearCookies = state.showClearCookies,
+                            url = data?.url,
+                            pattern = data?.pattern,
+                            onPatternChange = { authPatternWebViewClient.resultPattern = it },
+                            onWebViewCreated = { view ->
+                                webView = view
+                                view.settings.apply {
+                                    cacheMode = WebSettings.LOAD_NO_CACHE
+                                }
+                                view.setWebViewClientCompat(compositeWebViewClient)
+                            },
+                            onReload = { webView?.reload() },
+                            onContinueClick = viewModel::onContinueClick,
+                            onClearDataClick = viewModel::onClearDataClick,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        baseBinding.appbarLayout.isGone = true
-
-        binding.errorView.setPrimaryButtonClickListener {
-            binding.webView.reload()
-        }
-
-        binding.cookieView.setPrimaryButtonClickListener {
-            viewModel.onContinueClick()
-        }
-        binding.cookieView.setSecondaryClickListener {
-            viewModel.onClearDataClick()
-        }
-
-        binding.webView.settings.apply {
-            cacheMode = WebSettings.LOAD_NO_CACHE
-        }
-        binding.webView.setWebViewClientCompat(compositeWebViewClient)
-
-        viewModel.state.mapNotNull { it.data }.distinctUntilChanged().onEach { data ->
-            authPatternWebViewClient.resultPattern = data.pattern
-            binding.webView.loadUrl(data.url)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-
-        viewModel.state.onEach { state ->
-            binding.progressBarWv.isVisible = state.pageState == WebPageViewState.Loading
-            binding.webView.isVisible =
-                state.pageState == WebPageViewState.Success && !state.showClearCookies
-            binding.errorView.isVisible = state.pageState is WebPageViewState.Error
-            binding.cookieView.isVisible = state.showClearCookies
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-
         viewModel.reloadEvent.onEach {
-            binding.webView.reload()
+            webView?.reload()
         }.launchInResumed(viewLifecycleOwner)
     }
 
     override fun onDestroyView() {
-        binding.webView.setWebViewClientCompat(null)
-        binding.webView.stopLoading()
+        webView?.setWebViewClientCompat(null)
+        webView?.stopLoading()
+        webView = null
         super.onDestroyView()
     }
 }

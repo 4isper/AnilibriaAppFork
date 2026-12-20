@@ -34,6 +34,7 @@ data class AppComposeColors(
     val divider: Color,
     val outline: Color,
     val imageBackground: Color,
+    val episodeEven: Color,
     val isDark: Boolean,
 )
 
@@ -82,6 +83,7 @@ private fun resolveColors(context: Context, isDark: Boolean): AppComposeColors {
         divider = context.themeColor(R.attr.divider_line, android.R.color.darker_gray),
         outline = context.themeColor(R.attr.btn_border, android.R.color.darker_gray),
         imageBackground = context.themeColor(R.attr.imageBackground, android.R.color.transparent),
+        episodeEven = context.themeColor(R.attr.episode_even, android.R.color.transparent),
         isDark = isDark,
     )
 }

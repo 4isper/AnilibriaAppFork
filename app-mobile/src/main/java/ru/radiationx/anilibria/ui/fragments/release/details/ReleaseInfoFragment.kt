@@ -1,54 +1,42 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
-import ru.radiationx.anilibria.navigation.composeRouter
-import org.koin.core.parameter.parametersOf
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import dev.androidbroadcast.vbpd.viewBinding
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.databinding.DialogFileDownloadBinding
-import ru.radiationx.anilibria.databinding.FragmentListBinding
-import ru.radiationx.anilibria.extension.disableItemChangeAnimation
 import ru.radiationx.anilibria.navigation.Screens
-import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
-import ru.radiationx.anilibria.ui.adapters.release.detail.ReleaseEpisodeControlDelegate
-import ru.radiationx.anilibria.ui.adapters.release.detail.ReleaseEpisodeDelegate
-import ru.radiationx.anilibria.ui.adapters.release.detail.ReleaseHeadDelegate
-import ru.radiationx.anilibria.ui.fragments.BaseDimensionsFragment
+import ru.radiationx.anilibria.navigation.composeRouter
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.fragments.TopScroller
-import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.TorrentId
-import org.koin.android.ext.android.inject
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared_app.common.SystemUtils
 import taiwa.TaiwaAction
 import taiwa.alert.alert
 import taiwa.bottomsheet.bottomSheetTaiwa
 
-class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopScroller {
-
-    private val releaseInfoAdapter: ReleaseInfoAdapter by lazy {
-        ReleaseInfoAdapter(
-            headListener = headListener,
-            episodeListener = episodeListener,
-            episodeControlListener = episodeControlListener,
-            donationListener = { viewModel.onClickDonate() },
-            donationCloseListener = {},
-            torrentClickListener = { showTorrentDialog(it) },
-            torrentCancelClickListener = viewModel::onCancelTorrentClick,
-            commentsClickListener = viewModel::onCommentsClick,
-            episodesTabListener = viewModel::onEpisodeTabClick,
-            remindCloseListener = viewModel::onRemindCloseClick,
-            torrentInfoListener = { showTorrentInfoDialog() }
-        )
-    }
+class ReleaseInfoFragment : Fragment(), TopScroller {
 
     private val systemUtils by inject<SystemUtils>()
 
@@ -56,8 +44,7 @@ class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopS
         parametersOf(requireReleaseExtra(), composeRouter())
     }
 
-    private val binding by viewBinding<FragmentListBinding>()
-
+    private val listState = LazyListState()
 
     private val episodeMenuTaiwa by bottomSheetTaiwa {
         body {
@@ -101,18 +88,52 @@ class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopS
 
     private val fileDonateAlert by alert()
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    ) {
+                        ReleaseInfoScreen(
+                            screenState = state,
+                            listState = listState,
+                            onLinkClick = viewModel::onClickLink,
+                            onGenreClick = viewModel::openSearch,
+                            onFavClick = viewModel::onClickFav,
+                            onScheduleClick = viewModel::onScheduleClick,
+                            onDescriptionExpandClick = viewModel::onDescriptionExpandClick,
+                            onEpisodeClick = viewModel::onEpisodeClick,
+                            onEpisodeLongClick = viewModel::onLongClickEpisode,
+                            onEpisodeTabClick = viewModel::onEpisodeTabClick,
+                            onTorrentClick = { showTorrentDialog(it) },
+                            onTorrentCancelClick = viewModel::onCancelTorrentClick,
+                            onWatchWebClick = viewModel::onClickWatchWeb,
+                            onWatchAllClick = viewModel::onPlayAllClick,
+                            onContinueClick = viewModel::onClickContinue,
+                            onEpisodesMenuClick = { viewModel.onClickEpisodesMenu() },
+                            onDonateClick = { viewModel.onClickDonate() },
+                            onRemindCloseClick = viewModel::onRemindCloseClick,
+                            onCommentsClick = viewModel::onCommentsClick,
+                            onTorrentInfoClick = { showTorrentInfoDialog() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.recyclerView.apply {
-            layoutManager = LinearLayoutManager(context)
-            adapter = releaseInfoAdapter
-            setHasFixedSize(true)
-            disableItemChangeAnimation()
-        }
-
-        viewModel.state.onEach {
-            showState(it)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
 
         viewModel.playWebAction.observe().onEach {
             playWeb(it.link, it.code)
@@ -147,17 +168,10 @@ class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopS
         }.launchInResumed(viewLifecycleOwner)
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.recyclerView.adapter = null
-    }
-
     override fun scrollToTop() {
-        binding.recyclerView.scrollToPosition(0)
-    }
-
-    private fun showState(state: ReleaseDetailScreenState) {
-        state.data?.let { releaseInfoAdapter.bindState(it, state) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            listState.scrollToItem(0)
+        }
     }
 
     private fun showFileDonateDialog(url: String) {
@@ -248,58 +262,4 @@ class ReleaseInfoFragment : BaseDimensionsFragment(R.layout.fragment_list), TopS
     private fun showTorrentInfoDialog() {
         TorrentInfoDialogFragment().show(childFragmentManager, "torrents")
     }
-
-    private val headListener = object : ReleaseHeadDelegate.Listener {
-
-        override fun onClickSomeLink(url: String) {
-            viewModel.onClickLink(url)
-        }
-
-        override fun onClickGenre(tag: String, value: String) {
-            viewModel.openSearch(tag, value)
-        }
-
-        override fun onClickFav() {
-            viewModel.onClickFav()
-        }
-
-        override fun onScheduleClick(day: Int) {
-            viewModel.onScheduleClick(day)
-        }
-
-        override fun onExpandClick() {
-            viewModel.onDescriptionExpandClick()
-        }
-    }
-
-    private val episodeListener = object : ReleaseEpisodeDelegate.Listener {
-
-        override fun onClickEpisode(episode: ReleaseEpisodeItemState, quality: PlayerQuality?) {
-            viewModel.onEpisodeClick(episode, quality)
-        }
-
-        override fun onLongClickEpisode(episode: ReleaseEpisodeItemState) {
-            viewModel.onLongClickEpisode(episode)
-        }
-    }
-
-    private val episodeControlListener = object : ReleaseEpisodeControlDelegate.Listener {
-
-        override fun onClickWatchWeb(place: EpisodeControlPlace) {
-            viewModel.onClickWatchWeb()
-        }
-
-        override fun onClickWatchAll(place: EpisodeControlPlace) {
-            viewModel.onPlayAllClick(place)
-        }
-
-        override fun onClickContinue(place: EpisodeControlPlace) {
-            viewModel.onClickContinue(place)
-        }
-
-        override fun onClickEpisodesMenu(place: EpisodeControlPlace) {
-            viewModel.onClickEpisodesMenu()
-        }
-    }
-
 }

@@ -59,7 +59,6 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.notifications.showUpdateAvailableNotification
 import ru.radiationx.anilibria.navigation.AllMainTabs
-import ru.radiationx.anilibria.navigation.AppRoute
 import ru.radiationx.anilibria.navigation.Auth2FaCodeRoute
 import ru.radiationx.anilibria.navigation.AuthMainRoute
 import ru.radiationx.anilibria.navigation.AuthRoute
@@ -332,8 +331,8 @@ fun MainApp(
         handleBack()
     }
 
-    val currentRoute = navigationState.currentRoute as? AppRoute
-    val fullscreen = currentRoute?.isFullscreenRoute == true
+    val currentRoute = navigationState.currentRoute
+    val fullscreen = currentRoute.isFullscreenRoute
     val contentBottomPadding = if (fullscreen) 0.dp else maxOf(footerHeight, imeBottom)
 
     Box(
@@ -470,6 +469,7 @@ private fun ResetTabSheetOverlay(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    BackHandler(onBack = onDismiss)
     val colors = LocalAppComposeColors.current
     Box(
         modifier = Modifier

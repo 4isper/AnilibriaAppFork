@@ -1,5 +1,6 @@
 package ru.radiationx.data.interactors
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,7 +38,7 @@ class ConfiguringInteractor constructor(
 
     private var currentState = initialState
 
-    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private var scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
     fun observeScreenState(): Flow<ConfigScreenState> = screenState
 
@@ -61,8 +62,16 @@ class ConfiguringInteractor constructor(
         }
     }
 
+    /**
+     * Вызывается при уничтожении ViewModel экрана конфигурации (в т.ч. при повороте).
+     * Пересоздаём scope, чтобы следующий initCheck() снова мог запускать проверки:
+     * интерактор — синглтон и живёт дольше одного экрана.
+     */
     fun finishCheck() {
         scope.cancel()
+        scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+        currentState = initialState
+        screenState.value = ConfigScreenState()
     }
 
     private fun updateState(newState: State) {
@@ -104,6 +113,7 @@ class ConfiguringInteractor constructor(
                 }
                 checkAvail()
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 Timber.e(error)
                 screenState.update {
                     it.copy(
@@ -135,6 +145,7 @@ class ConfiguringInteractor constructor(
                 apiConfig.updateActiveAddress(activeAddress)
                 apiConfig.updateNeedConfig(false)
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 Timber.e(error)
                 when (error) {
                     // from mergeAvailCheck
@@ -208,6 +219,7 @@ class ConfiguringInteractor constructor(
                     }
                 }
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 Timber.e(error)
                 screenState.update {
                     it.copy(

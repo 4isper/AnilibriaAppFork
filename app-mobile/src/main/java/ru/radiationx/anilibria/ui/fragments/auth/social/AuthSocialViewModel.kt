@@ -109,7 +109,7 @@ class AuthSocialViewModel constructor(
                     navigator.back()
                 }
             }
-            _state.update { it.copy(isAuthProgress = true) }
+            _state.update { it.copy(isAuthProgress = false) }
         }
     }
 

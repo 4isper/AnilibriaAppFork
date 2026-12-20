@@ -1,30 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-
-    <attr name="colorSecondarySoft" extension="reference" format="color" />
-
     <attr name="divider_line" extension="reference" format="color" />
     <attr name="btn_border" extension="reference" format="color" />
-    <attr name="gradientBackground" extension="reference" format="color" />
     <attr name="imageBackground" extension="reference" format="color" />
-
     <attr name="episode_even" extension="reference" format="color" />
-
-    <attr name="bg_fav_btn" extension="reference" />
-    <attr name="bg_release_remind" extension="reference" />
-    <attr name="bg_schedule_day" extension="reference" />
 
     <attr name="textDefault" extension="reference" format="color" />
     <attr name="textSecond" extension="reference" format="color" />
-
-    <attr name="app_bar_overlay" extension="reference" />
-    <attr name="popup_overlay" extension="reference" />
-
-    <attr name="bgDonationIconPt" extension="reference" />
-    <attr name="bgDonationIconBt" extension="reference" />
-    <attr name="bgDonationIconYm" extension="reference" />
-    <attr name="bgDonationIconDa" extension="reference" />
-
 
 </resources>

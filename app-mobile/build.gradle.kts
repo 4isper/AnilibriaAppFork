@@ -145,17 +145,12 @@ dependencies {
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
     implementation(project(":media-mobile"))
-
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.google.material)
     implementation(libs.androidx.work.runtime.ktx)
-
     implementation(libs.kotlin.coroutines.core)
-
-
-
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
@@ -163,16 +158,8 @@ dependencies {
 
     implementation(libs.minitemplator)
 
-
     implementation(libs.mintpermissions)
     implementation(libs.mintpermissions.flows)
-
-
-
-    implementation(libs.androidnetworktools)
-
-
-
 
     implementation(libs.koin.android)
 
@@ -192,6 +179,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.koin.test)
+
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)

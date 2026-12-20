@@ -82,6 +82,7 @@ import kotlinx.coroutines.flow.Flow
 fun ReleaseInfoScreen(
     screenState: ReleaseDetailScreenState,
     listState: LazyListState,
+    header: (@Composable () -> Unit)? = null,
     onLinkClick: (String) -> Unit,
     onGenreClick: (String, String) -> Unit,
     onFavClick: () -> Unit,
@@ -141,6 +142,9 @@ fun ReleaseInfoScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
+        if (header != null) {
+            item(key = "release_header") { header() }
+        }
         val control = releaseState.episodesControl
         if (control != null && control.hasEpisodes) {
             item(key = "control_top") {

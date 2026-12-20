@@ -1,59 +1,74 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
-import ru.radiationx.anilibria.navigation.composeRouter
-import org.koin.core.parameter.parametersOf
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.viewpager.widget.ViewPager
-import com.google.android.material.appbar.AppBarLayout
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.databinding.FragmentPagedBinding
-import ru.radiationx.anilibria.ui.common.BackButtonListener
-import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
-import ru.radiationx.anilibria.ui.fragments.SharedReceiver
-import ru.radiationx.anilibria.ui.fragments.TopScroller
-import ru.radiationx.anilibria.ui.fragments.comments.LazyVkCommentsFragment
-import ru.radiationx.anilibria.ui.widgets.ScrimHelper
-import ru.radiationx.anilibria.utils.ShortcutHelper
-import ru.radiationx.anilibria.utils.ToolbarHelper
-import ru.radiationx.data.entity.domain.release.Release
-import ru.radiationx.data.entity.domain.types.ReleaseCode
-import ru.radiationx.data.entity.domain.types.ReleaseId
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.context.GlobalContext
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.apptheme.AppThemeController
+import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.navigation.composeRouter
+import ru.radiationx.anilibria.ui.common.BackButtonListener
+import ru.radiationx.anilibria.ui.common.webpage.WebPageStateWebViewClient
+import ru.radiationx.anilibria.ui.common.webpage.compositeWebViewClientOf
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.fragments.SharedReceiver
+import ru.radiationx.anilibria.ui.fragments.TopScroller
+import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsCss
+import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsViewModel
+import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebChromeClient
+import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebViewClient
+import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
+import ru.radiationx.anilibria.utils.ShortcutHelper
+import ru.radiationx.data.datasource.remote.IClient
+import ru.radiationx.data.di.MainClientQualifier
+import ru.radiationx.data.entity.domain.release.Release
+import ru.radiationx.data.entity.domain.types.EpisodeId
+import ru.radiationx.data.entity.domain.types.ReleaseCode
+import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.shared.ktx.android.getExtra
 import ru.radiationx.shared.ktx.android.launchInResumed
 import ru.radiationx.shared.ktx.android.postopneEnterTransitionWithTimout
 import ru.radiationx.shared.ktx.android.putExtra
+import ru.radiationx.shared.ktx.android.setWebViewClientCompat
 import ru.radiationx.shared_app.common.SystemUtils
-import ru.radiationx.shared_app.imageloader.showImageUrl
-
 
 /* Created by radiationx on 16.11.17. */
-open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.fragment_paged),
+open class ReleaseFragment : Fragment(),
     SharedReceiver, BackButtonListener, TopScroller {
+
     companion object {
         private const val ARG_ID: String = "release_id"
         private const val ARG_ID_CODE: String = "release_id_code"
         private const val ARG_ITEM: String = "release_item"
+
+        private const val WEB_VIEW_SCROLL_Y = "wvsy"
 
         private const val PAGE_INFO = 0
         private const val PAGE_COMMENTS = 1
@@ -69,21 +84,9 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
         }
     }
 
-    override val needToolbarShadow: Boolean = false
-
-    private val pagerAdapter: CustomPagerAdapter by lazy { CustomPagerAdapter() }
-    private val topAppearanceState = MutableStateFlow(TopAppearance())
-    private var toolbarHelperJob: Job? = null
-
-    private val windowInsetsController by lazy {
-        requireActivity().window.let {
-            WindowCompat.getInsetsController(it, it.decorView)
-        }
-    }
-
     private val shortcutHelper by inject<ShortcutHelper>()
-
     private val systemUtils by inject<SystemUtils>()
+    private val appThemeController by inject<AppThemeController>()
 
     val releaseExtra: ReleaseExtra by lazy {
         ReleaseExtra(
@@ -97,117 +100,90 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
         parametersOf(releaseExtra, composeRouter())
     }
 
+    private val infoViewModel by viewModel<ReleaseInfoViewModel> {
+        parametersOf(releaseExtra, composeRouter())
+    }
+
+    private val commentsViewModel by viewModel<VkCommentsViewModel> {
+        parametersOf(releaseExtra, composeRouter())
+    }
+
+    private val insetsController: WindowInsetsControllerCompat by lazy {
+        val window = requireActivity().window
+        WindowCompat.getInsetsController(window, window.decorView)
+    }
+
+    private val infoListState = LazyListState()
+
+    private val pageRequests = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    private val hiddenState = mutableStateOf(false)
+
+    private var defaultLightStatusBar = false
+    private var enterTransitionStarted = false
+    private var currentPage = PAGE_INFO
+    private var webViewScrollPos = 0
+    private var webView: ExtendedWebView? = null
+
     override var transitionNameLocal = ""
 
     override fun setTransitionName(name: String) {
         transitionNameLocal = name
     }
 
-
-    override fun onCreateBinding(view: View): FragmentPagedBinding {
-        return FragmentPagedBinding.bind(view)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        webViewScrollPos = savedInstanceState?.getInt(WEB_VIEW_SCROLL_Y, 0) ?: 0
+        enterTransitionStarted = false
+        defaultLightStatusBar = insetsController.isAppearanceLightStatusBars
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            transitionName = transitionNameLocal
+            setContent {
+                AppComposeTheme {
+                    val pagerState by viewModel.state.collectAsStateWithLifecycle()
+                    val infoState by infoViewModel.state.collectAsStateWithLifecycle()
+                    val commentsState by commentsViewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    val infoActions = remember(infoViewModel) { createInfoActions() }
+                    val commentsActions = remember(commentsViewModel) { createCommentsActions() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    ) {
+                        ReleaseScreen(
+                            pagerState = pagerState,
+                            infoState = infoState,
+                            commentsState = commentsState,
+                            infoActions = infoActions,
+                            commentsActions = commentsActions,
+                            infoListState = infoListState,
+                            defaultLightStatusBar = defaultLightStatusBar,
+                            isFragmentHidden = hiddenState.value,
+                            openCommentsEvent = viewModel.openCommentsAction,
+                            pageRequests = pageRequests,
+                            onPageSelected = ::onPageSelected,
+                            onBackClick = { viewModel.onBackPressed() },
+                            onCopyLinkClick = { viewModel.onCopyLinkClick() },
+                            onShareClick = { viewModel.onShareClick() },
+                            onShortcutAddClick = { viewModel.onShortcutAddClick() },
+                            onStatusBarLightChange = { light ->
+                                insetsController.isAppearanceLightStatusBars = light
+                            },
+                            onPosterLoaded = { startPostponedTransitionIfNeeded() },
+                        )
+                    }
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        topAppearanceState.update {
-            it.copy(
-                defaultLightStatusBar = windowInsetsController.isAppearanceLightStatusBars,
-                title = getString(R.string.fragment_title_release)
-            )
-        }
-        baseBinding.toolbarImage.transitionName = transitionNameLocal
         postopneEnterTransitionWithTimout()
-        ToolbarHelper.setTransparent(baseBinding.toolbar, baseBinding.appbarLayout)
-        ToolbarHelper.setScrollFlag(
-            baseBinding.toolbarLayout,
-            AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS_COLLAPSED
-        )
-        ToolbarHelper.fixInsets(baseBinding.toolbar)
-        ToolbarHelper.marqueeTitle(baseBinding.toolbar)
-
-        baseBinding.toolbar.apply {
-            setNavigationOnClickListener {
-                viewModel.onBackPressed()
-            }
-            setNavigationIcon(R.drawable.ic_toolbar_arrow_back)
-            menu.add("Копировать ссылку")
-                .setOnMenuItemClickListener {
-                    viewModel.onCopyLinkClick()
-                    false
-                }
-
-            menu.add("Поделиться")
-                .setOnMenuItemClickListener {
-                    viewModel.onShareClick()
-                    false
-                }
-
-            menu.add("Добавить на главный экран")
-                .setOnMenuItemClickListener {
-                    viewModel.onShortcutAddClick()
-                    false
-                }
-        }
-        baseBinding.toolbarInsetShadow.isVisible = true
-        baseBinding.toolbarImage.isVisible = true
-
-        baseBinding.toolbarImage.maxHeight = (resources.displayMetrics.heightPixels * 0.75f).toInt()
-
-        val scrimHelper = ScrimHelper(baseBinding.appbarLayout, baseBinding.toolbarLayout)
-
-        combine(
-            topAppearanceState,
-            scrimHelper.scrimState
-        ) { topAppearance, scrim ->
-            if (topAppearance.isFragmentHidden || topAppearance.isDarkImage == null || scrim) {
-                TopAppearanceStyle(
-                    iconColor = null,
-                    title = topAppearance.title,
-                    lightStatusBar = topAppearance.defaultLightStatusBar,
-                    scrim = true
-                )
-            } else {
-                val iconColor = (if (topAppearance.isDarkImage) Color.WHITE else Color.BLACK)
-                TopAppearanceStyle(
-                    iconColor = iconColor,
-                    title = null,
-                    lightStatusBar = !topAppearance.isDarkImage,
-                    scrim = false
-                )
-            }
-        }.distinctUntilChanged()
-            .onEach { style ->
-                baseBinding.toolbarInsetShadow.isGone = style.scrim
-
-                val iconColorFilter = style.iconColor?.let {
-                    PorterDuffColorFilter(it, PorterDuff.Mode.SRC_ATOP)
-                }
-
-                baseBinding.toolbar.let {
-                    it.navigationIcon?.colorFilter = iconColorFilter
-                    it.overflowIcon?.colorFilter = iconColorFilter
-                    it.title = style.title
-                    windowInsetsController.isAppearanceLightStatusBars = style.lightStatusBar
-                }
-            }
-            .launchIn(viewLifecycleOwner.lifecycleScope)
-
-        binding.viewPagerPaged.addOnPageChangeListener(object :
-            ViewPager.SimpleOnPageChangeListener() {
-            override fun onPageSelected(position: Int) {
-                if (position == PAGE_COMMENTS) {
-                    baseBinding.appbarLayout.setExpanded(false)
-                    viewModel.onCommentsSwipe()
-                }
-            }
-        })
-
-        binding.viewPagerPaged.adapter = pagerAdapter
-
-        viewModel.state.onEach {
-            showState(it)
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
 
         viewModel.shareAction.observe().onEach {
             systemUtils.shareText(it)
@@ -222,118 +198,193 @@ open class ReleaseFragment : BaseToolbarFragment<FragmentPagedBinding>(R.layout.
             shortcutHelper.addShortcut(it)
         }.launchInResumed(viewLifecycleOwner)
 
-        viewModel.openCommentsAction.onEach {
-            binding.viewPagerPaged.currentItem = PAGE_COMMENTS
+        infoViewModel.playWebAction.observe().onEach {
+            playWeb(it.link, it.code)
         }.launchInResumed(viewLifecycleOwner)
 
+        infoViewModel.playEpisodeAction.observe().onEach {
+            playEpisode(it.id)
+        }.launchInResumed(viewLifecycleOwner)
+
+        infoViewModel.openDownloadedFileAction.observe().onEach {
+            systemUtils.openLocalFile(it)
+        }.launchInResumed(viewLifecycleOwner)
+
+        infoViewModel.shareDownloadedFileAction.observe().onEach {
+            systemUtils.shareLocalFile(it)
+        }.launchInResumed(viewLifecycleOwner)
+
+        commentsViewModel.reloadEvent.onEach {
+            webView?.reload()
+        }.launchInResumed(viewLifecycleOwner)
+    }
+
+    private fun createInfoActions(): ReleaseInfoActions {
+        return ReleaseInfoActions(
+            onLinkClick = infoViewModel::onClickLink,
+            onGenreClick = infoViewModel::openSearch,
+            onFavClick = infoViewModel::onClickFav,
+            onScheduleClick = infoViewModel::onScheduleClick,
+            onDescriptionExpandClick = infoViewModel::onDescriptionExpandClick,
+            onEpisodeClick = infoViewModel::onEpisodeClick,
+            onEpisodeLongClick = infoViewModel::onLongClickEpisode,
+            onEpisodeTabClick = infoViewModel::onEpisodeTabClick,
+            onTorrentCancelClick = infoViewModel::onCancelTorrentClick,
+            onWatchWebClick = infoViewModel::onClickWatchWeb,
+            onWatchAllClick = infoViewModel::onPlayAllClick,
+            onContinueClick = infoViewModel::onClickContinue,
+            onEpisodesMenuClick = { infoViewModel.onClickEpisodesMenu() },
+            onDonateClick = { infoViewModel.onClickDonate() },
+            onRemindCloseClick = infoViewModel::onRemindCloseClick,
+            onCommentsClick = { infoViewModel.onCommentsClick() },
+            onTorrentInfoClick = { showTorrentInfoDialog() },
+            onOpenAuthClick = infoViewModel::openAuth,
+            onCheckAllEpisodesClick = infoViewModel::onCheckAllEpisodesHistoryClick,
+            onResetEpisodesHistoryClick = infoViewModel::onResetEpisodesHistoryClick,
+            onMarkEpisodeUnviewedClick = infoViewModel::markEpisodeUnviewed,
+            onTorrentActionClick = infoViewModel::onTorrentClick,
+            onFileDonatePatreonClick = infoViewModel::onDialogPatreonClick,
+            onFileDonateClick = infoViewModel::onDialogDonateClick,
+            onFileDownloadClick = infoViewModel::downloadFile,
+            unauthEvent = infoViewModel.showUnauthAction.observe(),
+            fileDonateEvent = infoViewModel.showFileDonateAction.observe(),
+            episodesMenuEvent = infoViewModel.showEpisodesMenuAction.observe(),
+            episodeContextEvent = infoViewModel.showContextEpisodeAction.observe(),
+        )
+    }
+
+    private fun createCommentsActions(): VkCommentsActions {
+        return VkCommentsActions(
+            onReloadPage = commentsViewModel::pageReload,
+            onReloadData = commentsViewModel::refresh,
+            onCloseVkBlocked = commentsViewModel::closeVkBlockedError,
+            onCloseJsError = commentsViewModel::closeJsError,
+            onWebViewCreated = { view ->
+                setupWebView(view)
+            },
+            onWebViewDisposed = {
+                webView = null
+            },
+        )
+    }
+
+    private fun startPostponedTransitionIfNeeded() {
+        if (!enterTransitionStarted) {
+            enterTransitionStarted = true
+            startPostponedEnterTransition()
+        }
+    }
+
+    private fun onPageSelected(page: Int) {
+        currentPage = page
+        if (page == PAGE_COMMENTS) {
+            viewModel.onCommentsSwipe()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                commentsViewModel.setVisibleToUser(true)
+            }
+        } else {
+            commentsViewModel.setVisibleToUser(false)
+        }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        topAppearanceState.update {
-            it.copy(isFragmentHidden = hidden)
-        }
+        hiddenState.value = hidden
     }
 
     override fun onBackPressed(): Boolean {
-        if (binding.viewPagerPaged.currentItem != PAGE_INFO) {
-            binding.viewPagerPaged.currentItem = PAGE_INFO
+        if (currentPage != PAGE_INFO) {
+            pageRequests.tryEmit(PAGE_INFO)
             return true
         }
         return false
     }
 
-    private fun showState(state: ReleasePagerState) {
-        if (state.poster == null) {
-            startPostponedEnterTransition()
-        } else {
-            baseBinding.toolbarImage.showImageUrl(state.poster) {
-                onStart { baseBinding.toolbarImageProgress.isVisible = true }
-                onSuccess {
-                    if (it != null) {
-                        updateToolbarColors(it)
-                    }
-                }
-                onComplete {
-                    baseBinding.toolbarImageProgress.isGone = true
-                    startPostponedEnterTransition()
-                }
-            }
+    override fun onResume() {
+        super.onResume()
+        if (currentPage == PAGE_COMMENTS) {
+            commentsViewModel.setVisibleToUser(true)
         }
+    }
 
-        if (state.title != null) {
-            topAppearanceState.update {
-                it.copy(title = state.title)
-            }
+    override fun onPause() {
+        commentsViewModel.setVisibleToUser(false)
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView?.let { view ->
+            outState.putInt(WEB_VIEW_SCROLL_Y, view.scrollY)
         }
-
-        binding.progressBarPaged.isVisible = state.loading
     }
 
     override fun onDestroyView() {
-        windowInsetsController.isAppearanceLightStatusBars =
-            topAppearanceState.value.defaultLightStatusBar
+        insetsController.isAppearanceLightStatusBars = defaultLightStatusBar
+        webView?.setJsLifeCycleListener(null)
+        webView?.setWebViewClientCompat(null)
+        webView?.webChromeClient = android.webkit.WebChromeClient()
+        webView?.endWork()
+        webView = null
         super.onDestroyView()
     }
 
     override fun scrollToTop() {
-        baseBinding.appbarLayout.setExpanded(true, true)
-        val position = binding.viewPagerPaged.currentItem
-        val fragment = pagerAdapter.instantiateItem(binding.viewPagerPaged, position)
-        if (fragment is TopScroller) {
-            fragment.scrollToTop()
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun updateToolbarColors(loadedImage: Bitmap) {
-        toolbarHelperJob?.cancel()
-        toolbarHelperJob = viewLifecycleOwner.lifecycleScope.launch {
-            val isDark = ToolbarHelper.isDarkImage(loadedImage)
-            topAppearanceState.update {
-                it.copy(isDarkImage = isDark)
+        if (currentPage == PAGE_COMMENTS) {
+            webView?.scrollTo(0, 0)
+        } else {
+            viewLifecycleOwner.lifecycleScope.launch {
+                infoListState.scrollToItem(0)
             }
         }
     }
 
-    @Suppress("DEPRECATION")
-    private inner class CustomPagerAdapter :
-        androidx.fragment.app.FragmentStatePagerAdapter(
-            childFragmentManager,
-            BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT
-        ) {
+    private fun setupWebView(view: ExtendedWebView) {
+        webView = view
+        val jsListener = object : ExtendedWebView.JsLifeCycleListener {
+            override fun onDomContentComplete(actions: ArrayList<String>?) {
+            }
 
-        private val fragments = listOf<Fragment>(
-            ReleaseInfoFragment(),
-            LazyVkCommentsFragment()
+            override fun onPageComplete(actions: ArrayList<String>?) {
+                view.syncWithJs {
+                    view.scrollTo(0, webViewScrollPos)
+                }
+            }
+        }
+        view.setJsLifeCycleListener(jsListener)
+        view.settings.apply {
+            databaseEnabled = true
+        }
+        val webViewClient = compositeWebViewClientOf(
+            WebPageStateWebViewClient { commentsViewModel.onNewPageState(it) },
+            VkWebViewClient(
+                commentsViewModel,
+                systemUtils,
+                GlobalContext.get().get<IClient>(qualifier = MainClientQualifier),
+                GlobalContext.get().get<VkCommentsCss>(),
+                appThemeController,
+            )
         )
+        view.setWebViewClientCompat(webViewClient)
+        view.webChromeClient = VkWebChromeClient(commentsViewModel)
 
-        override fun getItem(position: Int): Fragment = fragments[position]
-
-        override fun getCount(): Int = fragments.size
-
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(view, true)
     }
 
-    private data class TopAppearance(
-        val isFragmentHidden: Boolean = false,
-        val isDarkImage: Boolean? = null,
-        val title: String = "",
-        val defaultLightStatusBar: Boolean = false
-    )
-
-    private data class TopAppearanceStyle(
-        val iconColor: Int?,
-        val title: String?,
-        val lightStatusBar: Boolean,
-        val scrim: Boolean
-    )
-}
-
-fun Fragment.requireReleaseExtra(): ReleaseExtra {
-    var parent = parentFragment
-    while (parent != null) {
-        if (parent is ReleaseFragment) return parent.releaseExtra
-        parent = parent.parentFragment
+    private fun playEpisode(id: EpisodeId) {
+        val intent = Screens.Player(id).createIntent(requireContext())
+        startActivity(intent)
     }
-    throw IllegalStateException("ReleaseFragment is not found in parent chain")
+
+    private fun playWeb(link: String, code: String) {
+        infoViewModel.onWebPlayerClick()
+        val intent = Screens.WebPlayer(link, code).createIntent(requireContext())
+        startActivity(intent)
+    }
+
+    private fun showTorrentInfoDialog() {
+        TorrentInfoDialogFragment().show(childFragmentManager, "torrents")
+    }
 }

@@ -146,8 +146,6 @@ dependencies {
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
     implementation(project(":media-mobile"))
-    implementation(project(":taiwa"))
-    implementation(project(":envoy"))
 
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)

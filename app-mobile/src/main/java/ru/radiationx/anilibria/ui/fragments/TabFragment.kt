@@ -28,8 +28,6 @@ import org.koin.android.ext.android.inject
 import org.koin.core.context.GlobalContext
 import ru.radiationx.shared.ktx.android.getExtraNotNull
 import ru.radiationx.shared.ktx.android.putExtra
-import taiwa.TaiwaAction
-import taiwa.bottomsheet.bottomSheetTaiwa
 
 class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, TabResetter {
 
@@ -62,22 +60,6 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
         get() = tabCicerone.getNavigatorHolder()
 
     private val navigationQueue = mutableListOf<Runnable>()
-
-    private val resetTabsTaiwa by bottomSheetTaiwa {
-        body {
-            message { text("Закрыть все экраны во вкладке?") }
-            buttons {
-                action(TaiwaAction.Close)
-                button {
-                    text("Да")
-                    onClick { router.backTo(localScreen) }
-                }
-                button {
-                    text("Нет")
-                }
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -154,7 +136,12 @@ class TabFragment : Fragment(), BackButtonListener, IntentHandler, TopScroller, 
         if (count == 0) {
             return
         }
-        resetTabsTaiwa.show()
+        if (childFragmentManager.findFragmentByTag("reset_tab") != null) {
+            return
+        }
+        ResetTabDialogFragment().apply {
+            onConfirm = { router.backTo(localScreen) }
+        }.show(childFragmentManager, "reset_tab")
     }
 
     private fun needsToInitialScreen(): Boolean {

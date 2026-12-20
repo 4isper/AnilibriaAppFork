@@ -23,7 +23,5 @@ include(
     ":shared-android-ktx",
     ":app-tv",
     ":shared-app",
-    ":media-mobile",
-    ":taiwa",
-    ":envoy"
+    ":media-mobile"
 )

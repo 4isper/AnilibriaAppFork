@@ -102,22 +102,9 @@ data class ReleaseHeadListItem(
 
 
 
-data class FeedSectionListItem(
-    val tag: String,
-    val title: String,
-    val route: String? = null,
-    val routeIconRes: Int? = null,
-    val hasBg: Boolean = false,
-    val center: Boolean = false,
-) : ListItem(tag)
 
 data class FeedListItem(val item: FeedItemState) :
     ListItem("${item.id}")
 
 
 
-/* Player */
-data class PlaylistEpisodeListItem(
-    val episode: Episode,
-    val isPlaying: Boolean,
-) : ListItem(episode.id)

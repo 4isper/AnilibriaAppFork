@@ -27,6 +27,10 @@
 
         <item name="textDefault">@color/dark_textDefault</item>
         <item name="textSecond">@color/dark_textSecond</item>
+        <item name="divider_line">@color/dark_divider_line</item>
+        <item name="btn_border">@color/dark_btn_border</item>
+        <item name="imageBackground">@color/dark_imageBackground</item>
+        <item name="episode_even">@color/dark_episode_even</item>
 
         <item name="bottomSheetDialogTheme">@style/DayNightAppTheme.BottomSheetDialog</item>
         <item name="alertDialogTheme">@style/DayNightAppTheme.Dialog</item>

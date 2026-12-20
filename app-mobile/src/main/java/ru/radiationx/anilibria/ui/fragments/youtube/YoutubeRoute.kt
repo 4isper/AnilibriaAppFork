@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
 
@@ -22,8 +23,10 @@ import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
 fun YoutubeRouteContent(reselectEvents: Flow<TabRoute>) {
     val viewModel = koinViewModel<YoutubeViewModel>()
     val listState = rememberLazyListState()
+    val headerState = rememberCollapsingHeaderState()
     val scope = rememberCoroutineScope()
     OnTabReselectEffect(reselectEvents) {
+        headerState.expand()
         scope.launch { listState.scrollToItem(0) }
     }
 
@@ -32,7 +35,7 @@ fun YoutubeRouteContent(reselectEvents: Flow<TabRoute>) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         YoutubeScreen(
             state = state,
@@ -42,6 +45,7 @@ fun YoutubeRouteContent(reselectEvents: Flow<TabRoute>) {
             onCopyClick = viewModel::onCopyClick,
             onShareClick = viewModel::onShareClick,
             listState = listState,
+            headerState = headerState,
             modifier = Modifier.padding(rememberScreenInsetsPadding()),
         )
     }

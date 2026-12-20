@@ -196,7 +196,7 @@ fun Auth2FaCodeScreen(
                         .padding(horizontal = 24.dp, vertical = 16.dp)
                         .height(48.dp),
                 ) {
-                    Text(text = stringResource(R.string.auth_signin), fontSize = 14.sp)
+                    Text(text = stringResource(R.string.auth_signin).uppercase(), fontSize = 14.sp)
                 }
             }
         }

@@ -29,6 +29,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,8 +59,11 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.ScheduleItemState
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderScaffold
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
 import ru.radiationx.anilibria.ui.compose.rememberUrlImage
 
@@ -75,11 +80,13 @@ fun ScheduleScreen(
     onShortcutClick: (ReleaseItemState) -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    headerState: CollapsingHeaderState = rememberCollapsingHeaderState(),
 ) {
     val colors = LocalAppComposeColors.current
     val context = LocalContext.current
     var dialogItem by remember { mutableStateOf<ScheduleItemState?>(null) }
     val currentDays by rememberUpdatedState(state.dayItems)
+    val refreshState = rememberPullToRefreshState()
 
     LaunchedEffect(scrollEvent) {
         scrollEvent.collect { day ->
@@ -90,25 +97,37 @@ fun ScheduleScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        AlibriaToolbar(
-            title = stringResource(R.string.fragment_title_schedule),
-            onBackClick = onBackClick,
-            modifier = Modifier.background(colors.surface),
-        )
+    CollapsingHeaderScaffold(
+        state = headerState,
+        modifier = modifier.background(colors.surface),
+        header = {
+            AlibriaToolbar(
+                title = stringResource(R.string.fragment_title_schedule),
+                onBackClick = onBackClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface),
+            )
+        },
+    ) { topPadding ->
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            state = refreshState,
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = refreshState,
+                    isRefreshing = state.refreshing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = topPadding.calculateTopPadding()),
+                )
+            },
         ) {
             LazyColumn(
                 state = listState,
+                contentPadding = topPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 state.dayItems.forEachIndexed { dayIndex, day ->

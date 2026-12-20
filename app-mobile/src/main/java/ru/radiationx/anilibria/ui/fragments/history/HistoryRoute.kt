@@ -27,6 +27,7 @@ import ru.radiationx.anilibria.navigation.AppNavigator
 import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.HistoryHeaders
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.ReleaseListScreen
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
@@ -40,8 +41,10 @@ fun HistoryRouteContent(
     val viewModel = koinViewModel<HistoryViewModel> { parametersOf(navigator) }
     val fileViewModel = koinViewModel<HistoryFileViewModel>()
     val listState = rememberLazyListState()
+    val headerState = rememberCollapsingHeaderState()
     val scope = rememberCoroutineScope()
     OnTabReselectEffect(reselectEvents) {
+        headerState.expand()
         scope.launch { listState.scrollToItem(0) }
     }
 
@@ -67,7 +70,7 @@ fun HistoryRouteContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         ReleaseListScreen(
             title = "История",
@@ -77,6 +80,7 @@ fun HistoryRouteContent(
             searchItems = state.searchItems,
             refreshLoading = state.data.refreshLoading,
             listState = listState,
+            headerState = headerState,
             onRefresh = viewModel::refresh,
             onLoadMore = viewModel::loadMore,
             onSearchQueryChange = viewModel::localSearch,

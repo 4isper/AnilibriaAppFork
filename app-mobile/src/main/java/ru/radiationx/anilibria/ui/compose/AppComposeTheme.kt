@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.util.TypedValue
 import androidx.annotation.ColorRes
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import ru.radiationx.anilibria.R
@@ -66,7 +68,17 @@ fun AppComposeTheme(content: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(LocalAppComposeColors provides colors) {
-        MaterialTheme(colorScheme = colorScheme, content = content)
+        MaterialTheme(colorScheme = colorScheme) {
+            // Как у TextView в старой XML-разметке: без Material-овских letterSpacing/lineHeight,
+            // иначе текст с fontSize = 14.sp получает lineHeight 24.sp и ширину с трекингом.
+            val textStyle = MaterialTheme.typography.bodyLarge.copy(
+                lineHeight = TextUnit.Unspecified,
+                letterSpacing = TextUnit.Unspecified,
+            )
+            CompositionLocalProvider(LocalTextStyle provides textStyle) {
+                content()
+            }
+        }
     }
 }
 

@@ -19,6 +19,7 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.navigation.AppNavigator
 import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.ReleaseListScreen
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
@@ -30,8 +31,10 @@ fun FavoritesRouteContent(
 ) {
     val viewModel = koinViewModel<FavoritesViewModel> { parametersOf(navigator) }
     val listState = rememberLazyListState()
+    val headerState = rememberCollapsingHeaderState()
     val scope = rememberCoroutineScope()
     OnTabReselectEffect(reselectEvents) {
+        headerState.expand()
         scope.launch { listState.scrollToItem(0) }
     }
 
@@ -40,7 +43,7 @@ fun FavoritesRouteContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         ReleaseListScreen(
             title = stringResource(R.string.fragment_title_favorites),
@@ -50,6 +53,7 @@ fun FavoritesRouteContent(
             searchItems = state.searchItems,
             refreshLoading = state.data.refreshLoading || state.deletingItemIds.isNotEmpty(),
             listState = listState,
+            headerState = headerState,
             onRefresh = viewModel::refreshReleases,
             onLoadMore = viewModel::loadMore,
             onSearchQueryChange = viewModel::localSearch,

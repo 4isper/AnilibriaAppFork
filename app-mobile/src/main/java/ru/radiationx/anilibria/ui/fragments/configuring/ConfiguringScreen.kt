@@ -120,7 +120,7 @@ fun ConfiguringScreen(
                         ),
                         border = BorderStroke(1.dp, colors.outline),
                     ) {
-                        Text("Повторить", fontSize = 14.sp)
+                        Text("Повторить".uppercase(), fontSize = 14.sp)
                     }
                     OutlinedButton(
                         onClick = onSkipClick,
@@ -129,8 +129,9 @@ fun ConfiguringScreen(
                             .weight(1f)
                             .height(48.dp),
                         border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     ) {
-                        Text("Пропустить", fontSize = 14.sp)
+                        Text("Пропустить".uppercase(), fontSize = 14.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -142,9 +143,10 @@ fun ConfiguringScreen(
                         .padding(horizontal = 24.dp)
                         .height(48.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                 ) {
                     Text(
-                        text = if (state.hasNext) "Следующий шаг" else "Начать проверку заново",
+                        text = (if (state.hasNext) "Следующий шаг" else "Начать проверку заново").uppercase(),
                         fontSize = 14.sp,
                     )
                 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -134,12 +135,13 @@ fun OtpAcceptDialog(
                     enabled = !state.progress && !state.success,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp)
                         .height(48.dp),
                 ) {
-                    Text(text = "Привязать", fontSize = 14.sp)
+                    Text(text = "Привязать".uppercase(), fontSize = 14.sp)
                 }
             }
         }

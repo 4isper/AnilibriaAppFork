@@ -38,7 +38,7 @@ fun OtherRouteContent(navigator: AppNavigator) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         OtherScreen(
             state = state,

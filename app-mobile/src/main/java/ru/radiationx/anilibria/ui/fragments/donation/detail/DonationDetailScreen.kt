@@ -352,11 +352,12 @@ internal fun YooMoneySheet(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(4.dp),
                 border = BorderStroke(1.dp, colors.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
             ) {
-                Text(text = data.btCancelText, fontSize = 14.sp)
+                Text(text = data.btCancelText.uppercase(), fontSize = 14.sp)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -452,11 +453,12 @@ private fun DonationDialogSheet(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(4.dp),
                 border = BorderStroke(1.dp, colors.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             ) {
-                Text(text = cancelText, fontSize = 14.sp)
+                Text(text = cancelText.uppercase(), fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(8.dp))

@@ -3,6 +3,7 @@ package ru.radiationx.anilibria.ui.compose
 import android.text.format.DateUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -192,19 +193,27 @@ private fun FavoriteButton(
     onClick: () -> Unit,
 ) {
     val colors = LocalAppComposeColors.current
+    val selected = favorite.isAdded
+    val contentColor = if (selected) colors.onAccent else colors.textPrimary
     Row(
         modifier = Modifier
             .height(32.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(colors.accent.copy(alpha = 0.12f))
+            .background(if (selected) colors.accent else Color.Transparent)
+            .border(
+                width = 1.dp,
+                color = if (selected) colors.accent else colors.outline,
+                shape = RoundedCornerShape(16.dp),
+            )
             .clickable(enabled = !refreshing, onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = favorite.rating,
-            color = colors.accent,
+            color = contentColor,
             fontSize = 13.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         if (refreshing) {
@@ -212,17 +221,17 @@ private fun FavoriteButton(
                 modifier = Modifier
                     .padding(3.dp)
                     .size(18.dp),
-                color = colors.accent,
+                color = contentColor,
                 strokeWidth = 2.dp,
             )
         } else {
-            val iconRes = if (favorite.isAdded) R.drawable.ic_fav else R.drawable.ic_fav_border
+            val iconRes = if (selected) R.drawable.ic_fav else R.drawable.ic_fav_border
             val icon = rememberDrawableBitmap(iconRes, sizeDp = 18)
             if (icon != null) {
                 Image(
                     bitmap = icon,
-                    contentDescription = if (favorite.isAdded) "Убрать из избранного" else "Добавить в избранное",
-                    colorFilter = ColorFilter.tint(colors.accent),
+                    contentDescription = if (selected) "Убрать из избранного" else "Добавить в избранное",
+                    colorFilter = ColorFilter.tint(contentColor),
                     modifier = Modifier
                         .padding(3.dp)
                         .size(18.dp),
@@ -307,12 +316,14 @@ private fun DescriptionBlock(
         if (hasOverflow || expanded) {
             TextButton(
                 onClick = onExpandClick,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             ) {
                 Text(
-                    text = if (expanded) "Скрыть" else "Раскрыть",
+                    text = (if (expanded) "Скрыть" else "Раскрыть").uppercase(),
                     color = colors.accent,
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                 )
             }
         }

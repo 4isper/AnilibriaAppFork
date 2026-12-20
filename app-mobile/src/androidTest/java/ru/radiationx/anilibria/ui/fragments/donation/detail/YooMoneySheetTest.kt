@@ -72,7 +72,7 @@ class YooMoneySheetTest {
         composeRule.runOnIdle { assertEquals(100, selectedAmount) }
         composeRule.onNodeWithText("Пожертвовать").assertIsDisplayed().assertIsEnabled().performClick()
         composeRule.runOnIdle { assertEquals(1, accepted) }
-        composeRule.onNodeWithText("Отмена").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("ОТМЕНА").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, cancelled) }
     }
 }

@@ -29,6 +29,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,12 +56,15 @@ import androidx.compose.ui.unit.sp
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.YoutubeItemState
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderScaffold
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.AppLoadErrorRow
 import ru.radiationx.anilibria.ui.compose.AppLoadMoreRow
 import ru.radiationx.anilibria.ui.compose.AppLoadingIndicator
 import ru.radiationx.anilibria.ui.compose.AppPlaceholder
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.YoutubeCard
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
 import ru.radiationx.anilibria.ui.compose.rememberUrlImage
@@ -77,6 +82,7 @@ fun YoutubeScreen(
     onShareClick: (YoutubeItemState) -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    headerState: CollapsingHeaderState = rememberCollapsingHeaderState(),
 ) {
     val colors = LocalAppComposeColors.current
     val context = LocalContext.current
@@ -85,28 +91,42 @@ fun YoutubeScreen(
     var dialogItem by remember { mutableStateOf<YoutubeItemState?>(null) }
 
     val showPlaceholder = items.isEmpty() && !data.emptyLoading && !data.initialState
+    val refreshState = rememberPullToRefreshState()
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        AlibriaToolbar(
-            title = stringResource(R.string.fragment_title_youtube),
-            modifier = Modifier.background(colors.surface),
-        )
+    CollapsingHeaderScaffold(
+        state = headerState,
+        modifier = modifier.background(colors.surface),
+        header = {
+            AlibriaToolbar(
+                title = stringResource(R.string.fragment_title_youtube),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface),
+            )
+        },
+    ) { topPadding ->
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
         ) {
             PullToRefreshBox(
                 isRefreshing = data.refreshLoading,
                 onRefresh = onRefresh,
+                state = refreshState,
                 modifier = Modifier.fillMaxSize(),
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = refreshState,
+                        isRefreshing = data.refreshLoading,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topPadding.calculateTopPadding()),
+                    )
+                },
             ) {
                 LazyColumn(
                     state = listState,
+                    contentPadding = topPadding,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (showPlaceholder) {

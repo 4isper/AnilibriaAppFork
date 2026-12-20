@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -135,8 +136,9 @@ fun UpdateCheckerScreen(
                         onClick = onRetryClick,
                         shape = RoundedCornerShape(4.dp),
                         border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     ) {
-                        Text(text = "Проверить обновления", fontSize = 14.sp)
+                        Text(text = "Проверить обновления".uppercase(), fontSize = 14.sp)
                     }
                 }
             }

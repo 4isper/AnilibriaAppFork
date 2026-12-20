@@ -111,7 +111,7 @@ fun PageRouteContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         PageScreen(
             title = resolveTitle(),

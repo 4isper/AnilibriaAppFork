@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -34,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -67,16 +69,25 @@ fun AlibriaSearchBar(
     onFocusChange: (Boolean) -> Unit,
     loading: Boolean,
     modifier: Modifier = Modifier,
+    autoFocus: Boolean = false,
+    menuStyle: Boolean = false,
     onLeadingClick: (() -> Unit)? = null,
 ) {
     val colors = LocalAppComposeColors.current
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
+    val leadingSize = if (menuStyle) 56.dp else 48.dp
     Surface(
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.heightIn(min = leadingSize),
+        shape = if (menuStyle) RectangleShape else RoundedCornerShape(8.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.divider),
+        border = if (menuStyle) null else BorderStroke(1.dp, colors.divider),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -98,7 +109,7 @@ fun AlibriaSearchBar(
                     }
                 },
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(leadingSize)
                     .semantics {
                         contentDescription = if (focused) "Назад" else "Поиск"
                     },

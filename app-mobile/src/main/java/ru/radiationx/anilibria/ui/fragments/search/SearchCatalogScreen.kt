@@ -1,6 +1,7 @@
 package ru.radiationx.anilibria.ui.fragments.search
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,6 +37,8 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +64,8 @@ import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.SuggestionItemState
 import ru.radiationx.anilibria.model.SuggestionLocalItemState
 import ru.radiationx.anilibria.ui.compose.AlibriaSearchBar
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderScaffold
+import ru.radiationx.anilibria.ui.compose.CollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.AppLoadErrorRow
@@ -70,6 +75,7 @@ import ru.radiationx.anilibria.ui.compose.AppPlaceholder
 import ru.radiationx.anilibria.ui.compose.FastSearchDropdown
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.ReleaseCard
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.entity.domain.release.GenreItem
@@ -98,6 +104,7 @@ fun SearchCatalogScreen(
     onFastSearchLocalClick: (SuggestionLocalItemState) -> Unit,
     onFastSearchRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    headerState: CollapsingHeaderState = rememberCollapsingHeaderState(),
 ) {
     val colors = LocalAppComposeColors.current
     val context = LocalContext.current
@@ -107,6 +114,20 @@ fun SearchCatalogScreen(
     var focused by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var releaseDialog by remember { mutableStateOf<ReleaseItemState?>(null) }
+    val refreshState = rememberPullToRefreshState()
+
+    val closeSearch = {
+        searchMode = false
+        focused = false
+        query = ""
+        onFastSearchQueryChange("")
+        focusManager.clearFocus(true)
+        headerState.expand()
+    }
+    LaunchedEffect(searchMode) {
+        if (searchMode) headerState.expand()
+    }
+    BackHandler(enabled = searchMode) { closeSearch() }
 
     val data = state.data
     val items = data.data.orEmpty()
@@ -122,62 +143,71 @@ fun SearchCatalogScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface)
-            ) {
-                if (searchMode) {
-                    AlibriaSearchBar(
-                        hint = "Название релиза",
-                        query = query,
-                        onQueryChange = { newQuery ->
-                            query = newQuery
-                            onFastSearchQueryChange(newQuery)
-                        },
-                        focused = focused,
-                        onFocusChange = { isFocused ->
-                            focused = isFocused
-                            if (isFocused) {
-                                onFastSearchOpen()
-                            }
-                        },
-                        loading = searchState.loaderState.loading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        onLeadingClick = {
-                            searchMode = false
-                            focused = false
-                            query = ""
-                            onFastSearchQueryChange("")
-                            focusManager.clearFocus(true)
-                        },
-                    )
-                } else {
-                    CatalogToolbar(
-                        title = "Поиск",
-                        subtitle = subtitle,
-                        onSearchClick = { searchMode = true },
-                        onFilterClick = { showFilters = true },
-                    )
+        CollapsingHeaderScaffold(
+            state = headerState,
+            enabled = { !searchMode },
+            header = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surface)
+                ) {
+                    if (searchMode) {
+                        AlibriaSearchBar(
+                            hint = "Название релиза",
+                            query = query,
+                            onQueryChange = { newQuery ->
+                                query = newQuery
+                                onFastSearchQueryChange(newQuery)
+                            },
+                            focused = focused,
+                            onFocusChange = { isFocused ->
+                                focused = isFocused
+                                if (isFocused) {
+                                    onFastSearchOpen()
+                                }
+                            },
+                            loading = searchState.loaderState.loading,
+                            modifier = Modifier.fillMaxWidth(),
+                            autoFocus = true,
+                            menuStyle = true,
+                            onLeadingClick = closeSearch,
+                        )
+                    } else {
+                        CatalogToolbar(
+                            title = "Поиск",
+                            subtitle = subtitle,
+                            onSearchClick = { searchMode = true },
+                            onFilterClick = { showFilters = true },
+                        )
+                    }
                 }
-            }
+            },
+        ) { topPadding ->
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
             ) {
                 PullToRefreshBox(
                     isRefreshing = data.refreshLoading,
                     onRefresh = onRefresh,
+                    state = refreshState,
                     modifier = Modifier.fillMaxSize(),
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = refreshState,
+                            isRefreshing = data.refreshLoading,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = topPadding.calculateTopPadding()),
+                        )
+                    },
                 ) {
                     LazyColumn(
                         state = listState,
+                        contentPadding = topPadding,
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         if (data.data?.isEmpty() == true && !data.emptyLoading) {
@@ -252,7 +282,7 @@ fun SearchCatalogScreen(
                 focusManager.clearFocus(true)
             },
             onRetry = onFastSearchRetry,
-            modifier = Modifier.padding(top = 64.dp),
+            modifier = Modifier.padding(top = 56.dp),
         )
     }
 
@@ -299,7 +329,7 @@ private fun CatalogToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(56.dp)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

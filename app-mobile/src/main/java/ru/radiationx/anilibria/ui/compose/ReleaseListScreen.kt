@@ -1,6 +1,7 @@
 package ru.radiationx.anilibria.ui.compose
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +28,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +79,7 @@ fun ReleaseListScreen(
     onReleaseShareClick: (ReleaseItemState) -> Unit,
     onReleaseShortcutClick: (ReleaseItemState) -> Unit,
     modifier: Modifier = Modifier,
+    headerState: CollapsingHeaderState = rememberCollapsingHeaderState(),
     onBackClick: (() -> Unit)? = null,
     onReleaseDeleteClick: ((ReleaseItemState) -> Unit)? = null,
     historyHeaders: HistoryHeaders? = null,
@@ -87,6 +91,20 @@ fun ReleaseListScreen(
     var searchMode by rememberSaveable { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     var dialogItem by remember { mutableStateOf<ReleaseItemState?>(null) }
+    val refreshState = rememberPullToRefreshState()
+
+    val closeSearch = {
+        searchMode = false
+        focused = false
+        query = ""
+        onSearchQueryChange("")
+        focusManager.clearFocus(true)
+        headerState.expand()
+    }
+    LaunchedEffect(searchMode) {
+        if (searchMode) headerState.expand()
+    }
+    BackHandler(enabled = searchMode) { closeSearch() }
 
     val items = data.data.orEmpty()
     val showPlaceholder = !(data.data?.isNotEmpty() == true) && !data.emptyLoading && !data.initialState
@@ -95,56 +113,65 @@ fun ReleaseListScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface)
-            ) {
-                if (searchMode) {
-                    AlibriaSearchBar(
-                        hint = "Название релиза",
-                        query = query,
-                        onQueryChange = { newQuery ->
-                            query = newQuery
-                            onSearchQueryChange(newQuery)
-                        },
-                        focused = focused,
-                        onFocusChange = { focused = it },
-                        loading = loading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        onLeadingClick = {
-                            searchMode = false
-                            focused = false
-                            query = ""
-                            onSearchQueryChange("")
-                            focusManager.clearFocus(true)
-                        },
-                    )
-                } else {
-                    SimpleListToolbar(
-                        title = title,
-                        onBackClick = onBackClick,
-                        onSearchClick = { searchMode = true },
-                    )
+        CollapsingHeaderScaffold(
+            state = headerState,
+            enabled = { !searchMode },
+            header = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surface)
+                ) {
+                    if (searchMode) {
+                        AlibriaSearchBar(
+                            hint = "Название релиза",
+                            query = query,
+                            onQueryChange = { newQuery ->
+                                query = newQuery
+                                onSearchQueryChange(newQuery)
+                            },
+                            focused = focused,
+                            onFocusChange = { focused = it },
+                            loading = loading,
+                            modifier = Modifier.fillMaxWidth(),
+                            autoFocus = true,
+                            menuStyle = true,
+                            onLeadingClick = closeSearch,
+                        )
+                    } else {
+                        SimpleListToolbar(
+                            title = title,
+                            onBackClick = onBackClick,
+                            onSearchClick = { searchMode = true },
+                        )
+                    }
                 }
-            }
+            },
+        ) { topPadding ->
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
             ) {
                 PullToRefreshBox(
                     isRefreshing = refreshLoading,
                     onRefresh = onRefresh,
+                    state = refreshState,
                     modifier = Modifier.fillMaxSize(),
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = refreshState,
+                            isRefreshing = refreshLoading,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = topPadding.calculateTopPadding()),
+                        )
+                    },
                 ) {
                     LazyColumn(
                         state = listState,
+                        contentPadding = topPadding,
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         if (historyHeaders != null) {
@@ -213,7 +240,7 @@ fun ReleaseListScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, top = 64.dp, end = 16.dp)
+                    .padding(start = 16.dp, top = 56.dp, end = 16.dp)
                     .shadow(elevation = 6.dp, shape = RoundedCornerShape(8.dp)),
                 shape = RoundedCornerShape(8.dp),
                 color = colors.surface,

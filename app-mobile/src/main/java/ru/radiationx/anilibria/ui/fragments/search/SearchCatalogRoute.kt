@@ -17,6 +17,7 @@ import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.AppNavigator
 import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
 
@@ -31,8 +32,10 @@ fun CatalogRouteContent(
     }
     val searchViewModel = koinViewModel<FastSearchViewModel> { parametersOf(navigator) }
     val listState = rememberLazyListState()
+    val headerState = rememberCollapsingHeaderState()
     val scope = rememberCoroutineScope()
     OnTabReselectEffect(reselectEvents) {
+        headerState.expand()
         scope.launch { listState.scrollToItem(0) }
     }
 
@@ -44,13 +47,14 @@ fun CatalogRouteContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         SearchCatalogScreen(
             state = state,
             filterState = filterState,
             searchState = searchState,
             listState = listState,
+            headerState = headerState,
             onRefresh = viewModel::refreshReleases,
             onLoadMore = viewModel::loadMore,
             onReleaseClick = { viewModel.onItemClick(it) },

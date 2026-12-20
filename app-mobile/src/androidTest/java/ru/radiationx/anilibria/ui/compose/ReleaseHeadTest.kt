@@ -60,7 +60,7 @@ class ReleaseHeadTest {
         composeRule.runOnIdle { assertEquals(1, favClicks) }
         composeRule.onNodeWithText("пн", ignoreCase = true).performClick()
         composeRule.runOnIdle { assertEquals(Calendar.MONDAY, scheduleDay) }
-        composeRule.onNodeWithText("Раскрыть").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("РАСКРЫТЬ").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, expandClicks) }
     }
 }

@@ -362,12 +362,13 @@ private fun EpisodeControlRow(
                         onClick = onWatchWeb,
                         shape = RoundedCornerShape(4.dp),
                         border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(end = 4.dp)
                             .height(44.dp),
                     ) {
-                        Text(text = "Веб плеер", fontSize = 14.sp)
+                        Text(text = "Веб плеер".uppercase(), fontSize = 14.sp)
                     }
                     if (state.hasEpisodes) {
                         Spacer(Modifier.height(8.dp))
@@ -384,13 +385,14 @@ private fun EpisodeControlRow(
                         },
                         shape = RoundedCornerShape(4.dp),
                         border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(end = 4.dp)
                             .height(44.dp),
                     ) {
                         Text(
-                            text = state.continueTitle,
+                            text = state.continueTitle.uppercase(),
                             fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1210,11 +1212,12 @@ private fun FileDonateDialog(
                     onClick = onDownload,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
                 ) {
-                    Text("Просто дай мне скачать файл", fontSize = 16.sp)
+                    Text("Просто дай мне скачать файл".uppercase(), fontSize = 16.sp)
                 }
             }
         }

@@ -200,11 +200,12 @@ private fun AuthScreenHolder(
                     onClick = onSecondaryClick,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text(text = secondaryText, fontSize = 14.sp)
+                    Text(text = secondaryText.uppercase(), fontSize = 14.sp)
                 }
             }
         }

@@ -92,7 +92,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         AlibriaToolbar(

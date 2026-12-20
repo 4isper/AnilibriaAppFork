@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -293,8 +294,9 @@ private fun PlayerLoadingOverlay(
                     onClick = onRetry,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                 ) {
-                    Text(text = "Обновить", fontSize = 14.sp)
+                    Text(text = "Обновить".uppercase(), fontSize = 14.sp)
                 }
                 if (loading) {
                     Spacer(Modifier.height(12.dp))

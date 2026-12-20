@@ -212,7 +212,7 @@ fun AuthScreen(
                         .padding(horizontal = 24.dp, vertical = 16.dp)
                         .height(48.dp),
                 ) {
-                    Text(text = stringResource(R.string.auth_signin), fontSize = 14.sp)
+                    Text(text = stringResource(R.string.auth_signin).uppercase(), fontSize = 14.sp)
                 }
             }
             Row(
@@ -225,21 +225,23 @@ fun AuthScreen(
                     onClick = onRegistrationClick,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
                 ) {
-                    Text(text = "Регистрация", fontSize = 14.sp)
+                    Text(text = "Регистрация".uppercase(), fontSize = 14.sp)
                 }
                 OutlinedButton(
                     onClick = onSkip,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
                 ) {
-                    Text(text = stringResource(R.string.auth_skip), fontSize = 14.sp)
+                    Text(text = stringResource(R.string.auth_skip).uppercase(), fontSize = 14.sp)
                 }
             }
         }
@@ -307,7 +309,7 @@ private fun SocialAuthButton(
             Spacer(Modifier.width(8.dp))
         }
         Text(
-            text = item.title,
+            text = item.title.uppercase(),
             color = color,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,

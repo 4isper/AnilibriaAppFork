@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +45,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -83,6 +87,7 @@ import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderState
 fun FeedScreen(
     state: FeedScreenState,
     listState: LazyListState,
+    contentPadding: PaddingValues = PaddingValues(),
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onSchedulesClick: () -> Unit,
@@ -113,10 +118,23 @@ fun FeedScreen(
     val hasData = pageItems.isNotEmpty() || schedule != null
     val showPlaceholder = !hasData && !data.emptyLoading && !data.initialState
 
+    val background = colors.background
+    val gradientTop = colors.surface
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .drawBehind {
+                drawRect(background)
+                val gradientHeight = 240.dp.toPx()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(gradientTop, background),
+                        startY = 0f,
+                        endY = gradientHeight,
+                    ),
+                    size = Size(width = size.width, height = minOf(gradientHeight, size.height)),
+                )
+            }
     ) {
         PullToRefreshBox(
             isRefreshing = data.refreshLoading,
@@ -125,6 +143,7 @@ fun FeedScreen(
         ) {
             LazyColumn(
                 state = listState,
+                contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (feedData != null || data.error != null) {
@@ -383,8 +402,9 @@ private fun RandomReleaseRow(onClick: () -> Unit) {
                 .height(48.dp),
             shape = RoundedCornerShape(4.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
         ) {
-            Text(text = "Случайный релиз", fontSize = 14.sp)
+            Text(text = "Случайный релиз".uppercase(), fontSize = 14.sp)
         }
     }
 }

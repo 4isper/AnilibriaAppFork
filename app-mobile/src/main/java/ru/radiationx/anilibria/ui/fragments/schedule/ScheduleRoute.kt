@@ -17,6 +17,7 @@ import org.koin.core.parameter.parametersOf
 import ru.radiationx.anilibria.navigation.AppNavigator
 import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberCollapsingHeaderState
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
 
@@ -30,8 +31,10 @@ fun ScheduleRouteContent(
         parametersOf(ScheduleExtra(day = day), navigator)
     }
     val listState = rememberLazyListState()
+    val headerState = rememberCollapsingHeaderState()
     val scope = rememberCoroutineScope()
     OnTabReselectEffect(reselectEvents) {
+        headerState.expand()
         scope.launch { listState.scrollToItem(0) }
     }
 
@@ -40,7 +43,7 @@ fun ScheduleRouteContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.surface)
     ) {
         ScheduleScreen(
             state = state,
@@ -52,6 +55,7 @@ fun ScheduleRouteContent(
             onShareClick = viewModel::onShareClick,
             onShortcutClick = viewModel::onShortcutClick,
             listState = listState,
+            headerState = headerState,
             modifier = Modifier.padding(rememberScreenInsetsPadding()),
         )
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,22 +83,24 @@ fun TorrentInfoDialog(
                     onClick = onSearch,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text(text = "Скачать торрент клиент", fontSize = 14.sp)
+                    Text(text = "Скачать торрент клиент".uppercase(), fontSize = 14.sp)
                 }
                 Spacer(Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(1.dp, colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text(text = "Отмена", fontSize = 14.sp)
+                    Text(text = "Отмена".uppercase(), fontSize = 14.sp)
                 }
             }
         }

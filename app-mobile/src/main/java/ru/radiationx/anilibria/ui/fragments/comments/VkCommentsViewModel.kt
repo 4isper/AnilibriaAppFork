@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.comments
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthVkRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
 import ru.radiationx.anilibria.ui.fragments.release.details.ReleaseExtra
@@ -32,7 +32,7 @@ class VkCommentsViewModel constructor(
     private val pageRepository: PageRepository,
     private val releaseInteractor: ReleaseInteractor,
     authHolder: AuthHolder,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
 ) : ViewModel() {
 
@@ -146,7 +146,7 @@ class VkCommentsViewModel constructor(
             val url = pendingAuthRequest
             if (isVisibleToUser && url != null) {
                 pendingAuthRequest = null
-                router.navigateTo(Screens.Auth(Screens.AuthVk(url)))
+                navigator.navigate(AuthVkRoute(url))
             }
         }
     }

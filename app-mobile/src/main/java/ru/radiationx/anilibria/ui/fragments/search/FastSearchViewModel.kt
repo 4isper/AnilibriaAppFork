@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.search
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.CatalogRoute
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -12,7 +14,6 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.SuggestionItemState
 import ru.radiationx.anilibria.model.SuggestionLocalItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.data.entity.domain.search.Suggestions
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.shared_app.common.SystemUtils
@@ -23,7 +24,7 @@ import java.net.URLEncoder
 
 class FastSearchViewModel constructor(
     private val searchRepository: SearchRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val systemUtils: SystemUtils,
 ) : ViewModel() {
 
@@ -70,7 +71,7 @@ class FastSearchViewModel constructor(
     }
 
     fun onItemClick(item: SuggestionItemState) {
-        router.navigateTo(Screens.ReleaseDetails(item.id, item.code))
+        navigator.navigate(ReleaseRoute(id = item.id.id, code = item.code.code))
     }
 
     fun onLocalItemClick(item: SuggestionLocalItemState) {
@@ -82,7 +83,7 @@ class FastSearchViewModel constructor(
             }
 
             ITEM_ID_SEARCH -> {
-                router.navigateTo(Screens.Catalog())
+                navigator.navigate(CatalogRoute())
             }
         }
     }

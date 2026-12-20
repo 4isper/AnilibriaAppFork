@@ -10,48 +10,53 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthMainRoute
+import ru.radiationx.anilibria.navigation.AuthRoute
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.ConfigurationRepository
 import ru.radiationx.data.repository.DonationRepository
-import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
-import com.github.terrakok.cicerone.Router
 import timber.log.Timber
 
 data class MainScreenState(
-    val selectedTab: String? = null,
     val needConfig: Boolean = false,
     val mainLogicCompleted: Boolean = false,
+    val authState: AuthState = AuthState.NO_AUTH,
 )
 
 class MainViewModel constructor(
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val authRepository: AuthRepository,
     private val donationRepository: DonationRepository,
     private val configurationRepository: ConfigurationRepository,
     private val apiConfig: ApiConfig,
 ) : ViewModel() {
 
-    private val defaultScreen = Screens.MainFeed().screenKey
-
     private var firstLaunch = true
+    private var initialized = false
 
-    private val _state = MutableStateFlow(MainScreenState())
+    private val _state = MutableStateFlow(
+        MainScreenState(
+            needConfig = apiConfig.needConfig,
+            authState = runBlocking { authRepository.getAuthState() },
+        )
+    )
     val state = _state.asStateFlow()
 
-    val updateTabsAction = EventFlow<Unit>()
+    fun init() {
+        if (initialized) return
+        initialized = true
 
-    fun init(savedScreen: String?) {
         apiConfig
             .observeNeedConfig()
             .distinctUntilChanged()
             .onEach { needConfig ->
                 _state.update { it.copy(needConfig = needConfig) }
                 if (!needConfig && firstLaunch) {
-                    initMain(savedScreen)
+                    initMain()
                 }
             }
             .launchIn(viewModelScope)
@@ -59,24 +64,21 @@ class MainViewModel constructor(
         if (apiConfig.needConfig) {
             _state.update { it.copy(needConfig = true) }
         } else {
-            initMain(savedScreen)
+            initMain()
         }
     }
 
-    private fun initMain(savedScreen: String?) {
+    private fun initMain() {
         firstLaunch = false
-
-        // todo TR-274 move in scope after refactor screen
-        runBlocking {
-            if (authRepository.getAuthState() == AuthState.NO_AUTH) {
-                router.navigateTo(Screens.Auth())
-            }
+        val authState = _state.value.authState
+        if (authState == AuthState.NO_AUTH && navigator.currentRoute !is AuthRoute) {
+            navigator.navigate(AuthMainRoute)
         }
-
-        selectTab(savedScreen ?: defaultScreen)
         authRepository
             .observeAuthState()
-            .onEach { updateTabsAction.set(Unit) }
+            .onEach { newAuthState ->
+                _state.update { it.copy(authState = newAuthState) }
+            }
             .launchIn(viewModelScope)
         _state.update { it.copy(mainLogicCompleted = true) }
 
@@ -95,16 +97,4 @@ class MainViewModel constructor(
             }
         }
     }
-
-    fun onBackPressed() {
-        router.exit()
-    }
-
-    // todo TR-274 refactor screen with no-getter viewmodel
-    fun getAuthState() = runBlocking { authRepository.getAuthState() }
-
-    fun selectTab(screenKey: String) {
-        _state.update { it.copy(selectedTab = screenKey) }
-    }
-
 }

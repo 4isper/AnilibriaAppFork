@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- контейнер дочерних экранов вкладки (TabFragment), раньше приходил из fragment_tab_root.xml -->
-    <item name="fragments_container" type="id" />
-    <item name="attached_view_coroutine_scope" type="id" />
-</resources>

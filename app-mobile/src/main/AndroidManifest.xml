@@ -74,19 +74,7 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".ui.activities.SettingsActivity"
-            android:enableOnBackInvokedCallback="false"
-            android:exported="false"
-            android:label="Настройки"
-            android:theme="@style/PreferencesDayNightAppTheme" />
 
-        <activity
-            android:name=".ui.activities.auth.AuthActivity"
-            android:enableOnBackInvokedCallback="false"
-            android:exported="false"
-            android:theme="@style/DayNightAppTheme.NoActionBar"
-            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.activities.player.VideoPlayerActivity"
@@ -104,12 +92,6 @@
             android:exported="false"
             android:theme="@style/MediaPlayerTheme" />
 
-        <activity
-            android:name=".ui.activities.updatechecker.UpdateCheckerActivity"
-            android:configChanges="orientation|keyboardHidden|screenLayout|screenSize"
-            android:enableOnBackInvokedCallback="false"
-            android:exported="false"
-            android:theme="@style/DayNightAppTheme.NoActionBar" />
 
     </application>
 

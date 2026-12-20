@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.teams
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +23,7 @@ import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TeamsViewModel constructor(
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val repository: TeamsRepository,
     private val systemUtils: SystemUtils,
 ) : ViewModel() {
@@ -69,7 +69,7 @@ class TeamsViewModel constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     fun setQueryText(text: String) {

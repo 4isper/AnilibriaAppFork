@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.auth.social
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,7 +22,7 @@ data class AuthSocialExtra(
 class AuthSocialViewModel constructor(
     private val argExtra: AuthSocialExtra,
     private val authRepository: AuthRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
 ) : ViewModel() {
 
@@ -81,7 +81,7 @@ class AuthSocialViewModel constructor(
     }
 
     fun onUserUnderstandWhatToDo() {
-        router.exit()
+        navigator.back()
     }
 
     fun logPageError(error: Exception) {
@@ -100,13 +100,13 @@ class AuthSocialViewModel constructor(
             coRunCatching {
                 authRepository.signInSocial(resultUrl, data)
             }.onSuccess {
-                router.finishChain()
+                navigator.finishChain()
             }.onFailure {
                 if (it is SocialAuthException) {
                     _errorEvent.set(Unit)
                 } else {
                     errorHandler.handle(it)
-                    router.exit()
+                    navigator.back()
                 }
             }
             _state.update { it.copy(isAuthProgress = true) }

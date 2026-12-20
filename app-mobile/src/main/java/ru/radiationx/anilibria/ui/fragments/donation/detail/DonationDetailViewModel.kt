@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.donation.detail
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -15,7 +15,7 @@ import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
 
 class DonationDetailViewModel constructor(
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val donationRepository: DonationRepository,
     private val systemUtils: SystemUtils
 ) : ViewModel() {
@@ -45,7 +45,7 @@ class DonationDetailViewModel constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     fun onLinkClick(url: String) {

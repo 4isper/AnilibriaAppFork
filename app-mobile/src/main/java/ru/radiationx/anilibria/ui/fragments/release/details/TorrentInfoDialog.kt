@@ -1,13 +1,6 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
-import android.graphics.Color as AndroidColor
-import android.graphics.drawable.ColorDrawable
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,51 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.DialogFragment
-import org.koin.core.context.GlobalContext
-import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
-import ru.radiationx.shared_app.common.SystemUtils
 
 /**
- * Информация о торрент-раздачах (замена taiwa-диалога dialog_torrents_info).
+ * Информация о торрент-раздачах (Compose-диалог, показывается из ReleaseRoute).
  */
-class TorrentInfoDialogFragment : DialogFragment() {
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, android.R.style.Theme_Translucent_NoTitleBar)
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        dialog?.window?.setBackgroundDrawable(ColorDrawable(AndroidColor.TRANSPARENT))
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                AppComposeTheme {
-                    TorrentInfoDialog(
-                        onSearch = {
-                            GlobalContext.get().get<SystemUtils>()
-                                .externalLink("https://play.google.com/store/search?q=torrent&c=apps")
-                        },
-                        onDismiss = { dismissAllowingStateLoss() },
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
-private fun TorrentInfoDialog(
+fun TorrentInfoDialog(
     onSearch: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -78,7 +35,6 @@ private fun TorrentInfoDialog(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x99000000))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

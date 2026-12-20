@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.schedule
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -12,7 +13,6 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.ScheduleItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.ShortcutHelper
 import ru.radiationx.data.entity.domain.release.Release
@@ -32,7 +32,7 @@ data class ScheduleExtra(
 class ScheduleViewModel constructor(
     private val argExtra: ScheduleExtra,
     private val scheduleRepository: ScheduleRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
     private val systemUtils: SystemUtils,
     private val shortcutHelper: ShortcutHelper
@@ -73,7 +73,7 @@ class ScheduleViewModel constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     fun onHorizontalScroll(position: Int) {
@@ -81,7 +81,7 @@ class ScheduleViewModel constructor(
 
     fun onItemClick(item: ScheduleItemState, position: Int) {
         val releaseItem = findRelease(item.release.id) ?: return
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, item = releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     fun onCopyClick(item: ReleaseItemState) {

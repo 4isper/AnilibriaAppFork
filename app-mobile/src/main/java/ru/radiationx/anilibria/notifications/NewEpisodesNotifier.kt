@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.ui.activities.main.MainActivity
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.shared.ktx.android.immutableFlag
 
@@ -92,7 +92,7 @@ object NewEpisodesNotifier {
     }
 
     private fun contentIntent(context: Context): PendingIntent {
-        val intent = Screens.Main().createIntent(context)
+        val intent = MainActivity.newIntent(context)
         return PendingIntent.getActivity(
             context,
             0,

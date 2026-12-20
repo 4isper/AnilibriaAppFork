@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.activities.BaseActivity
 import org.koin.android.ext.android.inject
@@ -31,10 +30,9 @@ class IntentActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent?.data?.also { intentUri ->
-            val screen = linkHandler.findScreen(intentUri.toString())
-            if (screen != null) {
-                val intent = Screens.Main(intentUri.toString()).createIntent(this)
-                startActivity(intent)
+            val route = linkHandler.findRoute(intentUri.toString())
+            if (route != null) {
+                startActivity(MainActivity.newIntent(this, intentUri.toString()))
             } else {
                 if (intentUri.scheme?.let { it.startsWith("https") || it.startsWith("http") } == true) {
                     systemUtils.externalLink(intentUri.toString())

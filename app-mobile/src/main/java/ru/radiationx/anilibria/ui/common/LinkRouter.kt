@@ -1,11 +1,11 @@
 package ru.radiationx.anilibria.ui.common
 
 import android.net.Uri
-import com.github.terrakok.cicerone.Router
-import ru.radiationx.anilibria.navigation.BaseFragmentScreen
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AppRoute
+import ru.radiationx.anilibria.navigation.HistoryRoute
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
-import ru.radiationx.data.entity.domain.types.ReleaseCode
 import java.util.regex.Pattern
 
 /**
@@ -22,30 +22,30 @@ class LinkRouter constructor(
         Pattern.compile("^content[\\s\\S]*?\\.json\$")
     }
 
-    override fun handle(url: String, router: Router?, doNavigate: Boolean): Boolean {
-        findScreen(url)?.also { screen ->
+    override fun handle(url: String, navigator: AppNavigator?, doNavigate: Boolean): Boolean {
+        findRoute(url)?.also { route ->
             if (doNavigate) {
-                router?.navigateTo(screen)
+                navigator?.navigate(route)
             }
             return true
         }
         return false
     }
 
-    override fun findScreen(url: String): BaseFragmentScreen? {
+    override fun findRoute(url: String): AppRoute? {
         if (checkUnsupported(url)) {
             return null
         }
 
         releaseCodeLegacy(url)?.let { code ->
-            return Screens.ReleaseDetails(code = ReleaseCode(code))
+            return ReleaseRoute(code = code)
         }
         releaseCode(url)?.let { code ->
-            return Screens.ReleaseDetails(code = ReleaseCode(code))
+            return ReleaseRoute(code = code)
         }
         historyImport.matcher(url).let {
             if (it.find()) {
-                return Screens.History(Uri.parse(url))
+                return HistoryRoute(importUri = url)
             }
         }
         return null

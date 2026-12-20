@@ -1,7 +1,5 @@
 package ru.radiationx.anilibria.ui.activities.main
 
-import android.content.Context
-import android.util.TypedValue
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -15,23 +13,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import ru.radiationx.anilibria.navigation.MainTab
+import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.ui.navigation.resolveAttrColor
 
 /**
- * Нижняя панель вкладок на Compose (замена RecyclerView + BottomTabsAdapter).
+ * Нижняя панель вкладок на Compose.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BottomTabsBar(
-    tabs: List<MainActivity.Tab>,
-    selectedKey: String?,
-    onTabClick: (MainActivity.Tab) -> Unit,
-    onTabLongClick: (MainActivity.Tab) -> Unit,
+    tabs: List<MainTab>,
+    selectedRoute: TabRoute,
+    onTabClick: (MainTab) -> Unit,
+    onTabLongClick: (MainTab) -> Unit,
 ) {
     val context = LocalContext.current
     val colors = LocalAppComposeColors.current
@@ -53,8 +53,8 @@ fun BottomTabsBar(
             .height(48.dp)
     ) {
         tabs.forEach { tab ->
-            val selected = tab.screen.screenKey == selectedKey
-            val icon = rememberDrawableBitmap(tab.icon, sizeDp = 24)
+            val selected = tab.route == selectedRoute
+            val icon = rememberDrawableBitmap(tab.iconRes, sizeDp = 24)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -78,11 +78,4 @@ fun BottomTabsBar(
             }
         }
     }
-}
-
-private fun Context.resolveAttrColor(attr: Int, fallback: Color): Color {
-    val value = TypedValue()
-    val resolved = theme.resolveAttribute(attr, value, true)
-    val isColor = value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT
-    return if (resolved && isColor) Color(value.data) else fallback
 }

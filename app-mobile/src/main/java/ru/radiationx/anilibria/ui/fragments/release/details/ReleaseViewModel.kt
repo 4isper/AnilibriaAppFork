@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
@@ -31,7 +31,7 @@ class ReleaseViewModel constructor(
     private val releaseInteractor: ReleaseInteractor,
     private val historyRepository: HistoryRepository,
     private val authRepository: AuthRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
     commentsNotifier: ReleaseCommentsNotifier,
 ) : ViewModel() {
@@ -59,7 +59,7 @@ class ReleaseViewModel constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     private fun subscribeAuth() {

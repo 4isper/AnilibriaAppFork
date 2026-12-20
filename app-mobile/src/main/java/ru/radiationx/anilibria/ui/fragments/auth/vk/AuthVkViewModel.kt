@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.auth.vk
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +19,7 @@ data class AuthVkExtra(
 class AuthVkViewModel constructor(
     private val argExtra: AuthVkExtra,
     private val authHolder: AuthHolder,
-    private val router: Router,
+    private val navigator: AppNavigator,
 ) : ViewModel() {
 
     private val resultPattern =
@@ -77,7 +77,7 @@ class AuthVkViewModel constructor(
     private fun successSignVk() {
         viewModelScope.launch {
             authHolder.changeVkAuth(true)
-            router.exit()
+            navigator.back()
         }
     }
 }

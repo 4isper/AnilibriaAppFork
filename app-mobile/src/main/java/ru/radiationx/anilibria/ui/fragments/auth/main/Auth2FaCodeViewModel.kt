@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.auth.main
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -24,7 +24,7 @@ data class Auth2FaCodeExtra(
 
 class Auth2FaCodeViewModel constructor(
     private val argExtra: Auth2FaCodeExtra,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val systemMessenger: SystemMessenger,
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
@@ -56,7 +56,7 @@ class Auth2FaCodeViewModel constructor(
             }.onFailure {
                 errorHandler.handle(it)
                 if (it is WrongPasswordException) {
-                    router.exit()
+                    navigator.back()
                 }
             }
             _state.update { it.copy(sending = false) }
@@ -65,7 +65,7 @@ class Auth2FaCodeViewModel constructor(
 
     private fun decideWhatToDo(state: AuthState) {
         if (state == AuthState.AUTH) {
-            router.finishChain()
+            navigator.finishChain()
         } else {
             systemMessenger.showMessage("Что-то пошло не так")
         }

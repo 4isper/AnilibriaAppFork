@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.ui.activities.main.IntentActivity
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.shared.ktx.android.asSoftware
 import ru.radiationx.shared.ktx.android.centerCrop
@@ -69,7 +69,7 @@ class ShortcutHelper constructor(
         url: String,
         bitmap: Bitmap,
     ) {
-        val intent = Screens.IntentHandler(url).createIntent(context)
+        val intent = IntentActivity.newIntent(context, url)
         val shortcut = ShortcutInfoCompat.Builder(context, id)
             .setShortLabel(shortLabel)
             .setLongLabel(longLabel)

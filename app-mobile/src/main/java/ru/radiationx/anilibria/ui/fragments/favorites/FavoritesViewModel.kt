@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.favorites
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.ShortcutHelper
 import ru.radiationx.data.datasource.holders.ReleaseUpdateHolder
@@ -35,7 +35,7 @@ import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
  */
 class FavoritesViewModel constructor(
     private val favoriteRepository: FavoriteRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
     releaseUpdateHolder: ReleaseUpdateHolder,
     private val shortcutHelper: ShortcutHelper,
@@ -149,7 +149,7 @@ class FavoritesViewModel constructor(
         if (queryState.value.isNotEmpty()) {
         } else {
         }
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, releaseItem.code, releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     private fun findRelease(id: ReleaseId): Release? {

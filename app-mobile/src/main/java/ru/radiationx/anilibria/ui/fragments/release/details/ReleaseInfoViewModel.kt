@@ -1,8 +1,13 @@
 package ru.radiationx.anilibria.ui.fragments.release.details
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthMainRoute
+import ru.radiationx.anilibria.navigation.CatalogRoute
+import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.ScheduleRoute
+import ru.radiationx.anilibria.navigation.TeamsRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +19,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.DonationCardItemState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
@@ -48,7 +52,7 @@ class ReleaseInfoViewModel constructor(
     private val authRepository: AuthRepository,
     private val favoriteRepository: FavoriteRepository,
     donationRepository: DonationRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val linkHandler: ILinkHandler,
     private val errorHandler: IErrorHandler,
     private val systemUtils: SystemUtils,
@@ -364,7 +368,7 @@ class ReleaseInfoViewModel constructor(
 
     fun onClickLink(url: String) {
         currentData?.also {
-            val handled = linkHandler.handle(url, router)
+            val handled = linkHandler.handle(url, navigator)
             if (!handled) {
                 systemUtils.externalLink(url)
             }
@@ -373,7 +377,7 @@ class ReleaseInfoViewModel constructor(
 
     fun onClickDonate() {
         currentData?.also {
-            router.navigateTo(Screens.DonationDetail())
+            navigator.navigate(DonationDetailRoute)
         }
     }
 
@@ -417,7 +421,7 @@ class ReleaseInfoViewModel constructor(
     fun onScheduleClick(day: Int) {
         currentData?.also {
         }
-        router.navigateTo(Screens.Schedule(day))
+        navigator.navigate(ScheduleRoute(day))
     }
 
     fun onDescriptionExpandClick() {
@@ -431,18 +435,18 @@ class ReleaseInfoViewModel constructor(
     }
 
     fun openAuth() {
-        router.navigateTo(Screens.Auth())
+        navigator.navigate(AuthMainRoute)
     }
 
     fun openSearch(tag: String, value: String) {
         val data = currentData ?: return
         when (tag) {
             ReleaseInfoState.TAG_GENRE -> {
-                router.navigateTo(Screens.Catalog(value))
+                navigator.navigate(CatalogRoute(value))
             }
 
             ReleaseInfoState.TAG_VOICE -> {
-                router.navigateTo(Screens.Teams(value))
+                navigator.navigate(TeamsRoute(value))
             }
         }
     }
@@ -467,7 +471,7 @@ class ReleaseInfoViewModel constructor(
     }
 
     fun onDialogDonateClick() {
-        router.navigateTo(Screens.DonationDetail())
+        navigator.navigate(DonationDetailRoute)
     }
 
     fun onResetEpisodesHistoryClick() {

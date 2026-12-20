@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.auth.main
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.Auth2FaCodeRoute
+import ru.radiationx.anilibria.navigation.AuthSocialRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -12,7 +14,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.SocialAuthItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
 import ru.radiationx.data.datasource.remote.address.ApiConfig
@@ -24,7 +25,7 @@ import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 
 class AuthViewModel constructor(
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val systemMessenger: SystemMessenger,
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
@@ -66,7 +67,7 @@ class AuthViewModel constructor(
     }
 
     fun onSocialClick(item: SocialAuthItemState) {
-        router.navigateTo(Screens.AuthSocial(item.key))
+        navigator.navigate(AuthSocialRoute(item.key))
     }
 
     fun setLogin(login: String) {
@@ -88,7 +89,7 @@ class AuthViewModel constructor(
                 decideWhatToDo(it)
             }.onFailure {
                 if (isEmpty2FaCode(inputData, it)) {
-                    router.navigateTo(Screens.Auth2FaCode(inputData.login, inputData.password))
+                    navigator.navigate(Auth2FaCodeRoute(inputData.login, inputData.password))
                 } else {
                     errorHandler.handle(it)
                 }
@@ -105,7 +106,7 @@ class AuthViewModel constructor(
 
     private fun decideWhatToDo(state: AuthState) {
         if (state == AuthState.AUTH) {
-            router.finishChain()
+            navigator.finishChain()
         } else {
             systemMessenger.showMessage("Что-то пошло не так")
         }
@@ -117,7 +118,7 @@ class AuthViewModel constructor(
             if (state != AuthState.AUTH) {
                 skip()
             } else {
-                router.finishChain()
+                navigator.finishChain()
             }
         }
     }
@@ -125,7 +126,7 @@ class AuthViewModel constructor(
     fun skip() {
         viewModelScope.launch {
             authRepository.setAuthSkipped(true)
-            router.finishChain()
+            navigator.finishChain()
         }
     }
 

@@ -8,9 +8,12 @@ import org.koin.dsl.module
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.ui.activities.main.MainViewModel
 import ru.radiationx.anilibria.ui.activities.updatechecker.CheckerExtra
 import ru.radiationx.anilibria.ui.activities.updatechecker.CheckerViewModel
 import ru.radiationx.anilibria.ui.fragments.auth.main.Auth2FaCodeExtra
+import ru.radiationx.anilibria.ui.fragments.auth.main.AuthViewModel
 import ru.radiationx.anilibria.ui.fragments.auth.main.Auth2FaCodeViewModel
 import ru.radiationx.anilibria.ui.fragments.auth.social.AuthSocialExtra
 import ru.radiationx.anilibria.ui.fragments.auth.social.AuthSocialViewModel
@@ -52,15 +55,24 @@ class DiGraphTest {
             ),
             injections = injectedParameters(
                 definition<CheckerViewModel>(CheckerExtra::class),
-                definition<Auth2FaCodeViewModel>(Auth2FaCodeExtra::class),
-                definition<AuthSocialViewModel>(AuthSocialExtra::class),
-                definition<AuthVkViewModel>(AuthVkExtra::class),
-                definition<CatalogViewModel>(CatalogExtra::class),
-                definition<PageViewModel>(PageExtra::class),
-                definition<ScheduleViewModel>(ScheduleExtra::class),
-                definition<ReleaseViewModel>(ReleaseExtra::class),
-                definition<ReleaseInfoViewModel>(ReleaseExtra::class),
-                definition<VkCommentsViewModel>(ReleaseExtra::class),
+                definition<MainViewModel>(AppNavigator::class),
+                definition<AuthViewModel>(AppNavigator::class),
+                definition<Auth2FaCodeViewModel>(Auth2FaCodeExtra::class, AppNavigator::class),
+                definition<AuthSocialViewModel>(AuthSocialExtra::class, AppNavigator::class),
+                definition<AuthVkViewModel>(AuthVkExtra::class, AppNavigator::class),
+                definition<FeedViewModel>(AppNavigator::class),
+                definition<FastSearchViewModel>(AppNavigator::class),
+                definition<CatalogViewModel>(CatalogExtra::class, AppNavigator::class),
+                definition<FavoritesViewModel>(AppNavigator::class),
+                definition<OtherViewModel>(AppNavigator::class),
+                definition<HistoryViewModel>(AppNavigator::class),
+                definition<DonationDetailViewModel>(AppNavigator::class),
+                definition<TeamsViewModel>(AppNavigator::class),
+                definition<PageViewModel>(PageExtra::class, AppNavigator::class),
+                definition<ScheduleViewModel>(ScheduleExtra::class, AppNavigator::class),
+                definition<ReleaseViewModel>(ReleaseExtra::class, AppNavigator::class),
+                definition<ReleaseInfoViewModel>(ReleaseExtra::class, AppNavigator::class),
+                definition<VkCommentsViewModel>(ReleaseExtra::class, AppNavigator::class),
             ),
         )
     }

@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.page
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +19,7 @@ data class PageExtra(
 class PageViewModel constructor(
     argExtra: PageExtra,
     private val pageRepository: PageRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
 ) : ViewModel() {
 
@@ -31,7 +31,7 @@ class PageViewModel constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     private fun loadPage(pagePath: String) {

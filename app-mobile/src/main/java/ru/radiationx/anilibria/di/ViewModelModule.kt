@@ -1,6 +1,6 @@
 package ru.radiationx.anilibria.di
 
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.AppNavigator
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -42,11 +42,9 @@ import ru.radiationx.anilibria.ui.fragments.youtube.YoutubeViewModel
 
 val viewModelModule: Module = module {
 
-    viewModelOf(::MainViewModel)
     viewModelOf(::PlayerViewModel)
     viewModelOf(::PlayerSettingViewModel)
     viewModelOf(::OtpAcceptViewModel)
-    viewModelOf(::AuthViewModel)
     viewModelOf(::ConfiguringViewModel)
     viewModelOf(::DonationYooMoneyViewModel)
     viewModelOf(::HistoryFileViewModel)
@@ -55,69 +53,75 @@ val viewModelModule: Module = module {
     viewModel { (extra: CheckerExtra) ->
         CheckerViewModel(extra, get(), get(), get(), get())
     }
-    viewModel { (extra: Auth2FaCodeExtra) ->
-        Auth2FaCodeViewModel(extra, get(), get(), get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        MainViewModel(navigator, get(), get(), get(), get())
     }
-    viewModel { (extra: AuthSocialExtra) ->
-        AuthSocialViewModel(extra, get(), get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        AuthViewModel(navigator, get(), get(), get(), get(), get())
     }
-    viewModel { (extra: AuthVkExtra) ->
-        AuthVkViewModel(extra, get(), get())
+    viewModel { (extra: Auth2FaCodeExtra, navigator: AppNavigator) ->
+        Auth2FaCodeViewModel(extra, navigator, get(), get(), get())
+    }
+    viewModel { (extra: AuthSocialExtra, navigator: AppNavigator) ->
+        AuthSocialViewModel(extra, get(), navigator, get())
+    }
+    viewModel { (extra: AuthVkExtra, navigator: AppNavigator) ->
+        AuthVkViewModel(extra, get(), navigator)
     }
 
-    viewModel { (router: Router) ->
+    viewModel { (navigator: AppNavigator) ->
         FeedViewModel(
             get(), get(), get(), get(), get(), get(), get(),
-            router,
+            navigator,
             get(), get(), get()
         )
     }
-    viewModel { (router: Router) ->
-        FastSearchViewModel(get(), router, get())
+    viewModel { (navigator: AppNavigator) ->
+        FastSearchViewModel(get(), navigator, get())
     }
-    viewModel { (extra: CatalogExtra, router: Router) ->
+    viewModel { (extra: CatalogExtra, navigator: AppNavigator) ->
         CatalogViewModel(
             extra,
-            get(), router, get(), get(), get(), get(), get()
+            get(), navigator, get(), get(), get(), get(), get()
         )
     }
-    viewModel { (router: Router) ->
-        FavoritesViewModel(get(), router, get(), get(), get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        FavoritesViewModel(get(), navigator, get(), get(), get(), get())
     }
-    viewModel { (router: Router) ->
-        OtherViewModel(router, get(), get(), get(), get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        OtherViewModel(navigator, get(), get(), get(), get(), get())
     }
-    viewModel { (router: Router) ->
-        HistoryViewModel(router, get(), get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        HistoryViewModel(navigator, get(), get(), get())
     }
-    viewModel { (router: Router) ->
-        DonationDetailViewModel(router, get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        DonationDetailViewModel(navigator, get(), get())
     }
-    viewModel { (router: Router) ->
-        TeamsViewModel(router, get(), get())
+    viewModel { (navigator: AppNavigator) ->
+        TeamsViewModel(navigator, get(), get())
     }
-    viewModel { (extra: PageExtra, router: Router) ->
-        PageViewModel(extra, get(), router, get())
+    viewModel { (extra: PageExtra, navigator: AppNavigator) ->
+        PageViewModel(extra, get(), navigator, get())
     }
-    viewModel { (extra: ScheduleExtra, router: Router) ->
-        ScheduleViewModel(extra, get(), router, get(), get(), get())
+    viewModel { (extra: ScheduleExtra, navigator: AppNavigator) ->
+        ScheduleViewModel(extra, get(), navigator, get(), get(), get())
     }
-    viewModel { (extra: ReleaseExtra, router: Router) ->
+    viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->
         ReleaseViewModel(
             extra,
-            get(), get(), get(), router, get(), get()
+            get(), get(), get(), navigator, get(), get()
         )
     }
-    viewModel { (extra: ReleaseExtra, router: Router) ->
+    viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->
         ReleaseInfoViewModel(
             extra,
-            get(), get(), get(), get(), router, get(), get(), get(), get(), get(), get()
+            get(), get(), get(), get(), navigator, get(), get(), get(), get(), get(), get()
         )
     }
-    viewModel { (extra: ReleaseExtra, router: Router) ->
+    viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->
         VkCommentsViewModel(
             extra,
-            get(), get(), get(), get(), router, get()
+            get(), get(), get(), get(), navigator, get()
         )
     }
 }

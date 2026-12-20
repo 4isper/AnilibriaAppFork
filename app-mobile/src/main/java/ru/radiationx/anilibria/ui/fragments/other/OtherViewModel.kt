@@ -1,8 +1,14 @@
 package ru.radiationx.anilibria.ui.fragments.other
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthMainRoute
+import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.HistoryRoute
+import ru.radiationx.anilibria.navigation.SettingsRoute
+import ru.radiationx.anilibria.navigation.StaticPageRoute
+import ru.radiationx.anilibria.navigation.TeamsRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +20,6 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.asDataIconRes
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
 import ru.radiationx.data.entity.common.AuthState
@@ -29,7 +34,7 @@ import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
 
 class OtherViewModel constructor(
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val systemMessenger: SystemMessenger,
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
@@ -95,7 +100,7 @@ class OtherViewModel constructor(
             if (authRepository.getAuthState() == AuthState.AUTH) {
                 return@launch
             }
-            router.navigateTo(Screens.Auth())
+            navigator.navigate(AuthMainRoute)
         }
     }
 
@@ -115,19 +120,19 @@ class OtherViewModel constructor(
     fun onMenuClick(item: OtherMenuItemState) {
         when (item.id) {
             MENU_HISTORY -> {
-                router.navigateTo(Screens.History())
+                navigator.navigate(HistoryRoute())
             }
 
             MENU_TEAM -> {
-                router.navigateTo(Screens.Teams())
+                navigator.navigate(TeamsRoute())
             }
 
             MENU_DONATE -> {
-                router.navigateTo(Screens.DonationDetail())
+                navigator.navigate(DonationDetailRoute)
             }
 
             MENU_SETTINGS -> {
-                router.navigateTo(Screens.Settings())
+                navigator.navigate(SettingsRoute)
             }
 
             MENU_OTP_CODE -> {
@@ -141,7 +146,7 @@ class OtherViewModel constructor(
                     when {
                         absoluteLink != null -> systemUtils.externalLink(absoluteLink)
                         pagePath != null -> {
-                            router.navigateTo(Screens.StaticPage(pagePath))
+                            navigator.navigate(StaticPageRoute(pagePath))
                         }
                     }
                 }

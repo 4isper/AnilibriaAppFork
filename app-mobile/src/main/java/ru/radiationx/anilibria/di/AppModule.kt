@@ -2,8 +2,6 @@ package ru.radiationx.anilibria.di
 
 import android.app.Application
 import android.content.Context
-import com.github.terrakok.cicerone.NavigatorHolder
-import com.github.terrakok.cicerone.Router
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -16,7 +14,6 @@ import ru.radiationx.anilibria.AppMigrationExecutor
 import ru.radiationx.anilibria.MobileCheckerSources
 import ru.radiationx.anilibria.apptheme.AppThemeController
 import ru.radiationx.anilibria.apptheme.AppThemeControllerImpl
-import ru.radiationx.anilibria.navigation.CiceroneHolder
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.activities.player.PlayerHolder
@@ -54,10 +51,6 @@ val appModule: Module = module {
     single { Templates(get()) }
     single { VkCommentsCss(get()) }
     single<AppThemeController> { AppThemeControllerImpl(get(), get()) }
-
-    single { CiceroneHolder() }
-    single<Router> { get<CiceroneHolder>().getCicerone("root").router }
-    single<NavigatorHolder> { get<CiceroneHolder>().getCicerone("root").getNavigatorHolder() }
 
     single<ILinkHandler> { LinkRouter() }
     single { ErrorHandler(get()) } bind IErrorHandler::class

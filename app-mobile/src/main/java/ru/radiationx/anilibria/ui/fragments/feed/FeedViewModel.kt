@@ -1,8 +1,12 @@
 package ru.radiationx.anilibria.ui.fragments.feed
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.ReleaseRoute
+import ru.radiationx.anilibria.navigation.ScheduleRoute
+import ru.radiationx.anilibria.navigation.UpdateCheckerRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +24,6 @@ import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.ScheduleItemState
 import ru.radiationx.anilibria.model.YoutubeItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.ShortcutHelper
 import ru.radiationx.data.datasource.holders.PreferencesHolder
@@ -63,7 +66,7 @@ class FeedViewModel constructor(
     releaseUpdateHolder: ReleaseUpdateHolder,
     private val appPreferences: PreferencesHolder,
     private val donationRepository: DonationRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
     private val shortcutHelper: ShortcutHelper,
     private val systemUtils: SystemUtils,
@@ -169,12 +172,12 @@ class FeedViewModel constructor(
 
     fun onScheduleItemClick(item: ScheduleItemState, position: Int) {
         val releaseItem = findScheduleRelease(item.release.id) ?: return
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, releaseItem.code, releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     fun onItemClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, releaseItem.code, releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     fun onYoutubeClick(item: YoutubeItemState) {
@@ -183,7 +186,7 @@ class FeedViewModel constructor(
     }
 
     fun onSchedulesClick() {
-        router.navigateTo(Screens.Schedule())
+        navigator.navigate(ScheduleRoute())
     }
 
     fun onRandomClick() {
@@ -194,7 +197,7 @@ class FeedViewModel constructor(
             coRunCatching {
                 releaseInteractor.getRandomRelease()
             }.onSuccess {
-                router.navigateTo(Screens.ReleaseDetails(code = it.code))
+                navigator.navigate(ReleaseRoute(code = it.code.code))
             }.onFailure {
                 errorHandler.handle(it)
             }
@@ -207,8 +210,7 @@ class FeedViewModel constructor(
     fun appWarningClick(warning: FeedAppWarning) {
         when (warning.tag) {
             appUpdateWarning.tag -> {
-                val screen = Screens.AppUpdateScreen(false)
-                router.navigateTo(screen)
+                navigator.navigate(UpdateCheckerRoute(force = false))
             }
         }
     }
@@ -227,7 +229,7 @@ class FeedViewModel constructor(
                 appPreferences.newDonationRemind.value = false
             }
         }
-        router.navigateTo(Screens.DonationDetail())
+        navigator.navigate(DonationDetailRoute)
     }
 
     fun onDonationCloseClick(state: DonationCardItemState) {

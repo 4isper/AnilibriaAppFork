@@ -28,15 +28,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.DonationCardItemState
@@ -63,7 +74,9 @@ import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.ReleaseHead
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
 import ru.radiationx.data.entity.common.PlayerQuality
+import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.types.TorrentId
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun ReleaseInfoScreen(
@@ -77,7 +90,6 @@ fun ReleaseInfoScreen(
     onEpisodeClick: (ReleaseEpisodeItemState, PlayerQuality?) -> Unit,
     onEpisodeLongClick: (ReleaseEpisodeItemState) -> Unit,
     onEpisodeTabClick: (String) -> Unit,
-    onTorrentClick: (TorrentId) -> Unit,
     onTorrentCancelClick: (TorrentId) -> Unit,
     onWatchWebClick: () -> Unit,
     onWatchAllClick: (EpisodeControlPlace) -> Unit,
@@ -87,11 +99,41 @@ fun ReleaseInfoScreen(
     onRemindCloseClick: () -> Unit,
     onCommentsClick: () -> Unit,
     onTorrentInfoClick: () -> Unit,
+    onOpenAuthClick: () -> Unit,
+    onCheckAllEpisodesClick: () -> Unit,
+    onResetEpisodesHistoryClick: () -> Unit,
+    onMarkEpisodeUnviewedClick: (Episode) -> Unit,
+    onTorrentActionClick: (TorrentId, TorrentAction) -> Unit,
+    onFileDonatePatreonClick: () -> Unit,
+    onFileDonateClick: () -> Unit,
+    onFileDownloadClick: (String) -> Unit,
+    unauthEvent: Flow<Unit>,
+    fileDonateEvent: Flow<String>,
+    episodesMenuEvent: Flow<Unit>,
+    episodeContextEvent: Flow<Episode>,
     modifier: Modifier = Modifier,
 ) {
     val releaseState = screenState.data ?: return
     val colors = LocalAppComposeColors.current
     val modifiers = screenState.modifiers
+    var showEpisodesMenu by rememberSaveable { mutableStateOf(false) }
+    var contextEpisode by remember { mutableStateOf<Episode?>(null) }
+    var torrentActionId by remember { mutableStateOf<TorrentId?>(null) }
+    var showUnauthDialog by rememberSaveable { mutableStateOf(false) }
+    var fileDonateUrl by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(unauthEvent) {
+        unauthEvent.collect { showUnauthDialog = true }
+    }
+    LaunchedEffect(fileDonateEvent) {
+        fileDonateEvent.collect { fileDonateUrl = it }
+    }
+    LaunchedEffect(episodesMenuEvent) {
+        episodesMenuEvent.collect { showEpisodesMenu = true }
+    }
+    LaunchedEffect(episodeContextEvent) {
+        episodeContextEvent.collect { contextEpisode = it }
+    }
 
     LazyColumn(
         state = listState,
@@ -166,7 +208,7 @@ fun ReleaseInfoScreen(
             ) { _, torrent ->
                 TorrentRow(
                     state = torrent,
-                    onClick = { onTorrentClick(torrent.id) },
+                    onClick = { torrentActionId = torrent.id },
                     onCancel = { onTorrentCancelClick(torrent.id) },
                 )
             }
@@ -227,6 +269,64 @@ fun ReleaseInfoScreen(
 
         item(key = "comments") { CommentRouteCard(onClick = onCommentsClick) }
         item(key = "shadow_comments") { InfoShadow(double = false) }
+    }
+
+    if (showEpisodesMenu) {
+        EpisodesMenuSheet(
+            onDismiss = { showEpisodesMenu = false },
+            onCheckAll = {
+                showEpisodesMenu = false
+                onCheckAllEpisodesClick()
+            },
+            onReset = {
+                showEpisodesMenu = false
+                onResetEpisodesHistoryClick()
+            },
+        )
+    }
+    contextEpisode?.let { episode ->
+        ContextEpisodeSheet(
+            onDismiss = { contextEpisode = null },
+            onMarkUnviewed = {
+                contextEpisode = null
+                onMarkEpisodeUnviewedClick(episode)
+            },
+        )
+    }
+    torrentActionId?.let { torrentId ->
+        TorrentActionsSheet(
+            onDismiss = { torrentActionId = null },
+            onAction = { action ->
+                torrentActionId = null
+                onTorrentActionClick(torrentId, action)
+            },
+        )
+    }
+    if (showUnauthDialog) {
+        UnauthSheet(
+            onDismiss = { showUnauthDialog = false },
+            onOpenAuth = {
+                showUnauthDialog = false
+                onOpenAuthClick()
+            },
+        )
+    }
+    fileDonateUrl?.let { url ->
+        FileDonateDialog(
+            onDismiss = { fileDonateUrl = null },
+            onPatreon = {
+                fileDonateUrl = null
+                onFileDonatePatreonClick()
+            },
+            onDonate = {
+                fileDonateUrl = null
+                onFileDonateClick()
+            },
+            onDownload = {
+                fileDonateUrl = null
+                onFileDownloadClick(url)
+            },
+        )
     }
 }
 
@@ -885,5 +985,234 @@ private fun InfoShadow(double: Boolean) {
                 .align(Alignment.BottomCenter)
                 .background(lineColor)
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InfoSheetRow(
+    iconRes: Int,
+    title: String,
+    onClick: () -> Unit,
+    tint: Color? = null,
+) {
+    val colors = LocalAppComposeColors.current
+    val contentColor = tint ?: colors.textPrimary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val icon = rememberDrawableBitmap(iconRes, sizeDp = 24)
+        if (icon != null) {
+            Image(
+                bitmap = icon,
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(contentColor),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(Modifier.width(16.dp))
+        Text(text = title, color = contentColor, fontSize = 16.sp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EpisodesMenuSheet(
+    onDismiss: () -> Unit,
+    onCheckAll: () -> Unit,
+    onReset: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_done_all_24,
+            title = "Отметить все как просмотренные",
+            onClick = onCheckAll,
+        )
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_remove_done_24,
+            title = "Сбросить историю просмотров",
+            tint = Color(0xFFCF6679),
+            onClick = onReset,
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContextEpisodeSheet(
+    onDismiss: () -> Unit,
+    onMarkUnviewed: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_remove_done_24,
+            title = "Отметить как непросмотренная",
+            tint = Color(0xFFCF6679),
+            onClick = onMarkUnviewed,
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TorrentActionsSheet(
+    onDismiss: () -> Unit,
+    onAction: (TorrentAction) -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        InfoSheetRow(
+            iconRes = R.drawable.ic_outline_file_open_24,
+            title = "Открыть файл",
+            onClick = { onAction(TorrentAction.Open) },
+        )
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_share_24,
+            title = "Поделиться файлом",
+            onClick = { onAction(TorrentAction.Share) },
+        )
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_open_in_new_24,
+            title = "Открыть ссылку на файл",
+            onClick = { onAction(TorrentAction.OpenUrl) },
+        )
+        InfoSheetRow(
+            iconRes = R.drawable.ic_baseline_share_24,
+            title = "Поделиться ссылкой на файл",
+            onClick = { onAction(TorrentAction.ShareUrl) },
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UnauthSheet(
+    onDismiss: () -> Unit,
+    onOpenAuth: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        Text(
+            text = "Для выполнения действия необходимо авторизоваться. Авторизоваться?",
+            color = colors.textPrimary,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onOpenAuth) {
+                Text("Да", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = onDismiss) {
+                Text("Нет", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun FileDonateDialog(
+    onDismiss: () -> Unit,
+    onPatreon: () -> Unit,
+    onDonate: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.divider),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "Прямое скачивание файлов создает дополнительную нагрузку на сервер.\nЕсли вам нравится эта функция — поддержите наш проект:",
+                    color = colors.textPrimary,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onPatreon,
+                    shape = RoundedCornerShape(4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.onAccent,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                ) {
+                    Text("Поддержать на Patreon", fontSize = 16.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onDonate,
+                    shape = RoundedCornerShape(4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.onAccent,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                ) {
+                    Text("Сделать одноразовый донат", fontSize = 16.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onDownload,
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, colors.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                ) {
+                    Text("Просто дай мне скачать файл", fontSize = 16.sp)
+                }
+            }
+        }
     }
 }

@@ -49,7 +49,6 @@ open class ListItem(private val idData: Any?) {
 
 /* Other screen*/
 
-data class DividerShadowListItem(val direction: ShadowDirection, val id: Any) : ListItem(id)
 enum class ShadowDirection {
     Top, Bottom, Double
 }
@@ -57,7 +56,6 @@ enum class ShadowDirection {
 
 /* Common */
 
-data class CommentRouteListItem(val id: Any) : ListItem(id)
 data class BottomTabListItem(
     val item: MainActivity.Tab,
     val selected: Boolean,
@@ -80,8 +78,6 @@ data class ReleaseEpisodeListItem(
     val isEven: Boolean,
 ) : ListItem("${state.id}")
 
-data class ReleaseTorrentListItem(val state: ReleaseTorrentItemState) : ListItem(state.id)
-data class ReleaseExpandListItem(val title: String) : ListItem(title)
 data class ReleaseEpisodeControlItem(
     val state: ReleaseEpisodesControlState,
     val place: EpisodeControlPlace,
@@ -93,9 +89,6 @@ data class ReleaseEpisodesHeadListItem(
     val selectedTag: String?,
 ) : ListItem(id)
 
-data class ReleaseDonateListItem(val state: DonationCardItemState) : ListItem(state.tag)
-data class ReleaseRemindListItem(val text: String) : ListItem(text)
-data class ReleaseBlockedListItem(val state: ReleaseBlockedInfoState) : ListItem(state.title)
 data class ReleaseHeadListItem(
     val id: Any,
     val item: ReleaseInfoState,

@@ -4,6 +4,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
 }
 
 fun getDateTime(): String {
@@ -38,8 +39,8 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     signingConfigs {
@@ -123,25 +124,29 @@ dependencies {
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
 
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.leanback)
-    implementation(libs.androidx.leanback.preference)
     implementation(libs.google.material)
-    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.palette)
 
-    implementation(libs.cicerone)
-
-
-    implementation(libs.media3.ui.leanback)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
+    implementation("androidx.media3:media3-ui:${libs.versions.media3.get()}")
 
     implementation(libs.mintpermissions)
     implementation(libs.mintpermissions.flows)
 
-    implementation(libs.viewbindingpropertydelegate)
-
     implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.koin.test)

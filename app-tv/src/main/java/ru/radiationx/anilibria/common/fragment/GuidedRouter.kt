@@ -1,24 +1,46 @@
 package ru.radiationx.anilibria.common.fragment
 
-import com.github.terrakok.cicerone.BackTo
-import com.github.terrakok.cicerone.Router
+import androidx.compose.runtime.mutableStateListOf
+import ru.radiationx.anilibria.navigation.GuidedStackEntry
+import ru.radiationx.anilibria.screen.GuidedScreen
 
-class GuidedRouter : Router() {
+/**
+ * Стек мастер-шагов (авторизация, фильтры поиска, настройки плеера).
+ * Рендерится Compose-оверлеем поверх основного экрана.
+ */
+class GuidedRouter {
 
-    fun open(screen: GuidedAppScreen) {
-        navigateTo(screen)
+    private var nextId = 1L
+
+    val stack = mutableStateListOf<GuidedStackEntry>()
+
+    val current: GuidedScreen?
+        get() = stack.lastOrNull()?.screen
+
+    fun open(screen: GuidedScreen) {
+        stack.add(GuidedStackEntry(nextId++, screen))
     }
 
-    fun replace(screen: GuidedAppScreen) {
-        replaceScreen(screen)
+    fun navigateTo(screen: GuidedScreen) = open(screen)
+
+    fun replace(screen: GuidedScreen) {
+        val last = stack.lastOrNull()
+        if (last == null) {
+            open(screen)
+        } else {
+            stack[stack.lastIndex] = last.copy(screen = screen)
+        }
     }
 
     fun close() {
-        exit()
+        if (stack.isNotEmpty()) {
+            stack.removeAt(stack.lastIndex)
+        }
     }
 
+    fun exit() = close()
+
     fun finishGuidedChain() {
-        //finishChain()
-        executeCommands(BackTo(null))
+        stack.clear()
     }
 }

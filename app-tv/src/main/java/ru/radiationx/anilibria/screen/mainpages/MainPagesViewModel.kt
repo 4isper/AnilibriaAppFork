@@ -1,7 +1,7 @@
 package ru.radiationx.anilibria.screen.mainpages
 
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.screen.LifecycleViewModel
@@ -14,10 +14,22 @@ import timber.log.Timber
 
 class MainPagesViewModel constructor(
     private val checkerRepository: CheckerRepository,
-    private val router: Router,
+    private val router: TvRouter,
 ) : LifecycleViewModel() {
 
+    enum class Page(val id: Long, val title: String) {
+        MAIN(1L, "Главная"),
+        MY(2L, "Я смотрю"),
+        PROFILE(7L, "Профиль"),
+    }
+
+    val pages: List<Page> = listOf(Page.MAIN, Page.MY, Page.PROFILE)
+    val selectedPage = MutableStateFlow(Page.MAIN)
     val hasUpdatesData = MutableStateFlow(false)
+
+    fun onPageSelected(page: Page) {
+        selectedPage.value = page
+    }
 
     init {
         viewModelScope.launch {

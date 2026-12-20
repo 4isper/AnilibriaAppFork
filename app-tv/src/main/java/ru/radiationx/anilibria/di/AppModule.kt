@@ -1,9 +1,6 @@
 package ru.radiationx.anilibria.di
 
 import android.content.Context
-import com.github.terrakok.cicerone.Cicerone
-import com.github.terrakok.cicerone.NavigatorHolder
-import com.github.terrakok.cicerone.Router
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -19,6 +16,7 @@ import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.DetailDataConverter
 import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
+import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.screen.player.PlayerController
 import ru.radiationx.anilibria.screen.search.SearchController
 import ru.radiationx.anilibria.screen.suggestions.SuggestionsController
@@ -46,10 +44,8 @@ val appModule: Module = module {
     single { CardsDataConverter(get()) }
     single { DetailDataConverter() }
 
-    single { GuidedRouter() } bind Router::class
-    single<NavigatorHolder> {
-        Cicerone.create(get<GuidedRouter>()).getNavigatorHolder()
-    }
+    single { GuidedRouter() }
+    single { TvRouter() }
     singleOf(::LibriaCardRouter)
 
     single { SearchController() }

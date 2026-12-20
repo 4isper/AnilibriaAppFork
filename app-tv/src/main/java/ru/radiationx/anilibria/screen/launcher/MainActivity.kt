@@ -2,67 +2,65 @@ package ru.radiationx.anilibria.screen.launcher
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.fragment.app.FragmentActivity
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.common.GradientBackgroundManager
-import ru.radiationx.anilibria.common.fragment.GuidedStepNavigator
-import ru.radiationx.anilibria.contentprovider.suggestions.SuggestionsContentProvider
-import ru.radiationx.data.entity.domain.types.ReleaseId
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import ru.radiationx.shared.ktx.android.subscribeTo
-import com.github.terrakok.cicerone.NavigatorHolder
+import ru.radiationx.anilibria.common.fragment.GuidedRouter
+import ru.radiationx.anilibria.contentprovider.suggestions.SuggestionsContentProvider
+import ru.radiationx.anilibria.navigation.TvRouter
+import ru.radiationx.anilibria.ui.tv.TvApp
+import ru.radiationx.data.entity.domain.types.ReleaseId
 
-class MainActivity : FragmentActivity() {
-
-    val backgroundManager: GradientBackgroundManager by lazy { GradientBackgroundManager(this) }
+class MainActivity : ComponentActivity() {
 
     private val viewModel: AppLauncherViewModel by viewModel()
 
-    private val navigator by lazy {
-        GuidedStepNavigator(
-            this,
-            R.id.fragmentContainer
-        )
-    }
+    private val router: TvRouter by inject()
 
-    private val navigatorHolder by inject<NavigatorHolder>()
+    private val guidedRouter: GuidedRouter by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.AppTheme)
+        setTheme(ru.radiationx.anilibria.R.style.AppTheme)
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_fragments)
         lifecycle.addObserver(viewModel)
 
-        subscribeTo(viewModel.appReadyState) {
-            handleIntent(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.appReadyState.filterNotNull().collect {
+                    handleIntent(intent)
+                }
+            }
         }
 
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null || router.stack.isEmpty()) {
             viewModel.coldLaunch()
+        }
+
+        setContent {
+            TvApp(
+                router = router,
+                guidedRouter = guidedRouter,
+            )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
-    }
-
-    override fun onResumeFragments() {
-        super.onResumeFragments()
-        navigatorHolder.setNavigator(navigator)
-    }
-
-    override fun onPause() {
-        navigatorHolder.removeNavigator()
-        super.onPause()
     }
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
         if (intent.action == SuggestionsContentProvider.INTENT_ACTION) {
             val uri = intent.data ?: return
-            val id = uri.lastPathSegment?.toInt() ?: return
+            val id = uri.lastPathSegment?.toIntOrNull() ?: return
             viewModel.openRelease(ReleaseId(id))
         }
     }

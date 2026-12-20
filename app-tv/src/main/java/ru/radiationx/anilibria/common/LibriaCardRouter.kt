@@ -1,11 +1,11 @@
 package ru.radiationx.anilibria.common
 
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.screen.DetailsScreen
 import ru.radiationx.shared_app.common.SystemUtils
 
 class LibriaCardRouter constructor(
-    private val router: Router,
+    private val router: TvRouter,
     private val systemUtils: SystemUtils
 ) {
 

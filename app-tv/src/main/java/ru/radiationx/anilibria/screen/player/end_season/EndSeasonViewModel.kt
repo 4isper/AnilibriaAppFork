@@ -1,7 +1,7 @@
 package ru.radiationx.anilibria.screen.player.end_season
 
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
@@ -15,7 +15,7 @@ class EndSeasonViewModel constructor(
     private val releaseInteractor: ReleaseInteractor,
     private val guidedRouter: GuidedRouter,
     private val playerController: PlayerController,
-    private val router: Router,
+    private val router: TvRouter,
 ) : LifecycleViewModel() {
 
     private val currentEpisodes = mutableListOf<Episode>()

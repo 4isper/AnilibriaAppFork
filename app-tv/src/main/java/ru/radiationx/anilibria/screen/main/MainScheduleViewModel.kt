@@ -1,6 +1,6 @@
 package ru.radiationx.anilibria.screen.main
 
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.common.BaseCardsViewModel
 import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.LibriaCard
@@ -21,7 +21,7 @@ class MainScheduleViewModel constructor(
     private val scheduleRepository: ScheduleRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,
-    private val router: Router,
+    private val router: TvRouter,
     private val cardRouter: LibriaCardRouter,
 ) : BaseCardsViewModel() {
 

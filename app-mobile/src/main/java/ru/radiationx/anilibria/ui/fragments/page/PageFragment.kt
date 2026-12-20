@@ -1,33 +1,42 @@
 package ru.radiationx.anilibria.ui.fragments.page
 
-import org.koin.core.parameter.parametersOf
-import ru.radiationx.anilibria.navigation.composeRouter
 import android.net.http.SslError
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.onEach
-import ru.radiationx.anilibria.R
-import ru.radiationx.anilibria.apptheme.AppThemeController
-import ru.radiationx.anilibria.databinding.FragmentWebviewBinding
-import ru.radiationx.anilibria.extension.generateWithTheme
-import ru.radiationx.anilibria.extension.getWebStyleType
-import ru.radiationx.anilibria.ui.common.Templates
-import ru.radiationx.anilibria.ui.fragments.BaseToolbarFragment
-import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
-import ru.radiationx.anilibria.utils.ToolbarHelper
-import ru.radiationx.data.datasource.remote.address.ApiConfig
-import ru.radiationx.data.datasource.remote.api.PageApi
-import org.koin.core.context.GlobalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.context.GlobalContext
+import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.apptheme.AppThemeController
+import ru.radiationx.anilibria.extension.generateWithTheme
+import ru.radiationx.anilibria.extension.getWebStyleType
+import ru.radiationx.anilibria.navigation.composeRouter
+import ru.radiationx.anilibria.ui.common.Templates
+import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
+import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
+import ru.radiationx.data.datasource.remote.address.ApiConfig
+import ru.radiationx.data.datasource.remote.api.PageApi
 import ru.radiationx.shared.ktx.android.WebResourceErrorCompat
 import ru.radiationx.shared.ktx.android.WebResourceRequestCompat
 import ru.radiationx.shared.ktx.android.WebViewClientCompat
@@ -39,11 +48,7 @@ import ru.radiationx.shared.ktx.android.toException
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
 
-/**
- * Created by radiationx on 13.01.18.
- */
-class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragment_webview),
-    ExtendedWebView.JsLifeCycleListener {
+class PageFragment : Fragment(), ExtendedWebView.JsLifeCycleListener {
 
     companion object {
         private const val ARG_PATH: String = "page_path"
@@ -72,6 +77,8 @@ class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragme
 
     private var webViewScrollPos = 0
 
+    private var webView: ExtendedWebView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         arguments?.let {
@@ -79,31 +86,71 @@ class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragme
         }
     }
 
-    override fun onCreateBinding(view: View): FragmentWebviewBinding {
-        return FragmentWebviewBinding.bind(view)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        webViewScrollPos = savedInstanceState?.getInt(WEB_VIEW_SCROLL_Y, 0) ?: 0
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AppComposeTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val colors = LocalAppComposeColors.current
+                    val insets = rememberScreenInsetsPadding()
+                    var currentWebView by remember { mutableStateOf<ExtendedWebView?>(null) }
+                    val content = state.data?.content
+
+                    LaunchedEffect(content, currentWebView) {
+                        val view = currentWebView
+                        if (content != null && view != null) {
+                            view.evalJs("ViewModel.setText('content','${content.toBase64()}');")
+                        }
+                    }
+                    LaunchedEffect(Unit) {
+                        appThemeController
+                            .observeTheme()
+                            .collect { theme ->
+                                webView?.evalJs("changeStyleType(\"${theme.getWebStyleType()}\")")
+                            }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    ) {
+                        PageScreen(
+                            title = resolveTitle(),
+                            loading = state.loading,
+                            onBackClick = viewModel::onBackPressed,
+                            onWebViewCreated = { view ->
+                                setupWebView(view)
+                                currentWebView = view
+                            },
+                            onWebViewDisposed = {
+                                currentWebView = null
+                                webView = null
+                            },
+                            modifier = Modifier.padding(insets),
+                        )
+                    }
+                }
+            }
+        }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        //ToolbarHelper.setTransparent(toolbar, appbarLayout)
-        //ToolbarHelper.setScrollFlag(toolbarLayout, AppBarLayout.LayoutParams.SCROLL_FLAG_EXIT_UNTIL_COLLAPSED)
-        ToolbarHelper.fixInsets(baseBinding.toolbar)
-        ToolbarHelper.marqueeTitle(baseBinding.toolbar)
+    private fun resolveTitle(): String = when (argPath) {
+        PageApi.PAGE_PATH_TEAM -> "Команда проекта"
+        PageApi.PAGE_PATH_DONATE -> "Поддержать"
+        else -> pageTitle ?: "Статическая страница"
+    }
 
-        baseBinding.toolbar.apply {
-            title = when (argPath) {
-                PageApi.PAGE_PATH_TEAM -> "Команда проекта"
-                PageApi.PAGE_PATH_DONATE -> "Поддержать"
-                else -> pageTitle ?: "Статическая страница"
-            }
-            setNavigationOnClickListener { viewModel.onBackPressed() }
-            setNavigationIcon(R.drawable.ic_toolbar_arrow_back)
-        }
-
-        binding.webView.setJsLifeCycleListener(this)
-
+    private fun setupWebView(view: ExtendedWebView) {
+        webView = view
+        view.setJsLifeCycleListener(this)
         val webViewClient = object : WebViewClientCompat() {
-
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequestCompat,
@@ -146,69 +193,49 @@ class PageFragment : BaseToolbarFragment<FragmentWebviewBinding>(R.layout.fragme
                 }
             }
         }
-        binding.webView.setWebViewClientCompat(webViewClient)
-
-        savedInstanceState?.let {
-            webViewScrollPos = it.getInt(WEB_VIEW_SCROLL_Y, 0)
-        }
-
+        view.setWebViewClientCompat(webViewClient)
         val template = GlobalContext.get().get<Templates>().staticPageTemplate
-        binding.webView.easyLoadData(
+        view.easyLoadData(
             apiConfig.siteUrl,
             template.generateWithTheme(appThemeController.getTheme())
         )
-
-        appThemeController
-            .observeTheme()
-            .onEach {
-                binding.webView.evalJs("changeStyleType(\"${it.getWebStyleType()}\")")
-            }
-            .launchIn(viewLifecycleOwner.lifecycleScope)
-
-        viewModel.state.onEach { state ->
-            binding.progressBarWv.isVisible = state.loading
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
-
-        viewModel.state.mapNotNull { it.data }.distinctUntilChanged().onEach { data ->
-            binding.webView.evalJs("ViewModel.setText('content','${data.content.toBase64()}');")
-        }.launchIn(viewLifecycleOwner.lifecycleScope)
     }
 
-    private fun onPageError(error:Exception){
-        Timber.e(error,"onPageError")
+    private fun onPageError(error: Exception) {
+        Timber.e(error, "onPageError")
     }
 
     override fun onResume() {
         super.onResume()
-        binding.webView.onResume()
+        webView?.onResume()
     }
 
     override fun onPause() {
         super.onPause()
-        binding.webView.onPause()
+        webView?.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (view != null) {
-            outState.putInt(WEB_VIEW_SCROLL_Y, binding.webView.scrollY)
+        webView?.let { view ->
+            outState.putInt(WEB_VIEW_SCROLL_Y, view.scrollY)
         }
     }
 
     override fun onDestroyView() {
+        webView?.endWork()
+        webView?.setJsLifeCycleListener(null)
+        webView?.setWebViewClientCompat(null)
+        webView = null
         super.onDestroyView()
-        binding.webView.endWork()
-        binding.webView.setJsLifeCycleListener(null)
-        binding.webView.setWebViewClientCompat(null)
     }
 
     override fun onDomContentComplete(actions: ArrayList<String>) {
-
     }
 
     override fun onPageComplete(actions: ArrayList<String>) {
-        binding.webView.syncWithJs {
-            binding.webView.scrollTo(0, webViewScrollPos)
+        webView?.syncWithJs {
+            webView?.scrollTo(0, webViewScrollPos)
         }
     }
 }

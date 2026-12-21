@@ -154,3 +154,6 @@ fabric.properties
 icon-concepts/
 
 .workbuddy-ai/
+
+# Сессии компилятора Kotlin
+.kotlin/

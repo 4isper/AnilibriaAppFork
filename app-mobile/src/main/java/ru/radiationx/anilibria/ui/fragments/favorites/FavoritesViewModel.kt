@@ -159,7 +159,7 @@ class FavoritesViewModel constructor(
     private suspend fun getDataSource(params: PageLoaderParams<List<Release>>): PageLoaderAction.Data<List<Release>> {
         return coRunCatching {
             val result = favoriteRepository.getFavorites(params.page)
-            params.toDataAction { it.orEmpty() + result.data }
+            params.toDataAction(result.data.isNotEmpty()) { it.orEmpty() + result.data }
         }.onFailure {
             if (params.isFirstPage) {
                 errorHandler.handle(it)

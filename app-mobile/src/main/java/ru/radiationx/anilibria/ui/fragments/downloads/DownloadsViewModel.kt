@@ -1,0 +1,106 @@
+package ru.radiationx.anilibria.ui.fragments.downloads
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import ru.radiationx.data.entity.domain.types.EpisodeId
+import ru.radiationx.data.entity.domain.types.ReleaseId
+import ru.radiationx.data.offline.DownloadMetrics
+import ru.radiationx.data.offline.OfflineDownload
+import ru.radiationx.data.offline.OfflineDownloadStatus
+import ru.radiationx.data.offline.OfflineDownloadManager
+import ru.radiationx.shared.ktx.EventFlow
+
+data class DownloadsGroup(
+    val releaseId: ReleaseId,
+    val title: String,
+    val poster: String?,
+    val items: List<OfflineDownload>,
+)
+
+data class DownloadsScreenState(
+    val groups: List<DownloadsGroup> = emptyList(),
+    val metrics: Map<EpisodeId, DownloadMetrics> = emptyMap(),
+    val summary: DownloadsSummary? = null,
+)
+
+class DownloadsViewModel constructor(
+    private val offlineDownloadManager: OfflineDownloadManager,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(DownloadsScreenState())
+    val state = _state.asStateFlow()
+
+    private val _playEvent = EventFlow<EpisodeId>()
+    val playEvent = _playEvent.observe()
+
+    init {
+        combine(
+            offlineDownloadManager.downloads,
+            offlineDownloadManager.metrics,
+        ) { downloads, metrics ->
+            buildState(downloads, metrics)
+        }.onEach { state -> _state.value = state }
+            .launchIn(viewModelScope)
+    }
+
+    fun onItemClick(item: OfflineDownload) {
+        when {
+            item.isPlayable -> _playEvent.set(item.episodeId)
+            item.status == OfflineDownloadStatus.FAILED -> {
+                offlineDownloadManager.retry(item.episodeId)
+            }
+
+            item.status == OfflineDownloadStatus.PAUSED -> {
+                offlineDownloadManager.resume(item.episodeId)
+            }
+        }
+    }
+
+    fun onPauseClick(item: OfflineDownload) {
+        offlineDownloadManager.pause(item.episodeId)
+    }
+
+    fun onResumeClick(item: OfflineDownload) {
+        offlineDownloadManager.resume(item.episodeId)
+    }
+
+    fun onCancelClick(item: OfflineDownload) {
+        offlineDownloadManager.cancel(item.episodeId)
+    }
+
+    fun onRemoveClick(item: OfflineDownload) {
+        offlineDownloadManager.remove(item.episodeId)
+    }
+
+    fun onRetryClick(item: OfflineDownload) {
+        offlineDownloadManager.retry(item.episodeId)
+    }
+
+    private fun buildState(
+        downloads: List<OfflineDownload>,
+        metrics: Map<EpisodeId, DownloadMetrics>,
+    ): DownloadsScreenState {
+        val groups = linkedMapOf<ReleaseId, MutableList<OfflineDownload>>()
+        downloads.forEach { download ->
+            groups.getOrPut(download.releaseId) { mutableListOf() }.add(download)
+        }
+        return DownloadsScreenState(
+            groups = groups.map { (releaseId, items) ->
+                val first = items.first()
+                DownloadsGroup(
+                    releaseId = releaseId,
+                    title = first.releaseTitle.ifBlank { "Релиз" },
+                    poster = first.releasePoster,
+                    items = items,
+                )
+            },
+            metrics = metrics,
+            summary = buildDownloadsSummary(downloads, metrics),
+        )
+    }
+}

@@ -27,6 +27,20 @@ object AppIcons {
         )
     }
 
+    val Pause: ImageVector by lazy {
+        icon(
+            name = "Pause",
+            pathData = "M6,19h4V5H6v14zM14,5v14h4V5h-4z"
+        )
+    }
+
+    val PlayArrow: ImageVector by lazy {
+        icon(
+            name = "PlayArrow",
+            pathData = "M8,5v14l11,-7z"
+        )
+    }
+
     val MoreVert: ImageVector by lazy {
         icon(
             name = "MoreVert",

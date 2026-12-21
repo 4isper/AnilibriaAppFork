@@ -39,6 +39,7 @@ import ru.radiationx.anilibria.ui.activities.player.di.SharedPlayerData
 import ru.radiationx.anilibria.ui.activities.player.ext.getEpisode
 import ru.radiationx.anilibria.ui.activities.player.mappers.toPlaylistItem
 import ru.radiationx.anilibria.ui.activities.player.models.PlayerAction
+import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.media.mobile.PlayerView
@@ -55,11 +56,18 @@ class VideoPlayerActivity : BaseActivity() {
 
     companion object {
         private const val ARG_EPISODE_ID = "ARG_EPISODE_ID"
+        private const val ARG_KODIK_REQUEST = "ARG_KODIK_REQUEST"
         private const val KEY_EPISODE_ID = "KEY_EPISODE_ID"
 
         fun newIntent(context: Context, episodeId: EpisodeId) =
             Intent(context, VideoPlayerActivity::class.java).apply {
                 putExtra(ARG_EPISODE_ID, episodeId)
+            }
+
+        fun newIntent(context: Context, request: KodikPlayRequest) =
+            Intent(context, VideoPlayerActivity::class.java).apply {
+                putExtra(ARG_EPISODE_ID, request.episodeId)
+                putExtra(ARG_KODIK_REQUEST, request)
             }
     }
 
@@ -128,7 +136,12 @@ class VideoPlayerActivity : BaseActivity() {
             finish()
             return
         }
-        sharedPlayerData.attach(getExtraNotNull(ARG_EPISODE_ID))
+        val kodikRequest = intent.getExtra<KodikPlayRequest>(ARG_KODIK_REQUEST)
+        if (kodikRequest != null) {
+            sharedPlayerData.attachKodik(kodikRequest)
+        } else {
+            sharedPlayerData.attach(getExtraNotNull(ARG_EPISODE_ID))
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!playerView.uiLockState.value) {
@@ -312,12 +325,20 @@ class VideoPlayerActivity : BaseActivity() {
     }
 
     private fun handleEpisode(intent: Intent, bundle: Bundle?, isNewIntent: Boolean) {
+        val kodikRequest = intent.getExtra<KodikPlayRequest>(ARG_KODIK_REQUEST)
         val intentEpisodeId = intent.getExtraNotNull<EpisodeId>(ARG_EPISODE_ID)
         val savedEpisodeId = bundle?.getExtra<EpisodeId>(KEY_EPISODE_ID)
         val episodeId = if (isNewIntent) {
             intentEpisodeId
         } else {
             savedEpisodeId ?: intentEpisodeId
+        }
+        if (isNewIntent) {
+            if (kodikRequest != null) {
+                sharedPlayerData.attachKodik(kodikRequest)
+            } else {
+                sharedPlayerData.clearKodikRequest()
+            }
         }
         viewModel.initialPlayEpisode(episodeId)
     }

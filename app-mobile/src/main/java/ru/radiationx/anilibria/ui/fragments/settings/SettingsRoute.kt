@@ -7,6 +7,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,13 +17,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.BuildConfig
 import ru.radiationx.anilibria.apptheme.AppThemeController
 import ru.radiationx.anilibria.notifications.NewEpisodesNotifier
 import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.anilibria.ui.navigation.koinGet
 import ru.radiationx.data.SharedBuildConfig
+import ru.radiationx.data.cache.AppCacheManager
 import ru.radiationx.data.datasource.holders.PreferencesHolder
+import ru.radiationx.shared_app.imageloader.LibriaImageLoader
 import ru.radiationx.data.kodik.KodikDefaults
 
 /**
@@ -35,8 +41,29 @@ fun SettingsRouteContent(
     val preferences = koinGet<PreferencesHolder>()
     val sharedBuildConfig = koinGet<SharedBuildConfig>()
     val appThemeController = koinGet<AppThemeController>()
+    val cacheManager = koinGet<AppCacheManager>()
+    val imageLoader = koinGet<LibriaImageLoader>()
+    val scope = rememberCoroutineScope()
 
     var pendingTestNotification by rememberSaveable { mutableStateOf(false) }
+    var cacheSizeBytes by remember { mutableStateOf(0L) }
+    var cacheStatsText by remember { mutableStateOf<String?>(null) }
+
+    suspend fun refreshCacheInfo() {
+        cacheSizeBytes = cacheManager.diskCacheSizeBytes()
+        val stats = cacheManager.kodikCacheStats()
+        cacheStatsText = buildString {
+            append("Kodik (hits/misses, записей): каталог ")
+            append("${stats.catalog.hits}/${stats.catalog.misses} (${stats.catalog.entries}), потоки ")
+            append("${stats.streams.hits}/${stats.streams.misses} (${stats.streams.entries}), озвучки ")
+            append("${stats.translations.hits}/${stats.translations.misses} (${stats.translations.entries}), Shikimori ")
+            append("${stats.shikimori.hits}/${stats.shikimori.misses} (${stats.shikimori.entries})")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        refreshCacheInfo()
+    }
 
     val notificationsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -98,6 +125,8 @@ fun SettingsRouteContent(
             playerTransport = playerTransport,
             themeMode = themeMode,
             kodikToken = kodikToken.trim().ifBlank { KodikDefaults.TOKENS.firstOrNull().orEmpty() },
+            cacheSizeBytes = cacheSizeBytes,
+            cacheStatsText = cacheStatsText,
             versionName = sharedBuildConfig.versionName,
             buildDate = sharedBuildConfig.buildDate,
             debug = BuildConfig.DEBUG,
@@ -128,6 +157,15 @@ fun SettingsRouteContent(
         onPlayerAutoplayChange = { preferences.playerAutoplay.value = it },
         onTransportSelect = { preferences.playerTransport.value = it },
         onKodikTokenChange = { preferences.kodikToken.value = it },
+        onCacheClearClick = {
+            scope.launch {
+                imageLoader.clearImageCache()
+                cacheManager.clearDiskCache()
+                cacheManager.clearMemoryCaches()
+                refreshCacheInfo()
+                Toast.makeText(context, "Кэш очищен", Toast.LENGTH_SHORT).show()
+            }
+        },
         onCheckUpdateClick = onCheckUpdateClick,
     )
 }

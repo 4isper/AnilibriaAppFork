@@ -54,6 +54,7 @@ import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.utils.Utils
 import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
@@ -71,6 +72,8 @@ data class SettingsScreenState(
     val playerTransport: PlayerTransport = PlayerTransport.OKHTTP,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val kodikToken: String = "",
+    val cacheSizeBytes: Long = 0L,
+    val cacheStatsText: String? = null,
     val versionName: String = "",
     val buildDate: String = "",
     val debug: Boolean = false,
@@ -97,6 +100,7 @@ fun SettingsScreen(
     onPlayerAutoplayChange: (Boolean) -> Unit,
     onTransportSelect: (PlayerTransport) -> Unit,
     onKodikTokenChange: (String) -> Unit,
+    onCacheClearClick: () -> Unit,
     onCheckUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,6 +108,7 @@ fun SettingsScreen(
     var openedSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var showKodikTokenDialog by rememberSaveable { mutableStateOf(false) }
     var kodikTokenDraft by rememberSaveable { mutableStateOf("") }
+    var showCacheDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -257,6 +262,29 @@ fun SettingsScreen(
             }
 
             item { PreferenceShadow(top = true, bottom = true) }
+            item { CategoryHeader("Хранилище") }
+            item {
+                SettingsClickRow(
+                    iconRes = R.drawable.ic_cache_24,
+                    title = "Кэш",
+                    summary = buildString {
+                        append(
+                            if (state.cacheSizeBytes > 0L) {
+                                "Занято: ${Utils.readableFileSize(state.cacheSizeBytes)}"
+                            } else {
+                                "Пусто"
+                            }
+                        )
+                        if (state.debug && !state.cacheStatsText.isNullOrBlank()) {
+                            append("\n")
+                            append(state.cacheStatsText)
+                        }
+                    },
+                    onClick = { showCacheDialog = true },
+                )
+            }
+
+            item { PreferenceShadow(top = true, bottom = true) }
             item { CategoryHeader("О программе") }
             item {
                 SettingsClickRow(
@@ -376,6 +404,15 @@ fun SettingsScreen(
             },
         )
     }
+    if (showCacheDialog) {
+        CacheClearDialog(
+            onDismiss = { showCacheDialog = false },
+            onConfirm = {
+                showCacheDialog = false
+                onCacheClearClick()
+            },
+        )
+    }
 }
 
 @Composable
@@ -429,6 +466,54 @@ private fun KodikTokenDialog(
                     }
                     TextButton(onClick = onSave) {
                         Text("Сохранить", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CacheClearDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.divider),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "Очистить кэш?",
+                    color = colors.textPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Будут удалены кэш плеера, изображений и временные файлы. Скачанные серии и настройки не затрагиваются.",
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Отмена", color = colors.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = onConfirm) {
+                        Text("Очистить", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -761,6 +846,7 @@ private fun SettingsScreenPreview() {
             onDownloadQualitySelect = {},
             onDownloadParallelSelect = {},
             onKodikTokenChange = {},
+            onCacheClearClick = {},
             onCheckUpdateClick = {},
         )
     }

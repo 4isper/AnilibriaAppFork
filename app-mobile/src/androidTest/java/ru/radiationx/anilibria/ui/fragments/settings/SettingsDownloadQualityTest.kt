@@ -42,6 +42,7 @@ class SettingsDownloadQualityTest {
                     onPlayerAutoplayChange = {},
                     onTransportSelect = {},
                     onKodikTokenChange = {},
+                    onCacheClearClick = {},
                     onCheckUpdateClick = {},
                 )
             }
@@ -77,6 +78,7 @@ class SettingsDownloadQualityTest {
                     onPlayerAutoplayChange = {},
                     onTransportSelect = {},
                     onKodikTokenChange = {},
+                    onCacheClearClick = {},
                     onCheckUpdateClick = {},
                 )
             }
@@ -88,5 +90,45 @@ class SettingsDownloadQualityTest {
 
         composeRule.onNodeWithText("Две серии одновременно").assertIsDisplayed().performClick()
         assertEquals(2, selected)
+    }
+
+    @Test
+    fun cacheSettingShowsDialogAndClears() {
+        var cleared = false
+        composeRule.setContent {
+            AppComposeTheme {
+                SettingsScreen(
+                    state = SettingsScreenState(
+                        cacheSizeBytes = 5L * 1024 * 1024,
+                        cacheStatsText = "Kodik (hits/misses, записей): каталог 2/1 (1)",
+                        debug = true,
+                    ),
+                    onBackClick = {},
+                    onNotificationsChange = {},
+                    onTestNotificationClick = {},
+                    onThemeSelect = {},
+                    onEpisodesReverseChange = {},
+                    onQualitySelect = {},
+                    onDownloadQualitySelect = {},
+                    onDownloadParallelSelect = {},
+                    onPlayerSkipsChange = {},
+                    onPlayerSkipsTimerChange = {},
+                    onPlayerInactiveTimerChange = {},
+                    onPlayerAutoplayChange = {},
+                    onTransportSelect = {},
+                    onKodikTokenChange = {},
+                    onCacheClearClick = { cleared = true },
+                    onCheckUpdateClick = {},
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("Кэш"))
+        composeRule.onNodeWithText("Кэш").assertIsDisplayed().performClick()
+
+        composeRule.onNodeWithText("Очистить кэш?").assertIsDisplayed()
+        composeRule.onNodeWithText("Очистить").performClick()
+        assertEquals(true, cleared)
     }
 }

@@ -138,6 +138,7 @@ class KodikRepositoryTest {
         val page = repository.catalog(" Naruto ", nextPage = "https://kodik-api.com/search?token=old&page=2")
         assertEquals("Naruto", page.items.single().title)
         assertEquals("Naruto", paramsSlot.captured["title"])
+        assertEquals("100", paramsSlot.captured["limit"])
         assertEquals("https://kodik-api.com/search?token=$DEFAULT_TOKEN&page=2", pageSlot.captured)
 
         repository.catalog("Naruto", nextPage = "https://kodik-api.com/search?token=old&page=2")
@@ -225,7 +226,7 @@ class KodikRepositoryTest {
         assertEquals(1, releases.size)
         assertEquals("https://img/p2.jpg", releases.single().poster)
         assertEquals("serial-1", paramsSlot.captured["id"])
-        assertEquals("50", paramsSlot.captured["limit"])
+        assertEquals("100", paramsSlot.captured["limit"])
         assertEquals("true", paramsSlot.captured["with_seasons"])
         coVerify(exactly = 0) { shikimoriApi.getAnime(any()) }
     }

@@ -35,8 +35,12 @@ class KodikRepository constructor(
 
     companion object {
         private const val CATALOG_LIMIT = "40"
-        private const val SEARCH_LIMIT = "50"
-        private const val DETAIL_LIMIT = "50"
+        // У Kodik /search нет пагинации (next_page только у /list) и лимит не больше 100,
+        // а при меньшем limit выдача усекается и часть совпадений теряется (например,
+        // для «Записки аптекаря» 3-й сезон не попадал в 40/50 результатов). Поэтому все
+        // поисковые запросы идут с максимальным limit.
+        private const val SEARCH_LIMIT = "100"
+        private const val DETAIL_LIMIT = SEARCH_LIMIT
         private const val SHIKIMORI_TIMEOUT_MS = 3500L
         private const val STREAM_CACHE_TTL_MS = 15 * 60 * 1000L
         private const val CATALOG_CACHE_TTL_MS = 5 * 60 * 1000L
@@ -179,6 +183,7 @@ class KodikRepository constructor(
                 params["order"] = "desc"
                 kodikApi.list(token, params, page)
             } else {
+                params["limit"] = SEARCH_LIMIT
                 params["title"] = query.trim()
                 kodikApi.search(token, params, page)
             }

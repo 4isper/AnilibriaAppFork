@@ -8,30 +8,39 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import ru.radiationx.data.datasource.remote.IClient
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.system.HttpException
 import java.io.File
 import java.io.IOException
+import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Менеджер офлайн-загрузок серий: качает HLS-поток (m3u8 + сегменты) в
  * app-specific хранилище, переписывает плейлист на локальные файлы и хранит
- * записи в [OfflineDownloadStorage]. Загрузки идут последовательно.
+ * записи в [OfflineDownloadStorage].
  *
- * Поддерживает паузу/продолжение и докачку: уже скачанные сегменты не
- * перекачиваются, недокачанный сегмент пишется в `*.part` и удаляется при
- * следующем старте. Скорость и ETA отдаются отдельным потоком [metrics].
+ * Устойчивость:
+ * - пауза/продолжение и докачка: уже скачанные сегменты не перекачиваются,
+ *   недокачанный сегмент пишется в `*.part` и удаляется при следующем старте;
+ * - сетевые ошибки повторяются с backoff ([retryDelaysMs]), после исчерпания
+ *   попыток запись помечается FAILED с флагом `autoResume` и продолжится сама
+ *   при появлении сети ([onNetworkAvailable]);
+ * - прерванные завершением процесса загрузки восстанавливаются как PAUSED с
+ *   `autoResume` и продолжаются при старте приложения ([autoResumePending]);
+ * - при старте проверяется целостность готовых загрузок и удаляются
+ *   осиротевшие папки, не привязанные к записям;
+ * - число одновременных загрузок настраивается ([setParallelLimit]).
+ * Скорость и ETA отдаются отдельным потоком [metrics].
  */
 fun interface OfflineDownloadsRoot {
     fun resolve(): File
@@ -56,12 +65,14 @@ class OfflineDownloadManager constructor(
     private val storage: OfflineDownloadStorage,
     root: OfflineDownloadsRoot,
     private val streamRefresher: OfflineStreamRefresher? = null,
+    private val retryDelaysMs: List<Long> = DEFAULT_RETRY_DELAYS_MS,
 ) {
-
-    private val downloadsDir: File = root.resolve()
 
     companion object {
         const val PLAYLIST_NAME = "index.m3u8"
+        const val MAX_PARALLEL_LIMIT = 3
+        val DEFAULT_RETRY_DELAYS_MS: List<Long> = listOf(2_000L, 4_000L, 8_000L)
+
         private const val PART_SUFFIX = ".part"
         private const val BUFFER_SIZE = 64 * 1024
         private const val PROGRESS_BYTES_STEP = 512 * 1024L
@@ -75,12 +86,18 @@ class OfflineDownloadManager constructor(
         var speedBytesPerSec: Double = 0.0,
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val semaphore = Semaphore(1)
-    private val jobs = ConcurrentHashMap<EpisodeId, Job>()
-    private val speedWindows = ConcurrentHashMap<EpisodeId, SpeedWindow>()
+    private val downloadsDir: File = root.resolve()
 
-    private val _downloads = MutableStateFlow(restoreInterrupted())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
+    private val queue = ArrayDeque<EpisodeId>()
+    private val running = HashMap<EpisodeId, Job>()
+    private val retryJobs = ConcurrentHashMap<EpisodeId, Job>()
+    private val retryAttempts = ConcurrentHashMap<EpisodeId, Int>()
+    private val speedWindows = ConcurrentHashMap<EpisodeId, SpeedWindow>()
+    private var parallelLimit = 1
+
+    private val _downloads = MutableStateFlow(restoreInterrupted().also { cleanupOrphans(it) })
     val downloads: StateFlow<List<OfflineDownload>> = _downloads.asStateFlow()
 
     private val _metrics = MutableStateFlow<Map<EpisodeId, DownloadMetrics>>(emptyMap())
@@ -89,22 +106,33 @@ class OfflineDownloadManager constructor(
     private fun restoreInterrupted(): List<OfflineDownload> {
         val restored = storage.load().map { download ->
             when {
-                // прервано завершением процесса: файлы и прогресс сохраняем, можно продолжить
+                // прервано завершением процесса: файлы и прогресс сохраняем, продолжаем автоматически
                 download.isActive -> {
                     download.copy(
                         status = OfflineDownloadStatus.PAUSED,
                         error = null,
                         playlistFile = null,
+                        autoResume = true,
                     )
                 }
 
-                download.status == OfflineDownloadStatus.COMPLETED &&
-                    resolvePlaylistFile(download)?.exists() != true -> {
-                    download.copy(
-                        status = OfflineDownloadStatus.FAILED,
-                        error = "Файлы загрузки не найдены",
-                        playlistFile = null,
-                    )
+                download.status == OfflineDownloadStatus.COMPLETED -> {
+                    val playlistFile = resolvePlaylistFile(download)
+                    when {
+                        playlistFile?.exists() != true -> download.copy(
+                            status = OfflineDownloadStatus.FAILED,
+                            error = "Файлы загрузки не найдены",
+                            playlistFile = null,
+                        )
+
+                        !isPlaylistIntact(playlistFile) -> download.copy(
+                            status = OfflineDownloadStatus.FAILED,
+                            error = "Файлы загрузки повреждены",
+                            playlistFile = null,
+                        )
+
+                        else -> download
+                    }
                 }
 
                 else -> download
@@ -114,14 +142,59 @@ class OfflineDownloadManager constructor(
         return restored
     }
 
+    /** Проверяет, что локальный плейлист ссылается на существующие непустые файлы. */
+    private fun isPlaylistIntact(playlistFile: File): Boolean {
+        val dir = playlistFile.parentFile ?: return false
+        val lines = runCatching { playlistFile.readLines() }.getOrNull() ?: return false
+        var entries = 0
+        for (raw in lines) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val path = line.substringBefore('?').substringBefore('#')
+            val file = if (path.startsWith("/")) File(path) else File(dir, path)
+            if (!file.exists() || file.length() <= 0L) return false
+            entries += 1
+        }
+        return entries > 0
+    }
+
+    /** Удаляет папки и файлы в downloadsDir, не принадлежащие ни одной записи. */
+    private fun cleanupOrphans(downloads: List<OfflineDownload>) {
+        if (!downloadsDir.exists()) return
+        val validDirs = downloads.map { buildDirRelative(it) }.toSet()
+        downloadsDir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+        downloadsDir.listFiles()?.filter { it.isDirectory }?.forEach { top ->
+            val topName = top.name
+            val hasValidChildren = validDirs.any { it == topName || it.startsWith("$topName/") }
+            if (!hasValidChildren) {
+                deleteRecursively(top)
+                return@forEach
+            }
+            top.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+            top.listFiles()?.filter { it.isDirectory }?.forEach { child ->
+                if ("$topName/${child.name}" !in validDirs) {
+                    deleteRecursively(child)
+                }
+            }
+        }
+    }
+
+    /** Максимальное число одновременно качающихся серий (1..[MAX_PARALLEL_LIMIT]). */
+    fun setParallelLimit(limit: Int) {
+        synchronized(stateLock) {
+            parallelLimit = limit.coerceIn(1, MAX_PARALLEL_LIMIT)
+            dispatchLocked()
+        }
+    }
+
     fun enqueue(request: OfflineDownloadRequest) {
         val existing = _downloads.value.find { it.episodeId == request.episodeId }
         if (existing != null && existing.isActive) return
         if (existing != null) {
-            jobs.remove(request.episodeId)?.cancel()
-            clearMetrics(request.episodeId)
+            stopActiveWork(request.episodeId)
             cleanupDir(existing)
         }
+        retryAttempts.remove(request.episodeId)
         val record = OfflineDownload(
             episodeId = request.episodeId,
             releaseId = request.releaseId,
@@ -139,6 +212,7 @@ class OfflineDownloadManager constructor(
             createdAt = System.currentTimeMillis(),
             embedLink = request.embedLink,
             qualityLabel = request.qualityLabel,
+            autoResume = false,
         )
         _downloads.update { list ->
             list.filterNot { it.episodeId == request.episodeId } + record
@@ -151,47 +225,122 @@ class OfflineDownloadManager constructor(
     fun retry(episodeId: EpisodeId) {
         val record = _downloads.value.find { it.episodeId == episodeId } ?: return
         if (record.status != OfflineDownloadStatus.FAILED) return
-        startAgain(record)
+        manualStart(record)
     }
 
     /** Продолжает приостановленную (или прерванную) загрузку с места остановки. */
     fun resume(episodeId: EpisodeId) {
         val record = _downloads.value.find { it.episodeId == episodeId } ?: return
         if (record.status != OfflineDownloadStatus.PAUSED && record.status != OfflineDownloadStatus.FAILED) return
-        startAgain(record)
+        manualStart(record)
     }
 
-    private fun startAgain(record: OfflineDownload) {
-        if (jobs.containsKey(record.episodeId)) return
+    private fun manualStart(record: OfflineDownload) {
+        retryAttempts.remove(record.episodeId)
+        cancelRetryJob(record.episodeId)
         updateRecord(record.episodeId) {
             it.copy(
                 status = OfflineDownloadStatus.QUEUED,
                 error = null,
                 playlistFile = null,
+                autoResume = false,
             )
         }
         launchTask(record.episodeId)
+    }
+
+    /**
+     * Продолжает загрузки, прерванные завершением процесса (автостарт приложения).
+     * Вручную поставленные на паузу записи не трогает.
+     */
+    fun autoResumePending() {
+        val candidates = _downloads.value.filter {
+            it.status == OfflineDownloadStatus.PAUSED && it.autoResume
+        }
+        candidates.forEach { record ->
+            retryAttempts.remove(record.episodeId)
+            cancelRetryJob(record.episodeId)
+            updateRecord(record.episodeId) {
+                it.copy(
+                    status = OfflineDownloadStatus.QUEUED,
+                    error = null,
+                    playlistFile = null,
+                    autoResume = false,
+                )
+            }
+            launchTask(record.episodeId)
+        }
+    }
+
+    /**
+     * Появление сети: возобновляет записи с `autoResume` (сетевые ошибки,
+     * прерванные загрузки) и ускоряет ожидающие backoff повторы.
+     */
+    fun onNetworkAvailable() {
+        val candidates = _downloads.value.filter { download ->
+            download.autoResume && (
+                download.status == OfflineDownloadStatus.FAILED ||
+                    download.status == OfflineDownloadStatus.PAUSED ||
+                    download.status == OfflineDownloadStatus.QUEUED
+                )
+        }
+        candidates.forEach { record ->
+            retryAttempts.remove(record.episodeId)
+            cancelRetryJob(record.episodeId)
+            updateRecord(record.episodeId) {
+                it.copy(
+                    status = OfflineDownloadStatus.QUEUED,
+                    error = null,
+                    playlistFile = null,
+                    autoResume = false,
+                )
+            }
+            launchTask(record.episodeId)
+        }
     }
 
     /** Приостанавливает активную загрузку, сохраняя прогресс и скачанные сегменты. */
     fun pause(episodeId: EpisodeId) {
         val record = _downloads.value.find { it.episodeId == episodeId } ?: return
         if (!record.isActive) return
-        jobs.remove(episodeId)?.cancel()
+        stopActiveWork(episodeId)
+        retryAttempts.remove(episodeId)
         clearMetrics(episodeId)
         updateRecord(episodeId) {
             it.copy(
                 status = OfflineDownloadStatus.PAUSED,
                 error = null,
                 playlistFile = null,
+                autoResume = false,
             )
         }
+    }
+
+    /** Ставит на паузу все активные и ожидающие загрузки. */
+    fun pauseAllActive() {
+        _downloads.value.filter { it.isActive }.forEach { pause(it.episodeId) }
+    }
+
+    /** Отменяет (удаляет вместе с файлами) все активные и ожидающие загрузки. */
+    fun cancelAllActive() {
+        _downloads.value.filter { it.isActive }.forEach { cancel(it.episodeId) }
+    }
+
+    /** Продолжает все приостановленные загрузки. */
+    fun resumeAllPaused() {
+        _downloads.value.filter { it.status == OfflineDownloadStatus.PAUSED }.forEach { resume(it.episodeId) }
+    }
+
+    /** Удаляет все приостановленные загрузки вместе с частичными файлами. */
+    fun cancelAllPaused() {
+        _downloads.value.filter { it.status == OfflineDownloadStatus.PAUSED }.forEach { remove(it.episodeId) }
     }
 
     /** Отменяет активную загрузку и убирает запись (частичные файлы удаляются). */
     fun cancel(episodeId: EpisodeId) {
         val record = _downloads.value.find { it.episodeId == episodeId } ?: return
-        jobs.remove(episodeId)?.cancel()
+        stopActiveWork(episodeId)
+        retryAttempts.remove(episodeId)
         clearMetrics(episodeId)
         cleanupDir(record)
         _downloads.update { list -> list.filterNot { it.episodeId == episodeId } }
@@ -201,7 +350,8 @@ class OfflineDownloadManager constructor(
     /** Удаляет запись и все скачанные файлы. */
     fun remove(episodeId: EpisodeId) {
         val record = _downloads.value.find { it.episodeId == episodeId } ?: return
-        jobs.remove(episodeId)?.cancel()
+        stopActiveWork(episodeId)
+        retryAttempts.remove(episodeId)
         clearMetrics(episodeId)
         cleanupDir(record)
         _downloads.update { list -> list.filterNot { it.episodeId == episodeId } }
@@ -234,19 +384,73 @@ class OfflineDownloadManager constructor(
         }.toMap()
     }
 
+    private fun cancelRetryJob(episodeId: EpisodeId) {
+        retryJobs.remove(episodeId)?.cancel()
+    }
+
+    /** Останавливает текущую/запланированную работу по серии (слот освободится в finally задачи). */
+    private fun stopActiveWork(episodeId: EpisodeId) {
+        cancelRetryJob(episodeId)
+        synchronized(stateLock) {
+            queue.remove(episodeId)
+            running[episodeId]?.cancel()
+        }
+    }
+
     private fun launchTask(episodeId: EpisodeId) {
-        jobs.remove(episodeId)?.cancel()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            val self = coroutineContext[Job]
-            try {
-                semaphore.withPermit {
-                    process(episodeId)
+        synchronized(stateLock) {
+            if (!queue.contains(episodeId)) {
+                queue.addLast(episodeId)
+            }
+            dispatchLocked()
+        }
+    }
+
+    /** Запускает задачи из очереди в пределах [parallelLimit]. Вызывается под [stateLock]. */
+    private fun dispatchLocked() {
+        val iterator = queue.iterator()
+        while (running.size < parallelLimit && iterator.hasNext()) {
+            val id = iterator.next()
+            // если задача с этим id ещё завершается (отменяется), подождём её finally
+            if (running.containsKey(id)) break
+            iterator.remove()
+            val record = _downloads.value.find { it.episodeId == id }
+            if (record == null || record.status != OfflineDownloadStatus.QUEUED) continue
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                val self = coroutineContext[Job]
+                try {
+                    process(id)
+                } finally {
+                    synchronized(stateLock) {
+                        if (running[id] === self) {
+                            running.remove(id)
+                        }
+                        dispatchLocked()
+                    }
                 }
-            } finally {
-                jobs.remove(episodeId, self)
+            }
+            running[id] = job
+            job.start()
+        }
+    }
+
+    private fun scheduleRetry(episodeId: EpisodeId, delayMs: Long) {
+        cancelRetryJob(episodeId)
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            delay(delayMs)
+            retryJobs.remove(episodeId, coroutineContext[Job])
+            synchronized(stateLock) {
+                val record = _downloads.value.find { it.episodeId == episodeId }
+                if (record?.status == OfflineDownloadStatus.QUEUED &&
+                    !queue.contains(episodeId) &&
+                    !running.containsKey(episodeId)
+                ) {
+                    queue.addLast(episodeId)
+                    dispatchLocked()
+                }
             }
         }
-        jobs[episodeId] = job
+        retryJobs[episodeId] = job
         job.start()
     }
 
@@ -259,6 +463,7 @@ class OfflineDownloadManager constructor(
                 status = OfflineDownloadStatus.DOWNLOADING,
                 error = null,
                 playlistFile = null,
+                autoResume = false,
             )
         }
 
@@ -354,6 +559,15 @@ class OfflineDownloadManager constructor(
                 downloadUnit(url, segmentNames[index])
             }
 
+            // Проверка целостности перед финализацией: все сегменты на месте и непустые
+            val broken = expectedNames.firstOrNull { name ->
+                val file = File(dir, name)
+                !file.exists() || file.length() <= 0L
+            }
+            if (broken != null) {
+                throw OfflineDownloadException("Не все сегменты скачаны")
+            }
+
             val localPlaylist = media.rewrite(segmentNames, initName)
             val tmpFile = File(dir, "$PLAYLIST_NAME$PART_SUFFIX")
             tmpFile.writeText(localPlaylist)
@@ -364,6 +578,7 @@ class OfflineDownloadManager constructor(
             }
 
             clearMetrics(episodeId)
+            retryAttempts.remove(episodeId)
             updateRecord(episodeId) {
                 it.copy(
                     status = OfflineDownloadStatus.COMPLETED,
@@ -372,6 +587,7 @@ class OfflineDownloadManager constructor(
                     bytesTotal = baseBytes,
                     error = null,
                     playlistFile = "$dirRelative/$PLAYLIST_NAME",
+                    autoResume = false,
                 )
             }
         } catch (e: CancellationException) {
@@ -396,11 +612,29 @@ class OfflineDownloadManager constructor(
             }
             // запись могла быть удалена отменой/удалением — тогда ничего не меняем
             if (_downloads.value.none { it.episodeId == episodeId }) return
+            val retryable = e is IOException || (e is HttpException && e.code >= 500)
+            if (retryable) {
+                val attempt = retryAttempts[episodeId] ?: 0
+                if (attempt < retryDelaysMs.size) {
+                    retryAttempts[episodeId] = attempt + 1
+                    updateRecord(episodeId) {
+                        it.copy(
+                            status = OfflineDownloadStatus.QUEUED,
+                            error = "Ошибка сети, повторяем…",
+                            playlistFile = null,
+                            autoResume = true,
+                        )
+                    }
+                    scheduleRetry(episodeId, retryDelaysMs[attempt])
+                    return
+                }
+            }
             updateRecord(episodeId) {
                 it.copy(
                     status = OfflineDownloadStatus.FAILED,
                     error = message,
                     playlistFile = null,
+                    autoResume = retryable,
                 )
             }
         }

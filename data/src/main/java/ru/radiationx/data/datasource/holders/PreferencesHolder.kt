@@ -28,6 +28,8 @@ interface PreferencesHolder {
 
     val downloadQuality: AppPreference<DownloadQualityMode>
 
+    val downloadParallelLimit: AppPreference<Int>
+
     val playSpeed: AppPreference<Float>
 
     val playerSkips: AppPreference<Boolean>

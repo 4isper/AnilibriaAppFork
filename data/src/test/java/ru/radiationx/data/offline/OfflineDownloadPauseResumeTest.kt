@@ -66,12 +66,15 @@ class OfflineDownloadPauseResumeTest {
         val segmentRequests = mutableListOf<String>()
         @Volatile
         var failingPaths: Set<String> = emptySet()
+
+        @Volatile
+        var failingAll: Boolean = false
         private val data = ByteArray(segmentSize) { index -> index.toByte() }
 
         override suspend fun get(url: String, args: Map<String, String>): String = playlist
 
         override suspend fun getRaw(url: String, args: Map<String, String>): Response {
-            if (failingPaths.any { url.contains(it) }) {
+            if (failingAll || failingPaths.any { url.contains(it) }) {
                 throw IOException("Сеть недоступна")
             }
             segmentRequests += url
@@ -124,12 +127,18 @@ class OfflineDownloadPauseResumeTest {
     private fun manager(
         client: FakeClient,
         tempDir: File,
+        retryDelaysMs: List<Long> = listOf(30L, 30L),
         onSave: (String?) -> Unit = {},
     ): OfflineDownloadManager {
         val moshi = Moshi.Builder().build()
         var raw: String? = null
         val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it; onSave(it) })
-        return OfflineDownloadManager(client, storage, OfflineDownloadsRoot { tempDir })
+        return OfflineDownloadManager(
+            client = client,
+            storage = storage,
+            root = OfflineDownloadsRoot { tempDir },
+            retryDelaysMs = retryDelaysMs,
+        )
     }
 
     @Test
@@ -245,6 +254,7 @@ class OfflineDownloadPauseResumeTest {
         assertTrue(filesAfterFail.contains("seg_00001.ts"))
         assertTrue("no .part left after failure", filesAfterFail.none { it.endsWith(".part") })
 
+        assertTrue("network failure should be auto-resumable", failed.autoResume)
         client.failingPaths = emptySet()
         manager.retry(request.episodeId)
         val completed = withTimeout(10_000) {
@@ -258,6 +268,223 @@ class OfflineDownloadPauseResumeTest {
         // первые два сегмента не перекачивались
         assertEquals(1, client.segmentRequests.count { it.contains("seg-1-v1-a1.ts") })
         assertEquals(1, client.segmentRequests.count { it.contains("seg-2-v1-a1.ts") })
+        tempDir.deleteRecursively()
+    }
+
+    private fun downloadRequest(episode: String) = request.copy(
+        episodeId = EpisodeId(episode, ReleaseId(7)),
+        episodeTitle = "Серия $episode",
+    )
+
+    @Test
+    fun `auto resumes interrupted downloads after restart without re-downloading segments`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-autoresume").toFile()
+        val moshi = Moshi.Builder().build()
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+
+        // имитация падения процесса на середине: запись DOWNLOADING + первый сегмент уже скачан
+        val partialDir = File(tempDir, "7/42.1_hd").apply { mkdirs() }
+        File(partialDir, "seg_00000.ts").writeBytes(ByteArray(64 * 1024) { it.toByte() })
+        storage.save(
+            listOf(
+                OfflineDownload(
+                    episodeId = request.episodeId,
+                    releaseId = request.releaseId,
+                    releaseTitle = request.releaseTitle,
+                    releasePoster = null,
+                    episodeTitle = request.episodeTitle,
+                    quality = request.quality,
+                    sourceUrl = request.sourceUrl,
+                    status = OfflineDownloadStatus.DOWNLOADING,
+                    progress = 25,
+                    bytesDownloaded = 64L * 1024,
+                    bytesTotal = 0L,
+                    error = null,
+                    playlistFile = null,
+                    createdAt = 1L,
+                )
+            )
+        )
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = false)
+        val manager = OfflineDownloadManager(client, storage, OfflineDownloadsRoot { tempDir })
+
+        // после рестарта запись на паузе с флагом авто-возобновления
+        val restored = manager.downloads.value.single()
+        assertEquals(OfflineDownloadStatus.PAUSED, restored.status)
+        assertTrue(restored.autoResume)
+        assertEquals(25, restored.progress)
+
+        manager.autoResumePending()
+        val completed = withTimeout(10_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertTrue(!completed.autoResume)
+        assertEquals(4 * 64L * 1024L, completed.bytesTotal)
+        // уже скачанный сегмент (seg_00000.ts) не перекачивался, остальные скачаны по разу
+        assertEquals(0, client.segmentRequests.count { it.contains("seg-1-v1-a1.ts") })
+        assertEquals(1, client.segmentRequests.count { it.contains("seg-2-v1-a1.ts") })
+        assertEquals(3, client.segmentRequests.size)
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `retries network errors with backoff and resumes automatically when network returns`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-backoff").toFile()
+        val client = FakeClient(playlist(3), segmentSize = 64 * 1024, slow = false)
+        client.failingAll = true
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(120L, 120L))
+        manager.enqueue(request)
+
+        // во время backoff запись снова в очереди с сообщением о повторе
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.QUEUED && it.error == "Ошибка сети, повторяем…" } }
+                .first()
+        }
+        val failed = withTimeout(10_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertEquals("Ошибка сети", failed.error)
+        assertTrue("network failure should stay auto-resumable", failed.autoResume)
+
+        client.failingAll = false
+        manager.onNetworkAvailable()
+        val completed = withTimeout(10_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertTrue(!completed.autoResume)
+        assertEquals(3, client.segmentRequests.size)
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `network return speeds up waiting backoff retry`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-backoff-expedite").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        client.failingAll = true
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(30_000L))
+        manager.enqueue(request)
+
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.QUEUED && it.error == "Ошибка сети, повторяем…" } }
+                .first()
+        }
+        client.failingAll = false
+        manager.onNetworkAvailable()
+        withTimeout(3_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `parallel limit runs configured number of downloads concurrently`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-parallel").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 32 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.setParallelLimit(2)
+        val requests = listOf(downloadRequest("1"), downloadRequest("2"), downloadRequest("3"))
+        requests.forEach { manager.enqueue(it) }
+
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list ->
+                    list.count { it.status == OfflineDownloadStatus.DOWNLOADING } == 2 &&
+                        list.count { it.status == OfflineDownloadStatus.QUEUED } == 1
+                }
+                .first()
+        }
+        withTimeout(15_000) {
+            manager.downloads
+                .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 3 }
+                .first()
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `default parallel limit runs downloads one by one`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-sequential").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 32 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.enqueue(downloadRequest("1"))
+        manager.enqueue(downloadRequest("2"))
+
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list ->
+                    list.count { it.status == OfflineDownloadStatus.DOWNLOADING } == 1 &&
+                        list.count { it.status == OfflineDownloadStatus.QUEUED } == 1
+                }
+                .first()
+        }
+        withTimeout(15_000) {
+            manager.downloads
+                .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 2 }
+                .first()
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `batch pauseAll and resumeAll work for active and queued downloads`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-batch-pause").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.enqueue(downloadRequest("1"))
+        manager.enqueue(downloadRequest("2"))
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.status == OfflineDownloadStatus.DOWNLOADING && it.progress >= 25 } }
+                .first()
+        }
+        manager.pauseAllActive()
+        val paused = manager.downloads.value
+        assertEquals(2, paused.size)
+        assertTrue(paused.all { it.status == OfflineDownloadStatus.PAUSED && !it.autoResume })
+
+        manager.resumeAllPaused()
+        withTimeout(15_000) {
+            manager.downloads
+                .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 2 }
+                .first()
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `cancelAllActive removes active and queued downloads with files`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-batch-cancel").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.enqueue(downloadRequest("1"))
+        manager.enqueue(downloadRequest("2"))
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.status == OfflineDownloadStatus.DOWNLOADING } }
+                .first()
+        }
+        manager.cancelAllActive()
+        assertTrue(manager.downloads.value.isEmpty())
+        withTimeout(3_000) {
+            while (File(tempDir, "7").exists() && File(tempDir, "7").listFiles()?.isNotEmpty() == true) {
+                delay(20)
+            }
+        }
+        assertTrue(File(tempDir, "7").listFiles().isNullOrEmpty())
         tempDir.deleteRecursively()
     }
 }

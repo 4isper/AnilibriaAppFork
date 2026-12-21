@@ -46,7 +46,7 @@ class OfflineDownloadStorageTest {
         val items = listOf(
             sample(),
             sample(episode = "26", status = OfflineDownloadStatus.FAILED, playlistFile = null)
-                .copy(error = "Ошибка сервера (404)", progress = 0),
+                .copy(error = "Ошибка сервера (404)", progress = 0, autoResume = true),
         )
         storage.save(items)
 
@@ -104,7 +104,10 @@ class OfflineDownloadStorageTest {
         val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
 
         val completedDir = File(tempDir, "10289/25.5_hd").apply { mkdirs() }
-        File(completedDir, "index.m3u8").writeText("#EXTM3U")
+        File(completedDir, "seg_00000.ts").writeBytes(byteArrayOf(1, 2, 3))
+        File(completedDir, "index.m3u8").writeText(
+            "#EXTM3U\n#EXTINF:6.0,\nseg_00000.ts\n#EXT-X-ENDLIST\n"
+        )
 
         val completed = sample()
         val downloading = sample(episode = "26", status = OfflineDownloadStatus.DOWNLOADING, playlistFile = null)
@@ -122,11 +125,63 @@ class OfflineDownloadStorageTest {
         assertEquals(null, restored[1].error)
         assertEquals(40, restored[1].progress)
         assertEquals(1000L, restored[1].bytesDownloaded)
+        assertTrue(restored[1].autoResume)
         assertEquals(OfflineDownloadStatus.FAILED, restored[2].status)
         assertEquals("Файлы загрузки не найдены", restored[2].error)
         assertEquals(restored, storage.load())
         assertEquals(File(completedDir, "index.m3u8"), manager.localPlaylistFile(completed))
         assertEquals(null, manager.localPlaylistFile(restored[1]))
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `marks completed download with missing or empty segment as failed`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-integrity").toFile()
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+
+        val brokenDir = File(tempDir, "10289/25.5_hd").apply { mkdirs() }
+        File(brokenDir, "seg_00000.ts").writeBytes(byteArrayOf(1, 2, 3))
+        File(brokenDir, "seg_00001.ts").writeBytes(ByteArray(0)) // пустой сегмент
+        File(brokenDir, "index.m3u8").writeText(
+            "#EXTM3U\n#EXTINF:6.0,\nseg_00000.ts\n#EXTINF:6.0,\nseg_00001.ts\n#EXT-X-ENDLIST\n"
+        )
+        storage.save(listOf(sample()))
+
+        val manager = OfflineDownloadManager(UnusedClient(), storage, OfflineDownloadsRoot { tempDir })
+        val restored = manager.downloads.value.single()
+
+        assertEquals(OfflineDownloadStatus.FAILED, restored.status)
+        assertEquals("Файлы загрузки повреждены", restored.error)
+        assertEquals(null, restored.playlistFile)
+        assertEquals(null, manager.localPlaylistFile(restored))
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `removes orphaned download folders on start`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-orphans").toFile()
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+
+        val validDir = File(tempDir, "10289/25.5_hd").apply { mkdirs() }
+        File(validDir, "seg_00000.ts").writeBytes(byteArrayOf(1, 2, 3))
+        File(validDir, "index.m3u8").writeText(
+            "#EXTM3U\n#EXTINF:6.0,\nseg_00000.ts\n#EXT-X-ENDLIST\n"
+        )
+        val orphanReleaseDir = File(tempDir, "999/old_sd").apply { mkdirs() }
+        File(orphanReleaseDir, "index.m3u8").writeText("#EXTM3U")
+        val orphanEpisodeDir = File(tempDir, "10289/ghost_sd").apply { mkdirs() }
+        File(orphanEpisodeDir, "seg_00000.ts").writeBytes(byteArrayOf(1))
+        File(tempDir, "stray.tmp").writeText("junk")
+        storage.save(listOf(sample()))
+
+        val manager = OfflineDownloadManager(UnusedClient(), storage, OfflineDownloadsRoot { tempDir })
+        assertEquals(1, manager.downloads.value.size)
+        assertTrue(File(validDir, "index.m3u8").exists())
+        assertTrue(!File(tempDir, "999").exists())
+        assertTrue(!orphanEpisodeDir.exists())
+        assertTrue(!File(tempDir, "stray.tmp").exists())
         tempDir.deleteRecursively()
     }
 }

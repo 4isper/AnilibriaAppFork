@@ -27,6 +27,7 @@ class PreferencesStorage constructor(
         private const val EPISODES_IS_REVERSE_KEY = "episodes_is_reverse"
         private const val PLAYER_QUALITY_KEY = "player_quality"
         private const val DOWNLOAD_QUALITY_KEY = "download.quality.mode"
+        private const val DOWNLOAD_PARALLEL_LIMIT_KEY = "download.parallel.limit"
         private const val PLAYER_TRANSPORT_KEY = "player_transport"
         private const val PLAY_SPEED_KEY = "play_speed"
         private const val PLAYER_SKIPS_KEY = "player_skips"
@@ -37,6 +38,8 @@ class PreferencesStorage constructor(
         private const val KODIK_TOKEN_KEY = "kodik.api.token"
 
         private val DONATION_THRESHOLD = TimeUnit.DAYS.toMillis(7)
+        private const val MIN_PARALLEL_LIMIT = 1
+        private const val MAX_PARALLEL_LIMIT = 3
     }
 
     private val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
@@ -125,6 +128,17 @@ class PreferencesStorage constructor(
         },
         set = { key, value ->
             putString(key, value.asPrefString())
+        }
+    )
+
+    override val downloadParallelLimit: AppPreference<Int> = AppPreference(
+        key = DOWNLOAD_PARALLEL_LIMIT_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getInt(key, 1).coerceIn(MIN_PARALLEL_LIMIT, MAX_PARALLEL_LIMIT)
+        },
+        set = { key, value ->
+            putInt(key, value.coerceIn(MIN_PARALLEL_LIMIT, MAX_PARALLEL_LIMIT))
         }
     )
 

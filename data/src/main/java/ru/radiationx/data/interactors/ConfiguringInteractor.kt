@@ -25,11 +25,13 @@ import ru.radiationx.data.datasource.remote.address.ApiAddress
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.entity.common.ConfigScreenState
 import ru.radiationx.data.repository.ConfigurationRepository
+import ru.radiationx.data.system.NetworkStatus
 import timber.log.Timber
 
 class ConfiguringInteractor constructor(
     private val apiConfig: ApiConfig,
     private val configurationRepository: ConfigurationRepository,
+    private val networkStatus: NetworkStatus,
 ) {
 
     private val initialState = State.LOAD_CONFIG
@@ -43,8 +45,20 @@ class ConfiguringInteractor constructor(
     fun observeScreenState(): Flow<ConfigScreenState> = screenState
 
     fun initCheck() {
+        if (!networkStatus.isOnline()) {
+            skipOffline()
+            return
+        }
         updateState(initialState)
         doByState()
+    }
+
+    /** Нет сети — не держим пользователя на экране конфигурации, работаем с кэшем адресов. */
+    private fun skipOffline() {
+        screenState.update { it.copy(status = "Нет сети — продолжаем офлайн", needRefresh = false) }
+        scope.launch {
+            apiConfig.updateNeedConfig(false)
+        }
     }
 
     fun repeatCheck() {
@@ -94,6 +108,10 @@ class ConfiguringInteractor constructor(
     }
 
     private fun loadConfig() {
+        if (!networkStatus.isOnline()) {
+            skipOffline()
+            return
+        }
         updateState(State.LOAD_CONFIG)
 
         scope.launch {
@@ -114,6 +132,10 @@ class ConfiguringInteractor constructor(
                 checkAvail()
             }.onFailure { error ->
                 if (error is CancellationException) throw error
+                if (!networkStatus.isOnline()) {
+                    skipOffline()
+                    return@onFailure
+                }
                 Timber.e(error)
                 screenState.update {
                     it.copy(
@@ -126,6 +148,10 @@ class ConfiguringInteractor constructor(
     }
 
     private fun checkAvail() {
+        if (!networkStatus.isOnline()) {
+            skipOffline()
+            return
+        }
         updateState(State.CHECK_AVAIL)
         val addresses = apiConfig.getAddresses()
 
@@ -146,6 +172,10 @@ class ConfiguringInteractor constructor(
                 apiConfig.updateNeedConfig(false)
             }.onFailure { error ->
                 if (error is CancellationException) throw error
+                if (!networkStatus.isOnline()) {
+                    skipOffline()
+                    return@onFailure
+                }
                 Timber.e(error)
                 when (error) {
                     // from mergeAvailCheck
@@ -167,6 +197,10 @@ class ConfiguringInteractor constructor(
     }
 
     private fun checkProxies() {
+        if (!networkStatus.isOnline()) {
+            skipOffline()
+            return
+        }
         updateState(State.CHECK_PROXIES)
         val proxies =
             apiConfig.getAddresses().map { it.proxies }.reduce { acc, list -> acc.plus(list) }
@@ -220,6 +254,10 @@ class ConfiguringInteractor constructor(
                 }
             }.onFailure { error ->
                 if (error is CancellationException) throw error
+                if (!networkStatus.isOnline()) {
+                    skipOffline()
+                    return@onFailure
+                }
                 Timber.e(error)
                 screenState.update {
                     it.copy(

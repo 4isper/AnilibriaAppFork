@@ -18,6 +18,7 @@ import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.ConfigurationRepository
 import ru.radiationx.data.repository.DonationRepository
+import ru.radiationx.data.system.NetworkStatus
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
 
@@ -33,6 +34,7 @@ class MainViewModel constructor(
     private val donationRepository: DonationRepository,
     private val configurationRepository: ConfigurationRepository,
     private val apiConfig: ApiConfig,
+    private val networkStatus: NetworkStatus,
 ) : ViewModel() {
 
     private var firstLaunch = true
@@ -40,7 +42,7 @@ class MainViewModel constructor(
 
     private val _state = MutableStateFlow(
         MainScreenState(
-            needConfig = apiConfig.needConfig,
+            needConfig = apiConfig.needConfig && networkStatus.isOnline(),
             authState = runBlocking { authRepository.getAuthState() },
         )
     )
@@ -61,11 +63,17 @@ class MainViewModel constructor(
             }
             .launchIn(viewModelScope)
 
-        if (apiConfig.needConfig) {
-            _state.update { it.copy(needConfig = true) }
-        } else {
-            initMain()
+        val needConfig = apiConfig.needConfig && networkStatus.isOnline()
+        _state.update { it.copy(needConfig = needConfig) }
+        if (needConfig) {
+            // экран конфигурации сам проведёт проверки адресов
+            return
         }
+        if (apiConfig.needConfig) {
+            // сети нет — пропускаем проверку конфигурации и сразу пускаем в приложение
+            viewModelScope.launch { apiConfig.updateNeedConfig(false) }
+        }
+        initMain()
     }
 
     private fun initMain() {

@@ -116,7 +116,9 @@ import ru.radiationx.data.kodik.KodikStreamResolver
 import ru.radiationx.data.entity.mapper.urlForPlayerQuality
 import ru.radiationx.data.kodik.KodikTokenSource
 import ru.radiationx.data.sslcompat.SslCompat
+import ru.radiationx.data.system.AndroidNetworkStatus
 import ru.radiationx.data.system.ApiUtils
+import ru.radiationx.data.system.NetworkStatus
 import ru.radiationx.data.system.AppCookieJar
 import java.io.File
 
@@ -297,6 +299,7 @@ val dataModule: Module = module {
     singleOf(::ReleaseInteractor)
 
     singleOf(::HistoryRuntimeCache)
+    single<NetworkStatus> { AndroidNetworkStatus(get()) }
     singleOf(::ConfiguringInteractor)
     singleOf(::HistoryFileRepository)
 

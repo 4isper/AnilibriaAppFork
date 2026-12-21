@@ -63,7 +63,7 @@ val viewModelModule: Module = module {
         CheckerViewModel(extra, get(), get(), get(), get())
     }
     viewModel { (navigator: AppNavigator) ->
-        MainViewModel(navigator, get(), get(), get(), get())
+        MainViewModel(navigator, get(), get(), get(), get(), get())
     }
     viewModel { (navigator: AppNavigator) ->
         AuthViewModel(navigator, get(), get(), get(), get(), get())

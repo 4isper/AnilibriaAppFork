@@ -68,6 +68,15 @@ fun KodikDetailRouteContent(
             },
             onDownloadRemove = viewModel::onDownloadRemove,
             onDownloadDismiss = viewModel::onDownloadDismiss,
+            onBatchDownloadClick = { episodes ->
+                requestNotificationPermission()
+                viewModel.onBatchDownloadClick(episodes)
+            },
+            onBatchDownloadDismiss = viewModel::onBatchDownloadDismiss,
+            onBatchDownloadSelect = { quality ->
+                requestNotificationPermission()
+                viewModel.onBatchDownloadSelect(quality)
+            },
         )
     }
 }

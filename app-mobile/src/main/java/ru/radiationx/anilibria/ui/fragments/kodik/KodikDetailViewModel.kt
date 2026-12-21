@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummary
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheetState
 import ru.radiationx.anilibria.ui.fragments.downloads.EpisodeDownloadUi
 import ru.radiationx.anilibria.ui.fragments.downloads.buildDownloadsSummary
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
@@ -69,6 +70,7 @@ data class KodikDetailScreenState(
     val downloads: Map<EpisodeId, EpisodeDownloadUi> = emptyMap(),
     val downloadSummary: DownloadsSummary? = null,
     val downloadSheet: KodikDownloadSheetState? = null,
+    val batchDownloadSheet: BatchDownloadSheetState? = null,
 )
 
 class KodikDetailViewModel constructor(
@@ -80,6 +82,8 @@ class KodikDetailViewModel constructor(
 
     /** Активные резолвы для быстрого скачивания (когда качество зафиксировано в настройках). */
     private val quickJobs = mutableMapOf<EpisodeId, Job>()
+
+    private var batchPendingEpisodes: List<KodikEpisodeUi> = emptyList()
 
     // Стабильный ключ тайтла (не зависит от озвучки/ссылки, из которой открыли экран)
     private val titleKey: String = route.shikimoriId?.takeIf { it.isNotBlank() }
@@ -306,6 +310,66 @@ class KodikDetailViewModel constructor(
                 qualityLabel = option.label,
             )
         )
+    }
+
+    /**
+     * Пакетная загрузка серий озвучки: качество из настроек или один шит выбора
+     * на всю пачку; поток Kodik резолвится уже в очереди по embedLink.
+     */
+    fun onBatchDownloadClick(episodes: List<KodikEpisodeUi>) {
+        val list = episodes.filter { it.link.isNotBlank() }
+        if (list.isEmpty()) return
+        val preferred = preferencesHolder.downloadQuality.value.preferredQuality()
+        if (preferred != null) {
+            enqueueBatchDownload(list, preferred)
+            return
+        }
+        batchPendingEpisodes = list
+        _state.update {
+            it.copy(
+                batchDownloadSheet = BatchDownloadSheetState(
+                    episodesCount = list.size,
+                    options = PlayerQuality.entries.toList(),
+                    note = "Для Kodik будет выбрано ближайшее доступное качество потока",
+                )
+            )
+        }
+    }
+
+    fun onBatchDownloadDismiss() {
+        batchPendingEpisodes = emptyList()
+        _state.update { it.copy(batchDownloadSheet = null) }
+    }
+
+    fun onBatchDownloadSelect(quality: PlayerQuality) {
+        val list = batchPendingEpisodes
+        batchPendingEpisodes = emptyList()
+        _state.update { it.copy(batchDownloadSheet = null) }
+        if (list.isNotEmpty()) {
+            enqueueBatchDownload(list, quality)
+        }
+    }
+
+    private fun enqueueBatchDownload(episodes: List<KodikEpisodeUi>, preferred: PlayerQuality) {
+        val current = _state.value
+        val existingByEpisode = offlineDownloadManager.downloads.value.associateBy { it.episodeId }
+        episodes.forEach { episode ->
+            val episodeId = KodikPlayIds.episodeId(episode.link, releaseId)
+            val existing = existingByEpisode[episodeId]
+            if (existing != null && (existing.isPlayable || existing.isActive)) return@forEach
+            offlineDownloadManager.enqueue(
+                OfflineDownloadRequest(
+                    episodeId = episodeId,
+                    releaseId = current.releaseId,
+                    releaseTitle = current.title.ifBlank { "Kodik" },
+                    releasePoster = current.poster,
+                    episodeTitle = episode.title,
+                    quality = preferred,
+                    sourceUrl = "",
+                    embedLink = episode.link,
+                )
+            )
+        }
     }
 
     fun onDownloadRemove() {

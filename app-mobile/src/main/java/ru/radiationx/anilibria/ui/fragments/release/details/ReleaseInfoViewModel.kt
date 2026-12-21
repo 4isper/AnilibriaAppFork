@@ -24,6 +24,7 @@ import ru.radiationx.anilibria.model.DonationCardItemState
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheetState
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheetState
 import ru.radiationx.anilibria.ui.fragments.downloads.buildDownloadsSummary
@@ -115,6 +116,10 @@ class ReleaseInfoViewModel constructor(
 
     /** Шит выбора качества для скачивания серии Kodik (открывается после резолва потоков). */
     val kodikDownloadSheet = MutableStateFlow<KodikDownloadSheetState?>(null)
+
+    /** Шит выбора качества для пакетной загрузки серий. */
+    val batchDownloadSheet = MutableStateFlow<BatchDownloadSheetState?>(null)
+    private var batchPendingEpisodes: List<ReleaseEpisodeItemState> = emptyList()
 
     /** Активные резолвы для быстрого скачивания Kodik (когда качество зафиксировано в настройках). */
     private val kodikQuickJobs = mutableMapOf<EpisodeId, Job>()
@@ -676,6 +681,119 @@ class ReleaseInfoViewModel constructor(
             episodeTitle = sheet.episodeTitle,
             option = option,
         )
+    }
+
+    /**
+     * Пакетная загрузка серий текущей вкладки («Скачать все» / выбранные серии).
+     * Качество берётся из настроек; если там «Спрашивать каждый раз» — один шит
+     * выбора качества на всю пачку. Уже скачанные и активные серии пропускаются.
+     */
+    fun onBatchDownloadClick(episodeStates: List<ReleaseEpisodeItemState>) {
+        val episodes = episodeStates.filter {
+            it.type == ReleaseEpisodeItemType.KODIK || it.type == ReleaseEpisodeItemType.ONLINE
+        }
+        if (episodes.isEmpty()) return
+        val preferred = appPreferences.downloadQuality.value.preferredQuality()
+        if (preferred != null) {
+            enqueueBatchDownload(episodes, preferred)
+            return
+        }
+        val hasKodik = episodes.any { it.type == ReleaseEpisodeItemType.KODIK }
+        val online = episodes.filter { it.type == ReleaseEpisodeItemType.ONLINE }
+        val options = if (hasKodik) {
+            PlayerQuality.entries.toList()
+        } else {
+            PlayerQuality.entries.filter { quality ->
+                online.any { episode ->
+                    when (quality) {
+                        PlayerQuality.SD -> episode.hasSd
+                        PlayerQuality.HD -> episode.hasHd
+                        PlayerQuality.FULLHD -> episode.hasFullHd
+                    }
+                }
+            }
+        }
+        if (options.isEmpty()) return
+        batchPendingEpisodes = episodes
+        batchDownloadSheet.value = BatchDownloadSheetState(
+            episodesCount = episodes.size,
+            options = options,
+            note = if (hasKodik) {
+                "Для Kodik будет выбрано ближайшее доступное качество потока"
+            } else {
+                "Для серий без выбранного качества возьмётся ближайшее доступное"
+            },
+        )
+    }
+
+    fun onBatchDownloadDismiss() {
+        batchPendingEpisodes = emptyList()
+        batchDownloadSheet.value = null
+    }
+
+    fun onBatchDownloadSelect(quality: PlayerQuality) {
+        val episodes = batchPendingEpisodes
+        batchPendingEpisodes = emptyList()
+        batchDownloadSheet.value = null
+        if (episodes.isNotEmpty()) {
+            enqueueBatchDownload(episodes, quality)
+        }
+    }
+
+    private fun enqueueBatchDownload(
+        episodes: List<ReleaseEpisodeItemState>,
+        preferred: PlayerQuality,
+    ) {
+        val release = currentData ?: return
+        val kodik = _kodikState.value
+        val existingByEpisode = offlineDownloadManager.downloads.value.associateBy { it.episodeId }
+        episodes.forEach { episodeState ->
+            val existing = existingByEpisode[episodeState.id]
+            if (existing != null && (existing.isPlayable || existing.isActive)) return@forEach
+            when (episodeState.type) {
+                ReleaseEpisodeItemType.KODIK -> {
+                    val link = kodik.links[episodeState.id]?.takeIf { it.isNotBlank() } ?: return@forEach
+                    // Поток резолвится уже в очереди (OfflineStreamRefresher по embedLink)
+                    offlineDownloadManager.enqueue(
+                        OfflineDownloadRequest(
+                            episodeId = episodeState.id,
+                            releaseId = release.id,
+                            releaseTitle = release.title.orEmpty(),
+                            releasePoster = release.poster,
+                            episodeTitle = episodeState.title,
+                            quality = preferred,
+                            sourceUrl = "",
+                            embedLink = link,
+                        )
+                    )
+                }
+
+                ReleaseEpisodeItemType.ONLINE -> {
+                    val quality = chooseOnlineDownloadQuality(
+                        preferred = preferred,
+                        hasSd = episodeState.hasSd,
+                        hasHd = episodeState.hasHd,
+                        hasFullHd = episodeState.hasFullHd,
+                    ) ?: return@forEach
+                    val episode = release.episodes.find { it.id == episodeState.id } ?: return@forEach
+                    val url = episode.qualityInfo.getUrlFor(quality)?.takeIf { it.isNotBlank() }
+                        ?: return@forEach
+                    offlineDownloadManager.enqueue(
+                        OfflineDownloadRequest(
+                            episodeId = episode.id,
+                            releaseId = release.id,
+                            releaseTitle = release.title.orEmpty(),
+                            releasePoster = release.poster,
+                            episodeTitle = episode.title.orEmpty(),
+                            quality = quality,
+                            sourceUrl = url,
+                        )
+                    )
+                }
+
+                else -> Unit
+            }
+        }
     }
 
     /** Скачивание онлайн-серии в качестве из настроек (без шита выбора). */

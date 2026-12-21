@@ -236,6 +236,9 @@ class KodikScreensTest {
                     onDownloadSelect = {},
                     onDownloadRemove = {},
                     onDownloadDismiss = {},
+                    onBatchDownloadClick = {},
+                    onBatchDownloadDismiss = {},
+                    onBatchDownloadSelect = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -301,6 +304,9 @@ class KodikScreensTest {
                     onDownloadSelect = {},
                     onDownloadRemove = {},
                     onDownloadDismiss = {},
+                    onBatchDownloadClick = {},
+                    onBatchDownloadDismiss = {},
+                    onBatchDownloadSelect = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -507,6 +513,9 @@ class KodikScreensTest {
                     onDownloadSelect = {},
                     onDownloadRemove = {},
                     onDownloadDismiss = {},
+                    onBatchDownloadClick = {},
+                    onBatchDownloadDismiss = {},
+                    onBatchDownloadSelect = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -518,5 +527,113 @@ class KodikScreensTest {
         // Для PAUSED тап по кнопке уходит в onDownloadClick — VM продолжает загрузку
         assertEquals(pausedLink, clickedLink)
         assertEquals("Серия 2", clickedTitle)
+    }
+
+    @Test
+    fun kodikDetailBatchSelectionDownloadsChosenEpisodes() {
+        val state = KodikDetailScreenState(
+            loading = false,
+            loaded = true,
+            title = "Тайтл",
+            translations = listOf(
+                KodikTranslationTab(
+                    key = "10",
+                    title = "AnimeVost",
+                    quality = "720p",
+                    episodes = listOf(
+                        KodikEpisodeUi("10:1:1", "Серия 1", "https://kodik.info/seria/1/hash/720p"),
+                        KodikEpisodeUi("10:1:2", "Серия 2", "https://kodik.info/seria/2/hash/720p"),
+                        KodikEpisodeUi("10:1:3", "Серия 3", "https://kodik.info/seria/3/hash/720p"),
+                    ),
+                    singleLink = null,
+                ),
+            ),
+            selectedTranslationKey = "10",
+        )
+        var batchEpisodes: List<KodikEpisodeUi> = emptyList()
+        composeRule.setContent {
+            AppComposeTheme {
+                KodikDetailScreen(
+                    state = state,
+                    listState = LazyListState(),
+                    onBackClick = {},
+                    onRetry = {},
+                    onTranslationSelect = {},
+                    onPlay = { _, _ -> },
+                    onDownloadClick = { _, _ -> },
+                    onDownloadCancel = {},
+                    onDownloadSelect = {},
+                    onDownloadRemove = {},
+                    onDownloadDismiss = {},
+                    onBatchDownloadClick = { episodes -> batchEpisodes = episodes },
+                    onBatchDownloadDismiss = {},
+                    onBatchDownloadSelect = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Скачать все").assertIsDisplayed()
+        composeRule.onNodeWithText("Выбрать").performClick()
+        // в режиме выбора правые контролы скрыты, выбор — тапом по строкам
+        composeRule.onNodeWithText("Серия 2").performClick()
+        composeRule.onNodeWithText("Серия 3").performClick()
+        composeRule.onNodeWithText("Скачать (2)").assertIsDisplayed().performClick()
+
+        assertEquals(
+            listOf(
+                "https://kodik.info/seria/2/hash/720p",
+                "https://kodik.info/seria/3/hash/720p",
+            ),
+            batchEpisodes.map { it.link },
+        )
+        assertEquals(listOf("Серия 2", "Серия 3"), batchEpisodes.map { it.title })
+    }
+
+    @Test
+    fun kodikDetailDownloadAllPassesAllTranslationEpisodes() {
+        val episodes = (1..3).map { index ->
+            KodikEpisodeUi("10:1:$index", "Серия $index", "https://kodik.info/seria/$index/hash/720p")
+        }
+        val state = KodikDetailScreenState(
+            loading = false,
+            loaded = true,
+            title = "Тайтл",
+            translations = listOf(
+                KodikTranslationTab(
+                    key = "10",
+                    title = "AnimeVost",
+                    quality = "720p",
+                    episodes = episodes,
+                    singleLink = null,
+                ),
+            ),
+            selectedTranslationKey = "10",
+        )
+        var batchEpisodes: List<KodikEpisodeUi> = emptyList()
+        composeRule.setContent {
+            AppComposeTheme {
+                KodikDetailScreen(
+                    state = state,
+                    listState = LazyListState(),
+                    onBackClick = {},
+                    onRetry = {},
+                    onTranslationSelect = {},
+                    onPlay = { _, _ -> },
+                    onDownloadClick = { _, _ -> },
+                    onDownloadCancel = {},
+                    onDownloadSelect = {},
+                    onDownloadRemove = {},
+                    onDownloadDismiss = {},
+                    onBatchDownloadClick = { list -> batchEpisodes = list },
+                    onBatchDownloadDismiss = {},
+                    onBatchDownloadSelect = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Скачать все").performClick()
+        assertEquals(episodes, batchEpisodes)
     }
 }

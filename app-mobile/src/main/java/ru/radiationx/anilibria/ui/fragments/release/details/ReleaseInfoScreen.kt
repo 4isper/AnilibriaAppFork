@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +76,9 @@ import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.ReleaseHead
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheet
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheetState
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchSelectionBar
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadControl
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummaryBar
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
@@ -84,6 +90,7 @@ import ru.radiationx.anilibria.ui.fragments.downloads.qualityText
 import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.Episode
+import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.TorrentId
 import ru.radiationx.data.offline.OfflineDownloadStatus
 import kotlinx.coroutines.flow.Flow
@@ -110,6 +117,10 @@ fun ReleaseInfoScreen(
     onKodikDownloadClick: (ReleaseEpisodeItemState) -> Unit,
     onKodikDownloadDismiss: () -> Unit,
     onKodikDownloadSelect: (KodikDownloadOption) -> Unit,
+    batchDownloadSheet: BatchDownloadSheetState?,
+    onBatchDownloadClick: (List<ReleaseEpisodeItemState>) -> Unit,
+    onBatchDownloadDismiss: () -> Unit,
+    onBatchDownloadSelect: (PlayerQuality) -> Unit,
     onEpisodeTabClick: (String) -> Unit,
     onTorrentCancelClick: (TorrentId) -> Unit,
     onWatchWebClick: () -> Unit,
@@ -143,6 +154,14 @@ fun ReleaseInfoScreen(
     var showUnauthDialog by rememberSaveable { mutableStateOf(false) }
     var fileDonateUrl by remember { mutableStateOf<String?>(null) }
     var downloadSheetEpisode by remember { mutableStateOf<ReleaseEpisodeItemState?>(null) }
+    var selectionMode by rememberSaveable { mutableStateOf(false) }
+    val selectedForDownload = remember { mutableStateMapOf<EpisodeId, Boolean>() }
+
+    val selectionTabs = releaseState.episodesTabs
+    val selectionTabTag = modifiers.selectedEpisodesTabTag ?: selectionTabs.firstOrNull()?.tag
+    val selectionTabEpisodes = selectionTabs.firstOrNull { it.tag == selectionTabTag }?.episodes.orEmpty()
+    val batchDownloadable = selectionTabEpisodes.filter { it.isBatchDownloadable() }
+    val batchSelected = batchDownloadable.filter { selectedForDownload[it.id] == true }
 
     LaunchedEffect(unauthEvent) {
         unauthEvent.collect { showUnauthDialog = true }
@@ -157,9 +176,10 @@ fun ReleaseInfoScreen(
         episodeContextEvent.collect { contextEpisode = it }
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
@@ -277,7 +297,13 @@ fun ReleaseInfoScreen(
                     EpisodesTabsRow(
                         tabs = tabs,
                         selectedTag = selectedTag,
-                        onTabClick = onEpisodeTabClick,
+                        onTabClick = { tag ->
+                            if (selectionMode) {
+                                selectionMode = false
+                                selectedForDownload.clear()
+                            }
+                            onEpisodeTabClick(tag)
+                        },
                     )
                 }
             }
@@ -291,6 +317,16 @@ fun ReleaseInfoScreen(
                 EpisodeRow(
                     state = episode,
                     isEven = index % 2 == 0,
+                    selectionMode = selectionMode,
+                    selectable = episode.isBatchDownloadable(),
+                    selected = selectedForDownload[episode.id] == true,
+                    onToggleSelect = {
+                        if (selectedForDownload[episode.id] == true) {
+                            selectedForDownload.remove(episode.id)
+                        } else {
+                            selectedForDownload[episode.id] = true
+                        }
+                    },
                     onClickEpisode = onEpisodeClick,
                     onLongClickEpisode = onEpisodeLongClick,
                     onDownloadClick = { episodeState ->
@@ -316,6 +352,35 @@ fun ReleaseInfoScreen(
 
         item(key = "comments") { CommentRouteCard(onClick = onCommentsClick) }
         item(key = "shadow_comments") { InfoShadow(double = false) }
+        if (selectionMode) {
+            item(key = "selection_space") { Spacer(Modifier.height(64.dp)) }
+        }
+    }
+        if (selectionMode) {
+            BatchSelectionBar(
+                selectedCount = batchSelected.size,
+                totalCount = batchDownloadable.size,
+                allSelected = batchDownloadable.isNotEmpty() && batchSelected.size == batchDownloadable.size,
+                onCancel = {
+                    selectionMode = false
+                    selectedForDownload.clear()
+                },
+                onToggleAll = {
+                    if (batchDownloadable.isNotEmpty() && batchSelected.size == batchDownloadable.size) {
+                        selectedForDownload.clear()
+                    } else {
+                        batchDownloadable.forEach { selectedForDownload[it.id] = true }
+                    }
+                },
+                onDownload = {
+                    val selected = batchSelected
+                    selectionMode = false
+                    selectedForDownload.clear()
+                    if (selected.isNotEmpty()) onBatchDownloadClick(selected)
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 
     if (showEpisodesMenu) {
@@ -329,6 +394,19 @@ fun ReleaseInfoScreen(
                 showEpisodesMenu = false
                 onResetEpisodesHistoryClick()
             },
+            onDownloadAll = if (batchDownloadable.isNotEmpty()) {
+                {
+                    showEpisodesMenu = false
+                    onBatchDownloadClick(batchDownloadable)
+                }
+            } else null,
+            onSelectEpisodes = if (batchDownloadable.isNotEmpty()) {
+                {
+                    showEpisodesMenu = false
+                    selectedForDownload.clear()
+                    selectionMode = true
+                }
+            } else null,
         )
     }
     contextEpisode?.let { episode ->
@@ -397,6 +475,20 @@ fun ReleaseInfoScreen(
             onRemove = onKodikDownloadDismiss,
         )
     }
+    batchDownloadSheet?.let { sheet ->
+        BatchDownloadSheet(
+            state = sheet,
+            onDismiss = onBatchDownloadDismiss,
+            onSelect = onBatchDownloadSelect,
+        )
+    }
+}
+
+/** Серия текущей вкладки, которую можно поставить в пакетную загрузку. */
+private fun ReleaseEpisodeItemState.isBatchDownloadable(): Boolean = when (type) {
+    ReleaseEpisodeItemType.KODIK -> true
+    ReleaseEpisodeItemType.ONLINE -> hasSd || hasHd || hasFullHd
+    else -> false
 }
 
 @Composable
@@ -542,6 +634,10 @@ private fun EpisodeRow(
     onLongClickEpisode: (ReleaseEpisodeItemState) -> Unit,
     onDownloadClick: (ReleaseEpisodeItemState) -> Unit,
     onDownloadCancel: (ReleaseEpisodeItemState) -> Unit,
+    selectionMode: Boolean = false,
+    selectable: Boolean = true,
+    selected: Boolean = false,
+    onToggleSelect: () -> Unit = {},
 ) {
     val colors = LocalAppComposeColors.current
     val context = LocalContext.current
@@ -551,9 +647,15 @@ private fun EpisodeRow(
             .fillMaxWidth()
             .background(background)
             .combinedClickable(
-                onClick = { onClickEpisode(state, null) },
+                onClick = {
+                    if (selectionMode) {
+                        if (selectable) onToggleSelect()
+                    } else {
+                        onClickEpisode(state, null)
+                    }
+                },
                 onLongClick = {
-                    if (state.isViewed) {
+                    if (!selectionMode && state.isViewed) {
                         onLongClickEpisode(state)
                     }
                 },
@@ -561,6 +663,18 @@ private fun EpisodeRow(
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectionMode) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = null,
+                enabled = selectable,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = colors.accent,
+                    uncheckedColor = colors.textSecondary,
+                ),
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.isViewed) {
@@ -606,53 +720,55 @@ private fun EpisodeRow(
                 )
             }
         }
-        if (state.hasActionUrl) {
-            val actionColor = state.actionColorRes?.let { colorResource(it) } ?: colors.accent
-            val actionIcon = state.actionIconRes?.let { rememberDrawableBitmap(it, sizeDp = 18) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Text(
-                    text = state.actionTitle.orEmpty(),
-                    color = actionColor,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (actionIcon != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Image(
-                        bitmap = actionIcon,
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(actionColor),
-                        modifier = Modifier.size(18.dp),
+        if (!selectionMode) {
+            if (state.hasActionUrl) {
+                val actionColor = state.actionColorRes?.let { colorResource(it) } ?: colors.accent
+                val actionIcon = state.actionIconRes?.let { rememberDrawableBitmap(it, sizeDp = 18) }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    Text(
+                        text = state.actionTitle.orEmpty(),
+                        color = actionColor,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (actionIcon != null) {
+                        Spacer(Modifier.width(4.dp))
+                        Image(
+                            bitmap = actionIcon,
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(actionColor),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            } else {
+                if (state.hasSd) {
+                    QualityIconButton(R.drawable.ic_quality_sd_base, "480p") {
+                        onClickEpisode(state, PlayerQuality.SD)
+                    }
+                }
+                if (state.hasHd) {
+                    QualityIconButton(R.drawable.ic_quality_hd_base, "720p") {
+                        onClickEpisode(state, PlayerQuality.HD)
+                    }
+                }
+                if (state.hasFullHd) {
+                    QualityIconButton(R.drawable.ic_quality_full_hd_base, "1080p") {
+                        onClickEpisode(state, PlayerQuality.FULLHD)
+                    }
                 }
             }
-        } else {
-            if (state.hasSd) {
-                QualityIconButton(R.drawable.ic_quality_sd_base, "480p") {
-                    onClickEpisode(state, PlayerQuality.SD)
-                }
+            if (state.type == ReleaseEpisodeItemType.ONLINE || state.type == ReleaseEpisodeItemType.KODIK) {
+                DownloadControl(
+                    state = state.download,
+                    onStart = { onDownloadClick(state) },
+                    onCancel = { onDownloadCancel(state) },
+                )
             }
-            if (state.hasHd) {
-                QualityIconButton(R.drawable.ic_quality_hd_base, "720p") {
-                    onClickEpisode(state, PlayerQuality.HD)
-                }
-            }
-            if (state.hasFullHd) {
-                QualityIconButton(R.drawable.ic_quality_full_hd_base, "1080p") {
-                    onClickEpisode(state, PlayerQuality.FULLHD)
-                }
-            }
-        }
-        if (state.type == ReleaseEpisodeItemType.ONLINE || state.type == ReleaseEpisodeItemType.KODIK) {
-            DownloadControl(
-                state = state.download,
-                onStart = { onDownloadClick(state) },
-                onCancel = { onDownloadCancel(state) },
-            )
         }
     }
 }
@@ -1183,6 +1299,8 @@ private fun EpisodesMenuSheet(
     onDismiss: () -> Unit,
     onCheckAll: () -> Unit,
     onReset: () -> Unit,
+    onDownloadAll: (() -> Unit)? = null,
+    onSelectEpisodes: (() -> Unit)? = null,
 ) {
     val colors = LocalAppComposeColors.current
     ModalBottomSheet(
@@ -1191,6 +1309,20 @@ private fun EpisodesMenuSheet(
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
     ) {
+        if (onDownloadAll != null) {
+            InfoSheetRow(
+                iconRes = R.drawable.ic_file_download,
+                title = "Скачать все серии",
+                onClick = onDownloadAll,
+            )
+        }
+        if (onSelectEpisodes != null) {
+            InfoSheetRow(
+                iconRes = R.drawable.ic_baseline_done_all_24,
+                title = "Выбрать серии для скачивания",
+                onClick = onSelectEpisodes,
+            )
+        }
         InfoSheetRow(
             iconRes = R.drawable.ic_baseline_done_all_24,
             title = "Отметить все как просмотренные",

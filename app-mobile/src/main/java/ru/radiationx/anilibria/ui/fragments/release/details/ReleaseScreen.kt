@@ -61,6 +61,7 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
 import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheetState
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheetState
 import ru.radiationx.data.entity.common.DownloadQualityMode
@@ -94,6 +95,9 @@ class ReleaseInfoActions(
     val onKodikDownloadClick: (ReleaseEpisodeItemState) -> Unit,
     val onKodikDownloadDismiss: () -> Unit,
     val onKodikDownloadSelect: (KodikDownloadOption) -> Unit,
+    val onBatchDownloadClick: (List<ReleaseEpisodeItemState>) -> Unit,
+    val onBatchDownloadDismiss: () -> Unit,
+    val onBatchDownloadSelect: (PlayerQuality) -> Unit,
     val onEpisodeTabClick: (String) -> Unit,
     val onTorrentCancelClick: (TorrentId) -> Unit,
     val onWatchWebClick: () -> Unit,
@@ -141,6 +145,7 @@ fun ReleaseScreen(
     pagerState: ReleasePagerState,
     infoState: ReleaseDetailScreenState,
     kodikDownloadSheet: KodikDownloadSheetState?,
+    batchDownloadSheet: BatchDownloadSheetState?,
     downloadQualityMode: DownloadQualityMode,
     commentsState: VkCommentsScreenState,
     infoActions: ReleaseInfoActions,
@@ -290,6 +295,10 @@ fun ReleaseScreen(
                     onKodikDownloadClick = infoActions.onKodikDownloadClick,
                     onKodikDownloadDismiss = infoActions.onKodikDownloadDismiss,
                     onKodikDownloadSelect = infoActions.onKodikDownloadSelect,
+                    batchDownloadSheet = batchDownloadSheet,
+                    onBatchDownloadClick = infoActions.onBatchDownloadClick,
+                    onBatchDownloadDismiss = infoActions.onBatchDownloadDismiss,
+                    onBatchDownloadSelect = infoActions.onBatchDownloadSelect,
                     onEpisodeTabClick = infoActions.onEpisodeTabClick,
                     onTorrentCancelClick = infoActions.onTorrentCancelClick,
                     onWatchWebClick = infoActions.onWatchWebClick,

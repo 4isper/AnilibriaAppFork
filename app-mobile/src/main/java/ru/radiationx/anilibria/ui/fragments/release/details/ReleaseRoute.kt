@@ -78,6 +78,7 @@ fun ReleaseRouteContent(
     val pagerState by viewModel.state.collectAsStateWithLifecycle()
     val infoState by infoViewModel.state.collectAsStateWithLifecycle()
     val kodikDownloadSheet by infoViewModel.kodikDownloadSheet.collectAsStateWithLifecycle()
+    val batchDownloadSheet by infoViewModel.batchDownloadSheet.collectAsStateWithLifecycle()
     val preferences = koinGet<PreferencesHolder>()
     val downloadQualityMode by preferences.downloadQuality.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionRequest()
@@ -161,6 +162,15 @@ fun ReleaseRouteContent(
             onKodikDownloadSelect = { option ->
                 requestNotificationPermission()
                 infoViewModel.onKodikDownloadSelect(option)
+            },
+            onBatchDownloadClick = { episodes ->
+                requestNotificationPermission()
+                infoViewModel.onBatchDownloadClick(episodes)
+            },
+            onBatchDownloadDismiss = infoViewModel::onBatchDownloadDismiss,
+            onBatchDownloadSelect = { quality ->
+                requestNotificationPermission()
+                infoViewModel.onBatchDownloadSelect(quality)
             },
             onEpisodeTabClick = infoViewModel::onEpisodeTabClick,
             onTorrentCancelClick = infoViewModel::onCancelTorrentClick,
@@ -288,6 +298,7 @@ fun ReleaseRouteContent(
         pagerState = pagerState,
         infoState = infoState,
         kodikDownloadSheet = kodikDownloadSheet,
+        batchDownloadSheet = batchDownloadSheet,
         downloadQualityMode = downloadQualityMode,
         commentsState = commentsState,
         infoActions = infoActions,

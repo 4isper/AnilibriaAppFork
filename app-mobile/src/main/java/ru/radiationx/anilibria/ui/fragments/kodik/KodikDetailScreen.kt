@@ -29,11 +29,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,10 +61,13 @@ import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
 import ru.radiationx.anilibria.ui.compose.rememberUrlImage
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadControl
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchDownloadSheet
+import ru.radiationx.anilibria.ui.fragments.downloads.BatchSelectionBar
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummaryBar
 import ru.radiationx.anilibria.ui.fragments.downloads.EpisodeDownloadUi
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
 import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheet
+import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.kodik.KodikPlayIds
 
 @Composable
@@ -76,12 +83,21 @@ fun KodikDetailScreen(
     onDownloadSelect: (KodikDownloadOption) -> Unit,
     onDownloadRemove: () -> Unit,
     onDownloadDismiss: () -> Unit,
+    onBatchDownloadClick: (List<KodikEpisodeUi>) -> Unit,
+    onBatchDownloadDismiss: () -> Unit,
+    onBatchDownloadSelect: (PlayerQuality) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
     val topInsets = WindowInsets.safeDrawing.only(
         WindowInsetsSides.Top + WindowInsetsSides.Horizontal
     )
+    var selectionMode by rememberSaveable { mutableStateOf(false) }
+    val selectedForDownload = remember { mutableStateMapOf<String, Boolean>() }
+    val activeTranslation = state.translations.firstOrNull { it.key == state.selectedTranslationKey }
+        ?: state.translations.firstOrNull()
+    val batchDownloadable = activeTranslation?.episodes.orEmpty()
+    val batchSelected = batchDownloadable.filter { selectedForDownload[it.key] == true }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -101,6 +117,7 @@ fun KodikDetailScreen(
         state.downloadSummary?.let { summary ->
             DownloadsSummaryBar(summary = summary)
         }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
         when {
             state.loading -> Box(
                 modifier = Modifier.fillMaxSize(),
@@ -154,7 +171,13 @@ fun KodikDetailScreen(
                             KodikTranslationsRow(
                                 translations = state.translations,
                                 selectedKey = selected.key,
-                                onSelect = onTranslationSelect,
+                                onSelect = { key ->
+                                    if (selectionMode) {
+                                        selectionMode = false
+                                        selectedForDownload.clear()
+                                    }
+                                    onTranslationSelect(key)
+                                },
                             )
                         }
                     } else {
@@ -178,6 +201,40 @@ fun KodikDetailScreen(
                                         text = selected.quality,
                                         color = colors.textSecondary,
                                         fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (selected.episodes.isNotEmpty() && !selectionMode) {
+                        item(key = "batch_actions") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(colors.surface)
+                                    .padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        selectedForDownload.clear()
+                                        selectionMode = true
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Выбрать",
+                                        color = colors.accent,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                TextButton(onClick = { onBatchDownloadClick(selected.episodes) }) {
+                                    Text(
+                                        text = "Скачать все",
+                                        color = colors.accent,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
                                     )
                                 }
                             }
@@ -222,15 +279,56 @@ fun KodikDetailScreen(
                                 title = episode.title,
                                 isEven = index % 2 == 0,
                                 download = state.downloads[KodikPlayIds.episodeId(episode.link, state.releaseId)],
-                                onClick = { onPlay(episode.link, episode.title) },
+                                selectionMode = selectionMode,
+                                selected = selectedForDownload[episode.key] == true,
+                                onClick = {
+                                    if (selectionMode) {
+                                        if (selectedForDownload[episode.key] == true) {
+                                            selectedForDownload.remove(episode.key)
+                                        } else {
+                                            selectedForDownload[episode.key] = true
+                                        }
+                                    } else {
+                                        onPlay(episode.link, episode.title)
+                                    }
+                                },
                                 onDownloadClick = { onDownloadClick(episode.link, episode.title) },
                                 onDownloadCancel = { onDownloadCancel(episode.link) },
                             )
                         }
                     }
+                    if (selectionMode) {
+                        item(key = "selection_space") { Spacer(Modifier.height(64.dp)) }
+                    }
                     item(key = "bottom_space") { Spacer(Modifier.height(16.dp)) }
                 }
             }
+        }
+        if (selectionMode && batchDownloadable.isNotEmpty()) {
+            BatchSelectionBar(
+                selectedCount = batchSelected.size,
+                totalCount = batchDownloadable.size,
+                allSelected = batchDownloadable.isNotEmpty() && batchSelected.size == batchDownloadable.size,
+                onCancel = {
+                    selectionMode = false
+                    selectedForDownload.clear()
+                },
+                onToggleAll = {
+                    if (batchDownloadable.isNotEmpty() && batchSelected.size == batchDownloadable.size) {
+                        selectedForDownload.clear()
+                    } else {
+                        batchDownloadable.forEach { selectedForDownload[it.key] = true }
+                    }
+                },
+                onDownload = {
+                    val selectedEpisodes = batchSelected
+                    selectionMode = false
+                    selectedForDownload.clear()
+                    if (selectedEpisodes.isNotEmpty()) onBatchDownloadClick(selectedEpisodes)
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
         }
     }
     state.downloadSheet?.let { sheet ->
@@ -239,6 +337,13 @@ fun KodikDetailScreen(
             onDismiss = onDownloadDismiss,
             onSelect = onDownloadSelect,
             onRemove = onDownloadRemove,
+        )
+    }
+    state.batchDownloadSheet?.let { sheet ->
+        BatchDownloadSheet(
+            state = sheet,
+            onDismiss = onBatchDownloadDismiss,
+            onSelect = onBatchDownloadSelect,
         )
     }
 }
@@ -413,6 +518,8 @@ private fun KodikEpisodeRow(
     onClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onDownloadCancel: () -> Unit,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
 ) {
     val colors = LocalAppComposeColors.current
     Row(
@@ -423,6 +530,17 @@ private fun KodikEpisodeRow(
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectionMode) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = colors.accent,
+                    uncheckedColor = colors.textSecondary,
+                ),
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
         Text(
             text = title,
             color = colors.textPrimary,
@@ -433,18 +551,20 @@ private fun KodikEpisodeRow(
                 .weight(1f)
                 .padding(vertical = 12.dp),
         )
-        DownloadControl(
-            state = download,
-            onStart = onDownloadClick,
-            onCancel = onDownloadCancel,
-        )
-        Text(
-            text = "Смотреть",
-            color = colors.accent,
-            fontSize = 14.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 4.dp, end = 8.dp),
-        )
+        if (!selectionMode) {
+            DownloadControl(
+                state = download,
+                onStart = onDownloadClick,
+                onCancel = onDownloadCancel,
+            )
+            Text(
+                text = "Смотреть",
+                color = colors.accent,
+                fontSize = 14.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 4.dp, end = 8.dp),
+            )
+        }
     }
 }
 

@@ -47,6 +47,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,6 +110,7 @@ fun PlayerScreen(
     onInactiveTimerSelected: (Boolean) -> Unit,
     onAutoplaySelected: (Boolean) -> Unit,
     onEpisodeSelected: (EpisodeId) -> Unit,
+    onWebPlayerClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val playerVisible by playerView.uiShowState.collectAsStateWithLifecycle()
@@ -146,6 +148,7 @@ fun PlayerScreen(
                 loading = loading,
                 errorMessage = error?.message,
                 onRetry = onRefreshClick,
+                onWebPlayerClick = onWebPlayerClick,
             )
         }
 
@@ -257,6 +260,7 @@ private fun PlayerLoadingOverlay(
     loading: Boolean,
     errorMessage: String?,
     onRetry: () -> Unit,
+    onWebPlayerClick: (() -> Unit)? = null,
 ) {
     val colors = LocalAppComposeColors.current
     Box(
@@ -297,6 +301,16 @@ private fun PlayerLoadingOverlay(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
                 ) {
                     Text(text = "Обновить".uppercase(), fontSize = 14.sp)
+                }
+                if (onWebPlayerClick != null) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onWebPlayerClick) {
+                        Text(
+                            text = "Открыть в веб-плеере",
+                            color = colors.accent,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
                 if (loading) {
                     Spacer(Modifier.height(12.dp))

@@ -17,6 +17,7 @@ import ru.radiationx.data.entity.domain.kodik.ShikimoriMeta
 import ru.radiationx.data.entity.mapper.applyShikimoriMeta
 import ru.radiationx.data.entity.mapper.toDomainPage
 import ru.radiationx.data.entity.mapper.toMeta
+import ru.radiationx.data.kodik.KodikCatalogCache
 import ru.radiationx.data.kodik.KodikMatcher
 import ru.radiationx.data.kodik.KodikStreamResolver
 import ru.radiationx.data.kodik.KodikTokenSource
@@ -36,6 +37,7 @@ class KodikRepository constructor(
         private const val DETAIL_LIMIT = "50"
         private const val SHIKIMORI_TIMEOUT_MS = 3500L
         private const val STREAM_CACHE_TTL_MS = 15 * 60 * 1000L
+        private const val CATALOG_CACHE_TTL_MS = 5 * 60 * 1000L
         private const val TOKEN_PARAM_REGEX = "([?&]token=)[^&]*"
         private val TOKEN_PARAM_PATTERN = Regex(TOKEN_PARAM_REGEX)
     }
@@ -43,6 +45,7 @@ class KodikRepository constructor(
     private val translationsCache = ConcurrentHashMap<Int, List<KodikRelease>>()
     private val shikimoriCache = ConcurrentHashMap<String, ShikimoriMeta>()
     private val streamCache = ConcurrentHashMap<String, Pair<KodikStream, Long>>()
+    private val catalogCache = KodikCatalogCache(CATALOG_CACHE_TTL_MS)
 
     private fun effectiveToken(saved: String): String {
         val value = saved.trim()
@@ -128,25 +131,36 @@ class KodikRepository constructor(
      * Каталог Kodik: пустой запрос — свежие тайтлы через `/list`,
      * непустой — поиск по названию через `/search`.
      */
-    suspend fun catalog(query: String, nextPage: String? = null): KodikPage = withToken { token ->
-        val params = mutableMapOf(
-            "limit" to CATALOG_LIMIT,
-            "types" to animeTypes(),
-            "with_material_data" to "true",
-        )
-        val page = nextPage?.let { substituteToken(it, token) }
-        val response = if (query.isBlank()) {
-            params["sort"] = "updated_at"
-            params["order"] = "desc"
-            kodikApi.list(token, params, page)
-        } else {
-            params["title"] = query.trim()
-            kodikApi.search(token, params, page)
+    suspend fun catalog(
+        query: String,
+        nextPage: String? = null,
+        force: Boolean = false,
+    ): KodikPage {
+        if (!force) {
+            catalogCache.get(query, nextPage)?.let { return it }
         }
-        if (!response.error.isNullOrBlank()) {
-            throw KodikApiException(response.error)
+        val result = withToken { token ->
+            val params = mutableMapOf(
+                "limit" to CATALOG_LIMIT,
+                "types" to animeTypes(),
+                "with_material_data" to "true",
+            )
+            val page = nextPage?.let { substituteToken(it, token) }
+            val response = if (query.isBlank()) {
+                params["sort"] = "updated_at"
+                params["order"] = "desc"
+                kodikApi.list(token, params, page)
+            } else {
+                params["title"] = query.trim()
+                kodikApi.search(token, params, page)
+            }
+            if (!response.error.isNullOrBlank()) {
+                throw KodikApiException(response.error)
+            }
+            response.toDomainPage()
         }
-        response.toDomainPage()
+        catalogCache.put(query, nextPage, result)
+        return result
     }
 
     /**

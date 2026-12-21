@@ -53,8 +53,8 @@ class KodikViewModel constructor(
             .observeToken()
             .onEach { token ->
                 if (token.isNotBlank()) {
-                    // Токен появился/изменился — перезагружаем каталог
-                    reload(showLoading = true)
+                    // Токен появился/изменился — перезагружаем каталог мимо кэша
+                    reload(showLoading = true, force = true)
                 } else {
                     loadJob?.cancel()
                     searchJob?.cancel()
@@ -77,13 +77,17 @@ class KodikViewModel constructor(
 
     fun refresh() {
         if (!_state.value.hasToken) return
-        reload(showLoading = rawItems.isEmpty(), refreshing = rawItems.isNotEmpty())
+        reload(
+            showLoading = rawItems.isEmpty(),
+            refreshing = rawItems.isNotEmpty(),
+            force = true,
+        )
     }
 
     fun retry() {
         if (!_state.value.hasToken) return
         if (rawItems.isEmpty()) {
-            reload(showLoading = true)
+            reload(showLoading = true, force = true)
         } else {
             loadMore()
         }
@@ -133,7 +137,11 @@ class KodikViewModel constructor(
         navigator.navigate(SettingsRoute)
     }
 
-    private fun reload(showLoading: Boolean, refreshing: Boolean = false) {
+    private fun reload(
+        showLoading: Boolean,
+        refreshing: Boolean = false,
+        force: Boolean = false,
+    ) {
         loadJob?.cancel()
         if (!_state.value.hasToken) return
         loadJob = viewModelScope.launch {
@@ -147,7 +155,7 @@ class KodikViewModel constructor(
                 )
             }
             coRunCatching {
-                kodikRepository.catalog(currentQuery, null)
+                kodikRepository.catalog(currentQuery, null, force = force)
             }.onSuccess { page ->
                 rawItems = page.items
                 _state.update {

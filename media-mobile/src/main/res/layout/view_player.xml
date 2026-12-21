@@ -171,6 +171,16 @@
                 android:text="Обновить"
                 android:textColor="?colorOnSurface" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mediaErrorWebAction"
+                style="?materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Открыть в веб-плеере"
+                android:textColor="?colorOnSurface"
+                android:visibility="gone" />
+
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.AppCompatTextView

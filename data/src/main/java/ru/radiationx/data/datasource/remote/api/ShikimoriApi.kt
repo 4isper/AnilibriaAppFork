@@ -3,18 +3,14 @@ package ru.radiationx.data.datasource.remote.api
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.Request
 import okhttp3.Response
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.di.providers.SimpleClientWrapper
 import ru.radiationx.data.entity.response.shikimori.ShikimoriAnimeResponse
-import java.io.IOException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import ru.radiationx.data.system.awaitResponse
 
 /**
  * Публичный клиент Shikimori API для обогащения метаданных Kodik-тайтлов.
@@ -44,7 +40,7 @@ class ShikimoriApi constructor(
                     .header("User-Agent", userAgent())
                     .header("Accept", "application/json")
                     .build()
-                val response = clientWrapper.get().newCall(request).await()
+                val response = clientWrapper.get().newCall(request).awaitResponse()
                 response.use { res ->
                     if (res.isSuccessful) {
                         val parsed = adapter.fromJson(res.body.string())
@@ -67,16 +63,4 @@ class ShikimoriApi constructor(
             "(Android; +https://github.com/4isper/AnilibriaAppFork)"
     }
 
-    private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(object : Callback {
-            override fun onResponse(call: Call, response: Response) {
-                continuation.resume(response)
-            }
-
-            override fun onFailure(call: Call, e: IOException) {
-                continuation.resumeWithException(e)
-            }
-        })
-    }
 }

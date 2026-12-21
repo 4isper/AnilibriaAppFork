@@ -3,9 +3,7 @@ package ru.radiationx.data.kodik
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -18,11 +16,10 @@ import ru.radiationx.data.entity.domain.kodik.KodikStream
 import ru.radiationx.data.entity.domain.kodik.KodikStreamException
 import ru.radiationx.data.entity.response.kodik.KodikPlayerLinksResponse
 import ru.radiationx.data.entity.response.kodik.KodikUrlParams
+import ru.radiationx.data.system.awaitResponse
 import java.io.IOException
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * Превращает embed-ссылку плеера Kodik в прямые HLS-потоки по качествам.
@@ -134,7 +131,7 @@ class KodikStreamResolver constructor(
 
     private suspend fun execute(request: Request): String {
         val response = try {
-            client.newCall(request).await()
+            client.newCall(request).awaitResponse()
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -155,18 +152,6 @@ class KodikStreamResolver constructor(
             "${buildConfig.applicationName}/${buildConfig.versionName}"
     }
 
-    private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(object : Callback {
-            override fun onResponse(call: Call, response: Response) {
-                continuation.resume(response)
-            }
-
-            override fun onFailure(call: Call, e: IOException) {
-                continuation.resumeWithException(e)
-            }
-        })
-    }
 
     companion object {
         private const val ACCEPT_LANGUAGE = "ru-RU,ru;q=0.9,en;q=0.8"

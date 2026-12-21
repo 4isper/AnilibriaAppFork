@@ -1,5 +1,6 @@
 package ru.radiationx.media.mobile
 
+import android.view.View
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.FrameLayout
@@ -138,8 +139,10 @@ class PlayerView @JvmOverloads constructor(
     var onFullscreenClick: (() -> Unit)? = null
     var onSkipClick: (() -> Unit)? = null
     var onCancelSkipClick: (() -> Unit)? = null
+    var onWebPlayerClick: (() -> Unit)? = null
 
     init {
+        binding.mediaErrorWebAction.setOnClickListener { onWebPlayerClick?.invoke() }
         attachControllers()
         initUi()
         initOutput()
@@ -153,6 +156,11 @@ class PlayerView @JvmOverloads constructor(
 
     fun setPlayer(player: PlayerProxy?) {
         holder.setPlayer(player)
+    }
+
+    /** Показывать ли в панели ошибки кнопку «Открыть в веб-плеере» (fallback для Kodik). */
+    fun setWebPlayerFallbackVisible(visible: Boolean) {
+        binding.mediaErrorWebAction.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     fun destroy() {

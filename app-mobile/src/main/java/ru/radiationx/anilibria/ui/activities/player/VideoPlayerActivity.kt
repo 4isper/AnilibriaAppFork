@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import ru.radiationx.anilibria.ui.activities.BaseActivity
+import ru.radiationx.anilibria.ui.activities.WebPlayerActivity
 import ru.radiationx.anilibria.ui.activities.player.controllers.KeepScreenOnController
 import ru.radiationx.anilibria.ui.activities.player.controllers.OrientationController
 import ru.radiationx.anilibria.ui.activities.player.controllers.PictureInPictureController
@@ -158,6 +159,7 @@ class VideoPlayerActivity : BaseActivity() {
         initStateCollectors()
         setPlayerContent()
         handleEpisode(intent, savedInstanceState, false)
+        updateWebPlayerFallback()
     }
 
     private fun initStateCollectors() {
@@ -248,6 +250,7 @@ class VideoPlayerActivity : BaseActivity() {
                     }
                     val dataState by sharedPlayerData.dataState.collectAsStateWithLifecycle()
                     val episodeId by sharedPlayerData.episodeId.collectAsStateWithLifecycle()
+                    val kodikLink = sharedPlayerData.kodikRequest?.embedLink
                     PlayerScreen(
                         playerView = playerView,
                         loadingState = loadingState,
@@ -270,6 +273,13 @@ class VideoPlayerActivity : BaseActivity() {
                         onEpisodeSelected = { episode ->
                             sharedPlayerData.onEpisodeSelected.set(episode)
                             showPlaylist = false
+                        },
+                        onWebPlayerClick = kodikLink?.let { link ->
+                            {
+                                startActivity(
+                                    WebPlayerActivity.newIntent(this@VideoPlayerActivity, link)
+                                )
+                            }
                         },
                     )
                 }
@@ -339,8 +349,25 @@ class VideoPlayerActivity : BaseActivity() {
             } else {
                 sharedPlayerData.clearKodikRequest()
             }
+            updateWebPlayerFallback()
         }
         viewModel.initialPlayEpisode(episodeId)
+    }
+
+    /** Кнопка «Открыть в веб-плеере» в панели ошибок — только для Kodik-серий. */
+    private fun updateWebPlayerFallback() {
+        if (!::playerView.isInitialized) return
+        val hasKodik = sharedPlayerData.kodikRequest != null
+        playerView.setWebPlayerFallbackVisible(hasKodik)
+        playerView.onWebPlayerClick = if (hasKodik) {
+            {
+                sharedPlayerData.kodikRequest?.let { request ->
+                    startActivity(WebPlayerActivity.newIntent(this, request.embedLink))
+                }
+            }
+        } else {
+            null
+        }
     }
 
     private fun initSettingsController() {

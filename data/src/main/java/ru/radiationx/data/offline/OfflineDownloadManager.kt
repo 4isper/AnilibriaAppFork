@@ -73,6 +73,9 @@ class OfflineDownloadManager constructor(
         const val MAX_PARALLEL_LIMIT = 3
         val DEFAULT_RETRY_DELAYS_MS: List<Long> = listOf(2_000L, 4_000L, 8_000L)
 
+        /** Минимальный запас свободного места, ниже которого загрузка не стартует. */
+        const val MIN_FREE_SPACE_BYTES = 100L * 1024L * 1024L
+
         private const val PART_SUFFIX = ".part"
         private const val BUFFER_SIZE = 64 * 1024
         private const val PROGRESS_BYTES_STEP = 512 * 1024L
@@ -473,6 +476,10 @@ class OfflineDownloadManager constructor(
             if (!dir.mkdirs() && !dir.isDirectory) {
                 throw OfflineDownloadException("Не удалось создать папку загрузки")
             }
+            val usableSpace = downloadsDir.usableSpace
+            if (usableSpace in 1 until MIN_FREE_SPACE_BYTES) {
+                throw OfflineDownloadException("Недостаточно места на устройстве")
+            }
             // Недокачанные сегменты прошлой попытки удаляем — сегменты атомарны
             dir.listFiles()
                 ?.filter { it.isFile && it.name.endsWith(PART_SUFFIX) }
@@ -481,6 +488,14 @@ class OfflineDownloadManager constructor(
             if (indexFile.exists()) indexFile.delete()
 
             val sourceUrl = refreshSourceUrl(record)
+            if (sourceUrl.isBlank()) {
+                // Для Kodik (embedLink) сбой резолва потока считаем временным —
+                // сработают backoff-повторы и автопродолжение при появлении сети
+                if (!record.embedLink.isNullOrBlank()) {
+                    throw IOException("Не удалось получить ссылку на поток")
+                }
+                throw OfflineDownloadException("Не удалось получить ссылку на поток")
+            }
             val media = fetchMediaPlaylist(sourceUrl)
             if (media.isEncrypted) {
                 throw OfflineDownloadException(
@@ -604,15 +619,20 @@ class OfflineDownloadManager constructor(
             dir.listFiles()
                 ?.filter { it.isFile && it.name.endsWith(PART_SUFFIX) }
                 ?.forEach { it.delete() }
-            val message = when (e) {
-                is OfflineDownloadException -> e.message
-                is HttpException -> "Ошибка сервера (${e.code})"
-                is IOException -> "Ошибка сети"
+            val noSpace = e is IOException && (
+                e.message?.contains("ENOSPC", ignoreCase = true) == true ||
+                    e.message?.contains("No space", ignoreCase = true) == true
+                )
+            val message = when {
+                e is OfflineDownloadException -> e.message
+                e is HttpException -> "Ошибка сервера (${e.code})"
+                noSpace -> "Недостаточно места на устройстве"
+                e is IOException -> "Ошибка сети"
                 else -> e.message ?: "Ошибка загрузки"
             }
             // запись могла быть удалена отменой/удалением — тогда ничего не меняем
             if (_downloads.value.none { it.episodeId == episodeId }) return
-            val retryable = e is IOException || (e is HttpException && e.code >= 500)
+            val retryable = !noSpace && (e is IOException || (e is HttpException && e.code >= 500))
             if (retryable) {
                 val attempt = retryAttempts[episodeId] ?: 0
                 if (attempt < retryDelaysMs.size) {

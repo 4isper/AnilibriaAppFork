@@ -185,4 +185,60 @@ class OfflineDownloadKodikRefreshTest {
         assertEquals("10289/15_sd/index.m3u8", loaded.playlistFile)
         assertNull(loaded.embedLink)
     }
+
+    @Test
+    fun `batch kodik request with blank source url resolves stream at queue start`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-kodik-batch").toFile()
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+        val client = FakeHlsClient(kodikPlaylist)
+        val freshUrl = "https://cloud2.solodcdn.com/useruploads/uuid/hash:2026122201/720.mp4:hls:manifest.m3u8"
+        val manager = OfflineDownloadManager(
+            client = client,
+            storage = storage,
+            root = OfflineDownloadsRoot { tempDir },
+            streamRefresher = OfflineStreamRefresher { _, _ -> freshUrl },
+        )
+        val batchRequest = request().copy(sourceUrl = "")
+        manager.enqueue(batchRequest)
+
+        val completed = withTimeout(10_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == batchRequest.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+                .first { it.episodeId == batchRequest.episodeId }
+        }
+        assertEquals(100, completed.progress)
+        assertEquals(freshUrl, completed.sourceUrl)
+        assertEquals(listOf(freshUrl), client.playlistRequests)
+        assertEquals(2, client.segmentRequests.size)
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `failed kodik stream refresh retries with backoff and stays auto-resumable`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-kodik-refresh-fail").toFile()
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+        val client = FakeHlsClient(kodikPlaylist)
+        val manager = OfflineDownloadManager(
+            client = client,
+            storage = storage,
+            root = OfflineDownloadsRoot { tempDir },
+            streamRefresher = OfflineStreamRefresher { _, _ -> null },
+            retryDelaysMs = listOf(30L),
+        )
+        manager.enqueue(request().copy(sourceUrl = ""))
+
+        val failed = withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request().episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == request().episodeId }
+        }
+        assertEquals("Ошибка сети", failed.error)
+        assertTrue(failed.autoResume)
+        assertTrue(client.playlistRequests.isEmpty())
+        tempDir.deleteRecursively()
+    }
 }

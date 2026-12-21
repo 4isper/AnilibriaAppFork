@@ -69,13 +69,16 @@ class OfflineDownloadPauseResumeTest {
 
         @Volatile
         var failingAll: Boolean = false
+
+        @Volatile
+        var failureMessage: String = "Сеть недоступна"
         private val data = ByteArray(segmentSize) { index -> index.toByte() }
 
         override suspend fun get(url: String, args: Map<String, String>): String = playlist
 
         override suspend fun getRaw(url: String, args: Map<String, String>): Response {
             if (failingAll || failingPaths.any { url.contains(it) }) {
-                throw IOException("Сеть недоступна")
+                throw IOException(failureMessage)
             }
             segmentRequests += url
             val body: ResponseBody = if (slow) {
@@ -485,6 +488,46 @@ class OfflineDownloadPauseResumeTest {
             }
         }
         assertTrue(File(tempDir, "7").listFiles().isNullOrEmpty())
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `blank source url fails with readable message without retries`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-blank-url").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(5_000L, 5_000L))
+        val batchRequest = request.copy(sourceUrl = "", embedLink = null)
+        manager.enqueue(batchRequest)
+
+        val failed = withTimeout(2_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == batchRequest.episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == batchRequest.episodeId }
+        }
+        assertEquals("Не удалось получить ссылку на поток", failed.error)
+        assertTrue(!failed.autoResume)
+        assertTrue(client.segmentRequests.isEmpty())
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `no space error fails immediately and is not auto-resumable`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-nospace").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        client.failingAll = true
+        client.failureMessage = "No space left on device"
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(5_000L, 5_000L))
+        manager.enqueue(request)
+
+        val failed = withTimeout(2_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertEquals("Недостаточно места на устройстве", failed.error)
+        assertTrue(!failed.autoResume)
         tempDir.deleteRecursively()
     }
 }

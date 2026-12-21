@@ -140,5 +140,12 @@ class DownloadSelectionTest {
             " • 500 КБ/с",
             formatDownloadMetricsSuffix(DownloadMetrics(speedBytesPerSec = 512_000, etaSeconds = null)),
         )
+        // «<1 мин» не получает тильду, приблизительные значения — получают
+        assertEquals(
+            " • 1.0 МБ/с • <1 мин",
+            formatDownloadMetricsSuffix(DownloadMetrics(speedBytesPerSec = 1_048_576, etaSeconds = 30)),
+        )
+        assertEquals("<1 мин", formatEtaApprox(30))
+        assertEquals("~3 мин", formatEtaApprox(125))
     }
 }

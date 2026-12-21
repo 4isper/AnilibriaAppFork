@@ -197,7 +197,7 @@ fun DownloadsSummaryBar(
     val percent = summary.percent.coerceIn(0, 100)
     val rightText = buildList {
         if (summary.speedBytesPerSec > 0L) add(formatSpeed(summary.speedBytesPerSec))
-        summary.etaSeconds?.let { add("~${formatEta(it)}") }
+        summary.etaSeconds?.let { add(formatEtaApprox(it)) }
     }.filter { it.isNotBlank() }.joinToString(" • ")
     Column(
         modifier = modifier

@@ -75,6 +75,7 @@ import ru.radiationx.anilibria.navigation.KodikTabRoute
 import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.navigation.MainNavigator
 import ru.radiationx.anilibria.navigation.OtherTabRoute
+import ru.radiationx.anilibria.navigation.TabRoute
 import ru.radiationx.anilibria.navigation.ReleaseRoute
 import ru.radiationx.anilibria.navigation.ScheduleRoute
 import ru.radiationx.anilibria.navigation.SettingsRoute
@@ -112,6 +113,7 @@ import ru.radiationx.anilibria.ui.fragments.teams.TeamsRouteContent
 import ru.radiationx.anilibria.ui.fragments.youtube.YoutubeRouteContent
 import ru.radiationx.anilibria.ui.navigation.findActivity
 import ru.radiationx.anilibria.ui.navigation.koinGet
+import ru.radiationx.data.offline.OfflineDownloadManager
 import ru.radiationx.anilibria.utils.dimensions.Dimensions
 import ru.radiationx.anilibria.utils.dimensions.DimensionsProvider
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
@@ -164,6 +166,19 @@ fun MainApp(
     }
     LaunchedEffect(authState) {
         navigator.onAuthStateChanged(authState == AuthState.AUTH)
+    }
+
+    val offlineDownloadManager = koinGet<OfflineDownloadManager>()
+    val offlineDownloads by offlineDownloadManager.downloads.collectAsStateWithLifecycle()
+    val activeDownloadsCount = remember(offlineDownloads) {
+        offlineDownloads.count { it.isActive }
+    }
+    val tabBadges = remember(activeDownloadsCount) {
+        if (activeDownloadsCount > 0) {
+            mapOf<TabRoute, Int>(OtherTabRoute to activeDownloadsCount)
+        } else {
+            emptyMap()
+        }
     }
 
     val linkHandler = koinGet<ILinkHandler>()
@@ -404,6 +419,7 @@ fun MainApp(
                         BottomTabsBar(
                             tabs = tabs,
                             selectedRoute = navigationState.selectedTab,
+                            tabBadges = tabBadges,
                             onTabClick = { tab ->
                                 if (navigationState.selectedTab == tab.route) {
                                     navigator.onTabReselect(tab.route)

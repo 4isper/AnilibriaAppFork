@@ -59,6 +59,12 @@ fun formatEta(seconds: Long): String {
     }
 }
 
+/** ETA с тильдой только для приблизительных значений: «~3 мин», но «<1 мин». */
+fun formatEtaApprox(seconds: Long): String {
+    val text = formatEta(seconds)
+    return if (text.startsWith("<")) text else "~$text"
+}
+
 /** Скорость загрузки: «850 КБ/с» / «1.2 МБ/с». */
 fun formatSpeed(bytesPerSec: Long): String {
     if (bytesPerSec <= 0L) return ""
@@ -75,7 +81,7 @@ fun formatDownloadMetricsSuffix(metrics: DownloadMetrics?): String {
     if (metrics == null || metrics.speedBytesPerSec <= 0L) return ""
     val parts = buildList {
         add(formatSpeed(metrics.speedBytesPerSec))
-        metrics.etaSeconds?.let { add("~${formatEta(it)}") }
+        metrics.etaSeconds?.let { add(formatEtaApprox(it)) }
     }.filter { it.isNotBlank() }
     if (parts.isEmpty()) return ""
     return " • " + parts.joinToString(" • ")

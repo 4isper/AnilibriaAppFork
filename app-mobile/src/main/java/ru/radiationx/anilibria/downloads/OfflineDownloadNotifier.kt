@@ -16,7 +16,7 @@ import androidx.core.content.ContextCompat
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.ui.activities.main.MainActivity
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummary
-import ru.radiationx.anilibria.ui.fragments.downloads.formatEta
+import ru.radiationx.anilibria.ui.fragments.downloads.formatEtaApprox
 import ru.radiationx.anilibria.ui.fragments.downloads.formatSpeed
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.offline.DownloadMetrics
@@ -82,7 +82,7 @@ object OfflineDownloadNotifier {
                     if (itemMetrics.speedBytesPerSec > 0L) {
                         append(" • ${formatSpeed(itemMetrics.speedBytesPerSec)}")
                     }
-                    itemMetrics.etaSeconds?.let { append(" • ~${formatEta(it)}") }
+                    itemMetrics.etaSeconds?.let { append(" • ${formatEtaApprox(it)}") }
                 }
             }
         } else {
@@ -91,7 +91,7 @@ object OfflineDownloadNotifier {
                 if (summary.speedBytesPerSec > 0L) {
                     append(" • ${formatSpeed(summary.speedBytesPerSec)}")
                 }
-                summary.etaSeconds?.let { append(" • ~${formatEta(it)}") }
+                summary.etaSeconds?.let { append(" • ${formatEtaApprox(it)}") }
             }
         }
         return NotificationCompat.Builder(context, CHANNEL_ID)

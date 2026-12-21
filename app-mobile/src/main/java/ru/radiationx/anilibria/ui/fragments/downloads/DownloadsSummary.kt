@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.downloads
 
+import ru.radiationx.anilibria.utils.Utils
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
+import ru.radiationx.data.offline.OfflineDownloadStatus
 import java.util.Locale
 import kotlin.math.roundToLong
 
@@ -43,6 +45,76 @@ fun buildDownloadsSummary(
         speedBytesPerSec = speed,
         etaSeconds = eta,
     )
+}
+
+/** Сколько скачано/занято на диске: релизы, серии и фактический объём файлов. */
+data class DownloadsUsage(
+    val releasesCount: Int = 0,
+    val episodesCount: Int = 0,
+    val totalBytes: Long = 0L,
+) {
+    val hasDownloads: Boolean
+        get() = episodesCount > 0
+}
+
+/** Фактически занятые байты записи: готовые — весь объём, остальные — сколько уже скачано. */
+fun OfflineDownload.occupiedBytes(): Long = when (status) {
+    OfflineDownloadStatus.COMPLETED -> bytesTotal
+    OfflineDownloadStatus.QUEUED -> 0L
+    else -> bytesDownloaded
+}.coerceAtLeast(0L)
+
+fun buildDownloadsUsage(downloads: List<OfflineDownload>): DownloadsUsage = DownloadsUsage(
+    releasesCount = downloads.map { it.releaseId }.distinct().size,
+    episodesCount = downloads.size,
+    totalBytes = downloads.sumOf { it.occupiedBytes() },
+)
+
+/** Русское склонение существительного после числа: 1 релиз, 2 релиза, 5 релизов, 11 релизов. */
+fun pluralRu(count: Int, one: String, few: String, many: String): String {
+    val n = count.coerceAtLeast(0)
+    val mod100 = n % 100
+    val mod10 = n % 10
+    return when {
+        mod100 in 11..14 -> many
+        mod10 == 1 -> one
+        mod10 in 2..4 -> few
+        else -> many
+    }
+}
+
+fun formatReleasesCount(count: Int): String = "$count ${pluralRu(count, "релиз", "релиза", "релизов")}"
+
+fun formatEpisodesCount(count: Int): String = "$count ${pluralRu(count, "серия", "серии", "серий")}"
+
+/** Строка под шапкой «Загрузок»: «3 релиза · 7 серий · 1,8 ГБ»; null — загрузок нет. */
+fun formatDownloadsUsageLine(usage: DownloadsUsage): String? {
+    if (!usage.hasDownloads) return null
+    return buildList {
+        add(formatReleasesCount(usage.releasesCount))
+        add(formatEpisodesCount(usage.episodesCount))
+        if (usage.totalBytes > 0L) add(Utils.readableFileSize(usage.totalBytes))
+    }.joinToString(" · ")
+}
+
+/** Подпись строки «Загрузки» в настройках: «7 серий · 1,8 ГБ» или «Нет загрузок». */
+fun formatDownloadsStorageSummary(usage: DownloadsUsage): String {
+    if (!usage.hasDownloads) return "Нет загрузок"
+    val episodes = formatEpisodesCount(usage.episodesCount)
+    return if (usage.totalBytes > 0L) {
+        "$episodes · ${Utils.readableFileSize(usage.totalBytes)}"
+    } else {
+        episodes
+    }
+}
+
+/** Подпись группы релиза на «Загрузках»: «Серий: 3 • 1,2 ГБ» (размер скрыт, если 0). */
+fun formatDownloadsGroupSubtitle(items: List<OfflineDownload>): String {
+    val size = items.sumOf { it.occupiedBytes() }
+    return buildString {
+        append("Серий: ${items.size}")
+        if (size > 0L) append(" • ${Utils.readableFileSize(size)}")
+    }
 }
 
 /** Человекочитаемое оставшееся время: «<1 мин», «3 мин», «1 ч 5 мин». */

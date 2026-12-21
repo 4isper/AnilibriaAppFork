@@ -24,10 +24,12 @@ import ru.radiationx.anilibria.notifications.NewEpisodesNotifier
 import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.anilibria.ui.navigation.koinGet
 import ru.radiationx.data.SharedBuildConfig
+import ru.radiationx.anilibria.ui.fragments.downloads.buildDownloadsUsage
 import ru.radiationx.data.cache.AppCacheManager
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.shared_app.imageloader.LibriaImageLoader
 import ru.radiationx.data.kodik.KodikDefaults
+import ru.radiationx.data.offline.OfflineDownloadManager
 
 /**
  * Экран настроек как маршрут Navigation 3 (бывший SettingsActivity).
@@ -36,6 +38,7 @@ import ru.radiationx.data.kodik.KodikDefaults
 fun SettingsRouteContent(
     onBackClick: () -> Unit,
     onCheckUpdateClick: () -> Unit,
+    onDownloadsClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val preferences = koinGet<PreferencesHolder>()
@@ -43,6 +46,7 @@ fun SettingsRouteContent(
     val appThemeController = koinGet<AppThemeController>()
     val cacheManager = koinGet<AppCacheManager>()
     val imageLoader = koinGet<LibriaImageLoader>()
+    val offlineDownloadManager = koinGet<OfflineDownloadManager>()
     val scope = rememberCoroutineScope()
 
     var pendingTestNotification by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +114,8 @@ fun SettingsRouteContent(
     val kodikToken by preferences.kodikToken.collectAsStateWithLifecycle()
     val themeMode by appThemeController.observeMode()
         .collectAsStateWithLifecycle(initialValue = appThemeController.getMode())
+    val downloads by offlineDownloadManager.downloads.collectAsStateWithLifecycle()
+    val downloadsUsage = buildDownloadsUsage(downloads)
 
     SettingsScreen(
         state = SettingsScreenState(
@@ -125,6 +131,7 @@ fun SettingsRouteContent(
             playerTransport = playerTransport,
             themeMode = themeMode,
             kodikToken = kodikToken.trim().ifBlank { KodikDefaults.TOKENS.firstOrNull().orEmpty() },
+            downloadsUsage = downloadsUsage,
             cacheSizeBytes = cacheSizeBytes,
             cacheStatsText = cacheStatsText,
             versionName = sharedBuildConfig.versionName,
@@ -157,6 +164,7 @@ fun SettingsRouteContent(
         onPlayerAutoplayChange = { preferences.playerAutoplay.value = it },
         onTransportSelect = { preferences.playerTransport.value = it },
         onKodikTokenChange = { preferences.kodikToken.value = it },
+        onDownloadsClick = onDownloadsClick,
         onCacheClearClick = {
             scope.launch {
                 imageLoader.clearImageCache()

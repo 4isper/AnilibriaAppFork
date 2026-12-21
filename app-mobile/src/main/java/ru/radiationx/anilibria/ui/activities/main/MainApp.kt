@@ -328,6 +328,7 @@ fun MainApp(
             SettingsRouteContent(
                 onBackClick = { navigator.back() },
                 onCheckUpdateClick = { navigator.navigate(UpdateCheckerRoute(force = true)) },
+                onDownloadsClick = { navigator.navigate(DownloadsRoute) },
             )
         }
         entry<UpdateCheckerRoute> { key ->

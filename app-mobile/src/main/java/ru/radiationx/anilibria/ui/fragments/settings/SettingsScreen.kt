@@ -54,6 +54,8 @@ import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsUsage
+import ru.radiationx.anilibria.ui.fragments.downloads.formatDownloadsStorageSummary
 import ru.radiationx.anilibria.utils.Utils
 import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
@@ -72,6 +74,7 @@ data class SettingsScreenState(
     val playerTransport: PlayerTransport = PlayerTransport.OKHTTP,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val kodikToken: String = "",
+    val downloadsUsage: DownloadsUsage = DownloadsUsage(),
     val cacheSizeBytes: Long = 0L,
     val cacheStatsText: String? = null,
     val versionName: String = "",
@@ -100,6 +103,7 @@ fun SettingsScreen(
     onPlayerAutoplayChange: (Boolean) -> Unit,
     onTransportSelect: (PlayerTransport) -> Unit,
     onKodikTokenChange: (String) -> Unit,
+    onDownloadsClick: () -> Unit,
     onCacheClearClick: () -> Unit,
     onCheckUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -263,6 +267,14 @@ fun SettingsScreen(
 
             item { PreferenceShadow(top = true, bottom = true) }
             item { CategoryHeader("Хранилище") }
+            item {
+                SettingsClickRow(
+                    iconRes = R.drawable.ic_file_download,
+                    title = "Скачанные тайтлы",
+                    summary = formatDownloadsStorageSummary(state.downloadsUsage),
+                    onClick = onDownloadsClick,
+                )
+            }
             item {
                 SettingsClickRow(
                     iconRes = R.drawable.ic_cache_24,
@@ -830,6 +842,11 @@ private fun SettingsScreenPreview() {
                 themeMode = AppThemeMode.DARK,
                 versionName = "2.14.2-fork.2",
                 buildDate = "19 декабря 2026 г.",
+                downloadsUsage = DownloadsUsage(
+                    releasesCount = 2,
+                    episodesCount = 7,
+                    totalBytes = 3L * 1024L * 1024L * 1024L,
+                ),
                 debug = true,
             ),
             onBackClick = {},
@@ -846,6 +863,7 @@ private fun SettingsScreenPreview() {
             onDownloadQualitySelect = {},
             onDownloadParallelSelect = {},
             onKodikTokenChange = {},
+            onDownloadsClick = {},
             onCacheClearClick = {},
             onCheckUpdateClick = {},
         )

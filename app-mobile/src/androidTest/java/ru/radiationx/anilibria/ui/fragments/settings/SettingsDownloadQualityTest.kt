@@ -13,6 +13,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsUsage
+import ru.radiationx.anilibria.utils.Utils
 import ru.radiationx.data.entity.common.DownloadQualityMode
 
 @RunWith(AndroidJUnit4::class)
@@ -42,6 +44,7 @@ class SettingsDownloadQualityTest {
                     onPlayerAutoplayChange = {},
                     onTransportSelect = {},
                     onKodikTokenChange = {},
+                    onDownloadsClick = {},
                     onCacheClearClick = {},
                     onCheckUpdateClick = {},
                 )
@@ -78,6 +81,7 @@ class SettingsDownloadQualityTest {
                     onPlayerAutoplayChange = {},
                     onTransportSelect = {},
                     onKodikTokenChange = {},
+                    onDownloadsClick = {},
                     onCacheClearClick = {},
                     onCheckUpdateClick = {},
                 )
@@ -117,6 +121,7 @@ class SettingsDownloadQualityTest {
                     onPlayerAutoplayChange = {},
                     onTransportSelect = {},
                     onKodikTokenChange = {},
+                    onDownloadsClick = {},
                     onCacheClearClick = { cleared = true },
                     onCheckUpdateClick = {},
                 )
@@ -130,5 +135,49 @@ class SettingsDownloadQualityTest {
         composeRule.onNodeWithText("Очистить кэш?").assertIsDisplayed()
         composeRule.onNodeWithText("Очистить").performClick()
         assertEquals(true, cleared)
+    }
+
+    @Test
+    fun storageShowsDownloadsUsageAndOpensDownloads() {
+        val totalBytes = 3L * 1024L * 1024L * 512L
+        var downloadsClicked = false
+        composeRule.setContent {
+            AppComposeTheme {
+                SettingsScreen(
+                    state = SettingsScreenState(
+                        downloadsUsage = DownloadsUsage(
+                            releasesCount = 2,
+                            episodesCount = 7,
+                            totalBytes = totalBytes,
+                        ),
+                        cacheSizeBytes = 5L * 1024 * 1024,
+                    ),
+                    onBackClick = {},
+                    onNotificationsChange = {},
+                    onTestNotificationClick = {},
+                    onThemeSelect = {},
+                    onEpisodesReverseChange = {},
+                    onQualitySelect = {},
+                    onDownloadQualitySelect = {},
+                    onDownloadParallelSelect = {},
+                    onPlayerSkipsChange = {},
+                    onPlayerSkipsTimerChange = {},
+                    onPlayerInactiveTimerChange = {},
+                    onPlayerAutoplayChange = {},
+                    onTransportSelect = {},
+                    onKodikTokenChange = {},
+                    onDownloadsClick = { downloadsClicked = true },
+                    onCacheClearClick = {},
+                    onCheckUpdateClick = {},
+                )
+            }
+        }
+
+        val summary = "7 серий · ${Utils.readableFileSize(totalBytes)}"
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(summary))
+        composeRule.onNodeWithText(summary).assertIsDisplayed()
+        composeRule.onNodeWithText("Скачанные тайтлы").assertIsDisplayed().performClick()
+        assertEquals(true, downloadsClicked)
     }
 }

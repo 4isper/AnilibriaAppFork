@@ -23,6 +23,7 @@ import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummary
 import ru.radiationx.anilibria.ui.fragments.downloads.EpisodeDownloadUi
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsScreen
 import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsScreenState
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsUsage
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.kodik.KodikCatalogItem
 import ru.radiationx.data.entity.domain.kodik.KodikPlayIds
@@ -384,6 +385,11 @@ class KodikScreensTest {
                             etaSeconds = 125,
                         ),
                         pausedCount = 1,
+                        usage = DownloadsUsage(
+                            releasesCount = 1,
+                            episodesCount = 4,
+                            totalBytes = 130L * 1024L * 1024L,
+                        ),
                     ),
                     onBackClick = {},
                     onItemClick = { played = it },
@@ -400,7 +406,8 @@ class KodikScreensTest {
         }
 
         composeRule.onNodeWithText("Кошечка из Сакурасо").assertIsDisplayed()
-        composeRule.onNodeWithText("Серий: 4").assertIsDisplayed()
+        composeRule.onNodeWithText("1 релиз · 4 серии · 130 MB").assertIsDisplayed()
+        composeRule.onNodeWithText("Серий: 4 • 130 MB").assertIsDisplayed()
         composeRule.onNodeWithText("Скачивается: 2 • 48%").assertIsDisplayed()
         composeRule.onNodeWithText("1.0 МБ/с • ~3 мин").assertIsDisplayed()
         composeRule.onNodeWithText("720p • 100 MB • доступно офлайн").assertIsDisplayed()

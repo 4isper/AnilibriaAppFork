@@ -92,6 +92,10 @@ class DownloadsViewModelTest {
         assertEquals(1, state.pausedCount)
         assertEquals(1, state.summary?.activeCount)
         assertEquals(1_048_576L, state.metrics[first.episodeId]?.speedBytesPerSec)
+        assertEquals(
+            DownloadsUsage(releasesCount = 2, episodesCount = 3, totalBytes = 3000L),
+            state.usage
+        )
     }
 
     @Test

@@ -84,6 +84,14 @@ fun DownloadsScreen(
                 title = "Загрузки",
                 onBackClick = onBackClick,
             )
+            formatDownloadsUsageLine(state.usage)?.let { usageLine ->
+                Text(
+                    text = usageLine,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                )
+            }
             state.summary?.let { summary ->
                 DownloadsSummaryBar(summary = summary)
             }
@@ -198,7 +206,7 @@ private fun DownloadGroupHeader(group: DownloadsGroup) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Серий: ${group.items.size}",
+                text = formatDownloadsGroupSubtitle(group.items),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
             )

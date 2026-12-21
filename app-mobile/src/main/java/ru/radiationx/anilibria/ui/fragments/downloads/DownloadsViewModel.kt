@@ -34,6 +34,7 @@ data class DownloadsScreenState(
     val metrics: Map<EpisodeId, DownloadMetrics> = emptyMap(),
     val summary: DownloadsSummary? = null,
     val pausedCount: Int = 0,
+    val usage: DownloadsUsage = DownloadsUsage(),
 )
 
 class DownloadsViewModel constructor(
@@ -130,6 +131,7 @@ class DownloadsViewModel constructor(
             metrics = metrics,
             summary = buildDownloadsSummary(downloads, metrics),
             pausedCount = downloads.count { it.status == OfflineDownloadStatus.PAUSED },
+            usage = buildDownloadsUsage(downloads),
         )
     }
 }

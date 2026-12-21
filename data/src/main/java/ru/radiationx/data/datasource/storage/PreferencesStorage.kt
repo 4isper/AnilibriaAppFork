@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.holders.AppPreference
 import ru.radiationx.data.datasource.holders.PreferencesHolder
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
 import java.util.concurrent.TimeUnit
@@ -25,6 +26,7 @@ class PreferencesStorage constructor(
         private const val SEARCH_REMIND_KEY = "search_remind"
         private const val EPISODES_IS_REVERSE_KEY = "episodes_is_reverse"
         private const val PLAYER_QUALITY_KEY = "player_quality"
+        private const val DOWNLOAD_QUALITY_KEY = "download.quality.mode"
         private const val PLAYER_TRANSPORT_KEY = "player_transport"
         private const val PLAY_SPEED_KEY = "play_speed"
         private const val PLAYER_SKIPS_KEY = "player_skips"
@@ -32,6 +34,7 @@ class PreferencesStorage constructor(
         private const val PLAYER_INACTIVE_TIMER_KEY = "player_inactive_timer"
         private const val PLAYER_AUTO_PLAY_KEY = "player_auto_play"
         private const val NOTIFICATIONS_ALL_KEY = "notifications.all"
+        private const val KODIK_TOKEN_KEY = "kodik.api.token"
 
         private val DONATION_THRESHOLD = TimeUnit.DAYS.toMillis(7)
     }
@@ -114,6 +117,17 @@ class PreferencesStorage constructor(
         }
     )
 
+    override val downloadQuality: AppPreference<DownloadQualityMode> = AppPreference(
+        key = DOWNLOAD_QUALITY_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getString(key, null)?.asDownloadQualityMode() ?: DownloadQualityMode.ASK
+        },
+        set = { key, value ->
+            putString(key, value.asPrefString())
+        }
+    )
+
     override val playSpeed: AppPreference<Float> = AppPreference(
         key = PLAY_SPEED_KEY,
         sharedPreferences = sharedPreferences,
@@ -182,6 +196,17 @@ class PreferencesStorage constructor(
 
     override val availableSpeeds: StateFlow<List<Float>> = speedsState.asStateFlow()
 
+    override val kodikToken: AppPreference<String> = AppPreference(
+        key = KODIK_TOKEN_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getString(key, null) ?: sharedBuildConfig.kodikToken
+        },
+        set = { key, value ->
+            putString(key, value)
+        }
+    )
+
     private fun String.asPlayerQuality(): PlayerQuality? {
         return when (this) {
             "sd" -> PlayerQuality.SD
@@ -196,6 +221,25 @@ class PreferencesStorage constructor(
             PlayerQuality.SD -> "sd"
             PlayerQuality.HD -> "hd"
             PlayerQuality.FULLHD -> "fullhd"
+        }
+    }
+
+    private fun String.asDownloadQualityMode(): DownloadQualityMode? {
+        return when (this) {
+            "ask" -> DownloadQualityMode.ASK
+            "sd" -> DownloadQualityMode.SD
+            "hd" -> DownloadQualityMode.HD
+            "fullhd" -> DownloadQualityMode.FULLHD
+            else -> null
+        }
+    }
+
+    private fun DownloadQualityMode.asPrefString(): String {
+        return when (this) {
+            DownloadQualityMode.ASK -> "ask"
+            DownloadQualityMode.SD -> "sd"
+            DownloadQualityMode.HD -> "hd"
+            DownloadQualityMode.FULLHD -> "fullhd"
         }
     }
 

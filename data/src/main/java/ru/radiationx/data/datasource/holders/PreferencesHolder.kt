@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
 
@@ -25,6 +26,8 @@ interface PreferencesHolder {
 
     val playerQuality: AppPreference<PlayerQuality>
 
+    val downloadQuality: AppPreference<DownloadQualityMode>
+
     val playSpeed: AppPreference<Float>
 
     val playerSkips: AppPreference<Boolean>
@@ -36,6 +39,8 @@ interface PreferencesHolder {
     val playerAutoplay: AppPreference<Boolean>
 
     val notificationsAll: AppPreference<Boolean>
+
+    val kodikToken: AppPreference<String>
 
     val availableSpeeds: StateFlow<List<Float>>
 

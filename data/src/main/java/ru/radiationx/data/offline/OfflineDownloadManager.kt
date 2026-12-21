@@ -1,0 +1,583 @@
+package ru.radiationx.data.offline
+
+import android.net.Uri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import ru.radiationx.data.datasource.remote.IClient
+import ru.radiationx.data.entity.common.PlayerQuality
+import ru.radiationx.data.entity.domain.types.EpisodeId
+import ru.radiationx.data.system.HttpException
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Менеджер офлайн-загрузок серий: качает HLS-поток (m3u8 + сегменты) в
+ * app-specific хранилище, переписывает плейлист на локальные файлы и хранит
+ * записи в [OfflineDownloadStorage]. Загрузки идут последовательно.
+ *
+ * Поддерживает паузу/продолжение и докачку: уже скачанные сегменты не
+ * перекачиваются, недокачанный сегмент пишется в `*.part` и удаляется при
+ * следующем старте. Скорость и ETA отдаются отдельным потоком [metrics].
+ */
+fun interface OfflineDownloadsRoot {
+    fun resolve(): File
+}
+
+/**
+ * Обновляет прямую ссылку на поток перед скачиванием (нужно для подписанных
+ * ссылок Kodik, которые истекают). Возвращает null, если обновить не удалось.
+ */
+fun interface OfflineStreamRefresher {
+    suspend fun refresh(embedLink: String, quality: PlayerQuality): String?
+}
+
+/** Текущие скорость и оставшееся время активной загрузки. */
+data class DownloadMetrics(
+    val speedBytesPerSec: Long = 0L,
+    val etaSeconds: Long? = null,
+)
+
+class OfflineDownloadManager constructor(
+    private val client: IClient,
+    private val storage: OfflineDownloadStorage,
+    root: OfflineDownloadsRoot,
+    private val streamRefresher: OfflineStreamRefresher? = null,
+) {
+
+    private val downloadsDir: File = root.resolve()
+
+    companion object {
+        const val PLAYLIST_NAME = "index.m3u8"
+        private const val PART_SUFFIX = ".part"
+        private const val BUFFER_SIZE = 64 * 1024
+        private const val PROGRESS_BYTES_STEP = 512 * 1024L
+        private const val MIN_SPEED_SAMPLE_MS = 400L
+        private val INVALID_PATH_CHARS = Regex("[^A-Za-z0-9._-]")
+    }
+
+    private class SpeedWindow(
+        var lastBytes: Long,
+        var lastTimeMs: Long,
+        var speedBytesPerSec: Double = 0.0,
+    )
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val semaphore = Semaphore(1)
+    private val jobs = ConcurrentHashMap<EpisodeId, Job>()
+    private val speedWindows = ConcurrentHashMap<EpisodeId, SpeedWindow>()
+
+    private val _downloads = MutableStateFlow(restoreInterrupted())
+    val downloads: StateFlow<List<OfflineDownload>> = _downloads.asStateFlow()
+
+    private val _metrics = MutableStateFlow<Map<EpisodeId, DownloadMetrics>>(emptyMap())
+    val metrics: StateFlow<Map<EpisodeId, DownloadMetrics>> = _metrics.asStateFlow()
+
+    private fun restoreInterrupted(): List<OfflineDownload> {
+        val restored = storage.load().map { download ->
+            when {
+                // прервано завершением процесса: файлы и прогресс сохраняем, можно продолжить
+                download.isActive -> {
+                    download.copy(
+                        status = OfflineDownloadStatus.PAUSED,
+                        error = null,
+                        playlistFile = null,
+                    )
+                }
+
+                download.status == OfflineDownloadStatus.COMPLETED &&
+                    resolvePlaylistFile(download)?.exists() != true -> {
+                    download.copy(
+                        status = OfflineDownloadStatus.FAILED,
+                        error = "Файлы загрузки не найдены",
+                        playlistFile = null,
+                    )
+                }
+
+                else -> download
+            }
+        }
+        storage.save(restored)
+        return restored
+    }
+
+    fun enqueue(request: OfflineDownloadRequest) {
+        val existing = _downloads.value.find { it.episodeId == request.episodeId }
+        if (existing != null && existing.isActive) return
+        if (existing != null) {
+            jobs.remove(request.episodeId)?.cancel()
+            clearMetrics(request.episodeId)
+            cleanupDir(existing)
+        }
+        val record = OfflineDownload(
+            episodeId = request.episodeId,
+            releaseId = request.releaseId,
+            releaseTitle = request.releaseTitle,
+            releasePoster = request.releasePoster,
+            episodeTitle = request.episodeTitle,
+            quality = request.quality,
+            sourceUrl = request.sourceUrl,
+            status = OfflineDownloadStatus.QUEUED,
+            progress = 0,
+            bytesDownloaded = 0L,
+            bytesTotal = 0L,
+            error = null,
+            playlistFile = null,
+            createdAt = System.currentTimeMillis(),
+            embedLink = request.embedLink,
+            qualityLabel = request.qualityLabel,
+        )
+        _downloads.update { list ->
+            list.filterNot { it.episodeId == request.episodeId } + record
+        }
+        persist()
+        launchTask(request.episodeId)
+    }
+
+    /** Повтор после ошибки (докачивает уже скачанные сегменты). */
+    fun retry(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        if (record.status != OfflineDownloadStatus.FAILED) return
+        startAgain(record)
+    }
+
+    /** Продолжает приостановленную (или прерванную) загрузку с места остановки. */
+    fun resume(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        if (record.status != OfflineDownloadStatus.PAUSED && record.status != OfflineDownloadStatus.FAILED) return
+        startAgain(record)
+    }
+
+    private fun startAgain(record: OfflineDownload) {
+        if (jobs.containsKey(record.episodeId)) return
+        updateRecord(record.episodeId) {
+            it.copy(
+                status = OfflineDownloadStatus.QUEUED,
+                error = null,
+                playlistFile = null,
+            )
+        }
+        launchTask(record.episodeId)
+    }
+
+    /** Приостанавливает активную загрузку, сохраняя прогресс и скачанные сегменты. */
+    fun pause(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        if (!record.isActive) return
+        jobs.remove(episodeId)?.cancel()
+        clearMetrics(episodeId)
+        updateRecord(episodeId) {
+            it.copy(
+                status = OfflineDownloadStatus.PAUSED,
+                error = null,
+                playlistFile = null,
+            )
+        }
+    }
+
+    /** Отменяет активную загрузку и убирает запись (частичные файлы удаляются). */
+    fun cancel(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        jobs.remove(episodeId)?.cancel()
+        clearMetrics(episodeId)
+        cleanupDir(record)
+        _downloads.update { list -> list.filterNot { it.episodeId == episodeId } }
+        persist()
+    }
+
+    /** Удаляет запись и все скачанные файлы. */
+    fun remove(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        jobs.remove(episodeId)?.cancel()
+        clearMetrics(episodeId)
+        cleanupDir(record)
+        _downloads.update { list -> list.filterNot { it.episodeId == episodeId } }
+        persist()
+    }
+
+    fun localPlaylistFile(download: OfflineDownload): File? {
+        if (!download.isPlayable) return null
+        return resolvePlaylistFile(download)?.takeIf { it.exists() }
+    }
+
+    fun localPlaylistUri(download: OfflineDownload): String? {
+        val file = localPlaylistFile(download) ?: return null
+        return Uri.fromFile(file).toString()
+    }
+
+    /** `file:// URI` готового к офлайн-просмотру локального плейлиста серии (если скачана). */
+    fun completedLocalUri(episodeId: EpisodeId): String? {
+        val download = _downloads.value.find { it.episodeId == episodeId } ?: return null
+        if (!download.isPlayable) return null
+        return localPlaylistUri(download)
+    }
+
+    /** Карта `episodeId -> file:// URI` готовых к офлайн-просмотру серий. */
+    fun completedLocalUris(): Map<EpisodeId, String> {
+        return _downloads.value.mapNotNull { download ->
+            if (!download.isPlayable) return@mapNotNull null
+            val uri = localPlaylistUri(download) ?: return@mapNotNull null
+            download.episodeId to uri
+        }.toMap()
+    }
+
+    private fun launchTask(episodeId: EpisodeId) {
+        jobs.remove(episodeId)?.cancel()
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val self = coroutineContext[Job]
+            try {
+                semaphore.withPermit {
+                    process(episodeId)
+                }
+            } finally {
+                jobs.remove(episodeId, self)
+            }
+        }
+        jobs[episodeId] = job
+        job.start()
+    }
+
+    private suspend fun process(episodeId: EpisodeId) {
+        val record = _downloads.value.find { it.episodeId == episodeId } ?: return
+        if (record.status != OfflineDownloadStatus.QUEUED) return
+
+        updateRecord(episodeId) {
+            it.copy(
+                status = OfflineDownloadStatus.DOWNLOADING,
+                error = null,
+                playlistFile = null,
+            )
+        }
+
+        val dirRelative = buildDirRelative(record)
+        val dir = File(downloadsDir, dirRelative)
+        try {
+            if (!dir.mkdirs() && !dir.isDirectory) {
+                throw OfflineDownloadException("Не удалось создать папку загрузки")
+            }
+            // Недокачанные сегменты прошлой попытки удаляем — сегменты атомарны
+            dir.listFiles()
+                ?.filter { it.isFile && it.name.endsWith(PART_SUFFIX) }
+                ?.forEach { it.delete() }
+            val indexFile = File(dir, PLAYLIST_NAME)
+            if (indexFile.exists()) indexFile.delete()
+
+            val sourceUrl = refreshSourceUrl(record)
+            val media = fetchMediaPlaylist(sourceUrl)
+            if (media.isEncrypted) {
+                throw OfflineDownloadException(
+                    "Защищённый поток (${media.encryptionMethod}) не поддерживается для скачивания"
+                )
+            }
+
+            val initName = media.initSegmentUrl?.let { "init" + extensionOf(it, ".mp4") }
+            val segmentNames = media.segmentUrls.mapIndexed { index, url ->
+                "seg_" + index.toString().padStart(5, '0') + extensionOf(url, ".ts")
+            }
+            val totalUnits = segmentNames.size + if (initName != null) 1 else 0
+            if (totalUnits <= 0) {
+                throw OfflineDownloadException("Пустой список сегментов")
+            }
+            val expectedNames = buildSet {
+                if (initName != null) add(initName)
+                addAll(segmentNames)
+            }
+            // Файлы от другого набора сегментов (например, после смены качества) отбрасываем
+            dir.listFiles()
+                ?.filter { it.isFile && it.name !in expectedNames }
+                ?.forEach { it.delete() }
+
+            var completedUnits = 0
+            var baseBytes = 0L
+            if (initName != null) {
+                val existing = File(dir, initName)
+                if (existing.exists() && existing.length() > 0) {
+                    completedUnits += 1
+                    baseBytes += existing.length()
+                }
+            }
+            segmentNames.forEach { name ->
+                val existing = File(dir, name)
+                if (existing.exists() && existing.length() > 0) {
+                    completedUnits += 1
+                    baseBytes += existing.length()
+                }
+            }
+            val startProgress = ((completedUnits * 100) / totalUnits).coerceIn(0, 99)
+            onProgress(episodeId, startProgress, baseBytes, force = true)
+
+            suspend fun downloadUnit(url: String, name: String) {
+                val target = File(dir, name)
+                if (target.exists() && target.length() > 0) return
+                val temp = File(dir, name + PART_SUFFIX)
+                val written = downloadToFile(url, temp) { writtenSoFar, contentLength ->
+                    val fraction = if (contentLength > 0) {
+                        (writtenSoFar.toFloat() / contentLength).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    val progress = (((completedUnits + fraction) * 100f) / totalUnits)
+                        .toInt()
+                        .coerceIn(0, 99)
+                    onProgress(episodeId, progress, baseBytes + writtenSoFar)
+                }
+                if (target.exists()) target.delete()
+                if (!temp.renameTo(target)) {
+                    temp.copyTo(target, overwrite = true)
+                    temp.delete()
+                }
+                baseBytes += written
+                completedUnits += 1
+                val progress = ((completedUnits * 100) / totalUnits).coerceIn(0, 99)
+                onProgress(episodeId, progress, baseBytes, force = completedUnits == totalUnits)
+            }
+
+            if (media.initSegmentUrl != null && initName != null) {
+                currentCoroutineContext().ensureActive()
+                downloadUnit(media.initSegmentUrl, initName)
+            }
+            media.segmentUrls.forEachIndexed { index, url ->
+                currentCoroutineContext().ensureActive()
+                downloadUnit(url, segmentNames[index])
+            }
+
+            val localPlaylist = media.rewrite(segmentNames, initName)
+            val tmpFile = File(dir, "$PLAYLIST_NAME$PART_SUFFIX")
+            tmpFile.writeText(localPlaylist)
+            if (indexFile.exists()) indexFile.delete()
+            if (!tmpFile.renameTo(indexFile)) {
+                tmpFile.copyTo(indexFile, overwrite = true)
+                tmpFile.delete()
+            }
+
+            clearMetrics(episodeId)
+            updateRecord(episodeId) {
+                it.copy(
+                    status = OfflineDownloadStatus.COMPLETED,
+                    progress = 100,
+                    bytesDownloaded = baseBytes,
+                    bytesTotal = baseBytes,
+                    error = null,
+                    playlistFile = "$dirRelative/$PLAYLIST_NAME",
+                )
+            }
+        } catch (e: CancellationException) {
+            // Пауза/отмена: файлы уже скачанных сегментов оставляем для докачки,
+            // недокачанный сегмент (.part) удаляем
+            clearMetrics(episodeId)
+            dir.listFiles()
+                ?.filter { it.isFile && it.name.endsWith(PART_SUFFIX) }
+                ?.forEach { it.delete() }
+            throw e
+        } catch (e: Exception) {
+            clearMetrics(episodeId)
+            // недокачанный сегмент удаляем, готовые оставляем для повтора
+            dir.listFiles()
+                ?.filter { it.isFile && it.name.endsWith(PART_SUFFIX) }
+                ?.forEach { it.delete() }
+            val message = when (e) {
+                is OfflineDownloadException -> e.message
+                is HttpException -> "Ошибка сервера (${e.code})"
+                is IOException -> "Ошибка сети"
+                else -> e.message ?: "Ошибка загрузки"
+            }
+            // запись могла быть удалена отменой/удалением — тогда ничего не меняем
+            if (_downloads.value.none { it.episodeId == episodeId }) return
+            updateRecord(episodeId) {
+                it.copy(
+                    status = OfflineDownloadStatus.FAILED,
+                    error = message,
+                    playlistFile = null,
+                )
+            }
+        }
+    }
+
+    /**
+     * Для записей с embed-ссылкой (Kodik) обновляет подписанный URL потока.
+     * При ошибке/отсутствии обновления используется сохранённый sourceUrl.
+     */
+    private suspend fun refreshSourceUrl(record: OfflineDownload): String {
+        val embedLink = record.embedLink?.takeIf { it.isNotBlank() } ?: return record.sourceUrl
+        val refresher = streamRefresher ?: return record.sourceUrl
+        val fresh = try {
+            refresher.refresh(embedLink, record.quality)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (fresh.isNullOrBlank() || fresh == record.sourceUrl) return record.sourceUrl
+        updateRecord(record.episodeId) { it.copy(sourceUrl = fresh) }
+        return fresh
+    }
+
+    private suspend fun fetchMediaPlaylist(url: String): HlsPlaylist {
+        var currentUrl = url
+        repeat(2) {
+            val body = client.get(currentUrl, emptyMap())
+            if (HlsPlaylistParser.isMasterPlaylist(body)) {
+                val variants = HlsPlaylistParser.parseMaster(body, currentUrl)
+                val best = variants.maxByOrNull { it.bandwidth }
+                    ?: throw OfflineDownloadException("Пустой master-плейлист")
+                currentUrl = best.url
+            } else {
+                return HlsPlaylistParser.parseMedia(body, currentUrl)
+            }
+        }
+        throw OfflineDownloadException("Слишком глубокая вложенность HLS-плейлиста")
+    }
+
+    private suspend fun downloadToFile(
+        url: String,
+        target: File,
+        onProgress: (written: Long, total: Long) -> Unit,
+    ): Long {
+        val response = client.getRaw(url, emptyMap())
+        response.use { res ->
+            val body = res.body
+            val contentLength = body.contentLength()
+            var writtenTotal = 0L
+            body.byteStream().use { input ->
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        writtenTotal += read
+                        onProgress(writtenTotal, contentLength)
+                    }
+                }
+            }
+            return writtenTotal
+        }
+    }
+
+    private fun onProgress(
+        episodeId: EpisodeId,
+        progress: Int,
+        bytesDownloaded: Long,
+        force: Boolean = false,
+    ) {
+        val current = _downloads.value.find { it.episodeId == episodeId } ?: return
+        if (current.status != OfflineDownloadStatus.DOWNLOADING) return
+        val clampedProgress = progress.coerceIn(0, 100)
+        val sameProgress = current.progress == clampedProgress
+        val bytesStep = bytesDownloaded - current.bytesDownloaded
+        if (!force && sameProgress && bytesStep < PROGRESS_BYTES_STEP) return
+        updateRecord(episodeId, persist = false) {
+            it.copy(progress = clampedProgress, bytesDownloaded = bytesDownloaded)
+        }
+        updateMetrics(episodeId, clampedProgress, bytesDownloaded)
+    }
+
+    private fun updateMetrics(episodeId: EpisodeId, progress: Int, bytesDownloaded: Long) {
+        val now = System.currentTimeMillis()
+        val window = speedWindows.computeIfAbsent(episodeId) {
+            SpeedWindow(lastBytes = bytesDownloaded, lastTimeMs = now)
+        }
+        val deltaMs = now - window.lastTimeMs
+        if (deltaMs >= MIN_SPEED_SAMPLE_MS) {
+            val deltaBytes = (bytesDownloaded - window.lastBytes).coerceAtLeast(0L)
+            val instantSpeed = deltaBytes * 1000.0 / deltaMs
+            window.speedBytesPerSec = if (window.speedBytesPerSec <= 0.0) {
+                instantSpeed
+            } else {
+                window.speedBytesPerSec * 0.65 + instantSpeed * 0.35
+            }
+            window.lastTimeMs = now
+            window.lastBytes = bytesDownloaded
+        }
+        val speed = window.speedBytesPerSec.toLong()
+        if (speed <= 0L) return
+        val etaSeconds: Long? = if (progress in 1..99 && window.speedBytesPerSec > 0.0) {
+            val estimatedTotal = bytesDownloaded * 100.0 / progress
+            val remainingBytes = (estimatedTotal - bytesDownloaded).coerceAtLeast(0.0)
+            (remainingBytes / window.speedBytesPerSec).toLong().coerceAtLeast(0L)
+        } else {
+            null
+        }
+        val metrics = DownloadMetrics(speedBytesPerSec = speed, etaSeconds = etaSeconds)
+        _metrics.update { current ->
+            if (current[episodeId] == metrics) current else current + (episodeId to metrics)
+        }
+    }
+
+    private fun clearMetrics(episodeId: EpisodeId) {
+        speedWindows.remove(episodeId)
+        _metrics.update { current ->
+            if (episodeId in current) current - episodeId else current
+        }
+    }
+
+    private fun updateRecord(
+        episodeId: EpisodeId,
+        persist: Boolean = true,
+        transform: (OfflineDownload) -> OfflineDownload,
+    ) {
+        var changed = false
+        _downloads.update { list ->
+            changed = false
+            list.map { record ->
+                if (record.episodeId == episodeId) {
+                    val updated = transform(record)
+                    if (updated != record) changed = true
+                    updated
+                } else {
+                    record
+                }
+            }
+        }
+        if (changed && persist) {
+            persist()
+        }
+    }
+
+    private fun persist() {
+        storage.save(_downloads.value)
+    }
+
+    private fun buildDirRelative(record: OfflineDownload): String {
+        val episodeKey = record.episodeId.id
+            .replace(INVALID_PATH_CHARS, "_")
+            .ifEmpty { "episode" }
+        return "${record.releaseId.id}/${episodeKey}_${record.quality.name.lowercase()}"
+    }
+
+    private fun resolvePlaylistFile(download: OfflineDownload): File? {
+        return download.playlistFile?.let { File(downloadsDir, it) }
+    }
+
+    private fun cleanupDir(download: OfflineDownload) {
+        deleteRecursively(File(downloadsDir, buildDirRelative(download)))
+    }
+
+    private fun deleteRecursively(file: File) {
+        runCatching { file.deleteRecursively() }
+    }
+
+    private fun extensionOf(url: String, fallback: String): String {
+        val path = url.substringBefore('?').substringBefore('#')
+        val name = path.substringAfterLast('/')
+        val dot = name.lastIndexOf('.')
+        if (dot <= 0 || dot == name.lastIndex) return fallback
+        val extension = name.substring(dot)
+        val valid = extension.length in 2..6 && extension.drop(1).all { it.isLetterOrDigit() }
+        return if (valid) extension.lowercase() else fallback
+    }
+}

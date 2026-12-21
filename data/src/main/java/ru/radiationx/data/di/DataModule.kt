@@ -36,7 +36,9 @@ import ru.radiationx.data.datasource.remote.api.ConfigurationApi
 import ru.radiationx.data.datasource.remote.api.DonationApi
 import ru.radiationx.data.datasource.remote.api.FavoriteApi
 import ru.radiationx.data.datasource.remote.api.FeedApi
+import ru.radiationx.data.datasource.remote.api.KodikApi
 import ru.radiationx.data.datasource.remote.api.MenuApi
+import ru.radiationx.data.datasource.remote.api.ShikimoriApi
 import ru.radiationx.data.datasource.remote.api.PageApi
 import ru.radiationx.data.datasource.remote.api.ReleaseApi
 import ru.radiationx.data.datasource.remote.api.ScheduleApi
@@ -71,9 +73,15 @@ import ru.radiationx.data.di.providers.PlayerOkHttpProvider
 import ru.radiationx.data.di.providers.SimpleClientWrapper
 import ru.radiationx.data.di.providers.SimpleNetworkClient
 import ru.radiationx.data.di.providers.SimpleOkHttpProvider
+import ru.radiationx.data.entity.response.kodik.KodikSeasonsAdapter
 import ru.radiationx.data.downloader.RemoteFileHolder
 import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.RemoteFileStorage
+import ru.radiationx.data.offline.MoshiOfflineDownloadStorage
+import ru.radiationx.data.offline.OfflineDownloadsRoot
+import ru.radiationx.data.offline.OfflineStreamRefresher
+import ru.radiationx.data.offline.OfflineDownloadManager
+import ru.radiationx.data.offline.OfflineDownloadStorage
 import ru.radiationx.data.interactors.ConfiguringInteractor
 import ru.radiationx.data.interactors.HistoryRuntimeCache
 import ru.radiationx.data.interactors.ReleaseInteractor
@@ -91,6 +99,7 @@ import ru.radiationx.data.repository.DonationRepository
 import ru.radiationx.data.repository.FavoriteRepository
 import ru.radiationx.data.repository.FeedRepository
 import ru.radiationx.data.repository.HistoryRepository
+import ru.radiationx.data.repository.KodikRepository
 import ru.radiationx.data.repository.MenuRepository
 import ru.radiationx.data.repository.PageRepository
 import ru.radiationx.data.repository.ReleaseRepository
@@ -98,9 +107,17 @@ import ru.radiationx.data.repository.ScheduleRepository
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.data.repository.TeamsRepository
 import ru.radiationx.data.repository.YoutubeRepository
+import ru.radiationx.data.SharedBuildConfig
+import ru.radiationx.data.kodik.KodikDefaults
+import ru.radiationx.data.kodik.KodikStreamResolver
+import ru.radiationx.data.entity.mapper.urlForPlayerQuality
+import ru.radiationx.data.kodik.KodikTokenSource
 import ru.radiationx.data.sslcompat.SslCompat
 import ru.radiationx.data.system.ApiUtils
 import ru.radiationx.data.system.AppCookieJar
+import java.io.File
+
+private const val OFFLINE_DOWNLOADS_KEY = "data.offline_downloads"
 
 @Suppress("DEPRECATION")
 val dataModule: Module = module {
@@ -114,7 +131,7 @@ val dataModule: Module = module {
         )
     }
 
-    single<Moshi> { Moshi.Builder().build() }
+    single<Moshi> { Moshi.Builder().add(KodikSeasonsAdapter()).build() }
 
     single<SharedPreferences> { PreferencesProvider(get()).get() }
     single<SharedPreferences>(DataPreferencesQualifier) { DataPreferencesProvider(get()).get() }
@@ -184,6 +201,27 @@ val dataModule: Module = module {
     single { DonationApi(get(ApiClientQualifier), get(MainClientQualifier), get(), get()) }
     single { TeamsApi(get(ApiClientQualifier), get(), get()) }
 
+    /* Kodik + Shikimori */
+    single { KodikApi(client = get(SimpleClientQualifier), moshi = get()) }
+    single { ShikimoriApi(clientWrapper = get(), moshi = get(), buildConfig = get()) }
+    single {
+        KodikStreamResolver(
+            client = get<SimpleClientWrapper>().get(),
+            moshi = get(),
+            buildConfig = get(),
+        )
+    }
+    single {
+        val buildConfig = get<SharedBuildConfig>()
+        KodikTokenSource(
+            defaultTokens = listOfNotNull(buildConfig.kodikToken.trim().takeIf { it.isNotEmpty() }) +
+                KodikDefaults.TOKENS,
+            client = get(SimpleClientQualifier),
+            moshi = get(),
+        )
+    }
+    singleOf(::KodikRepository)
+
     singleOf(::AuthRepository)
     singleOf(::ReleaseRepository)
     singleOf(::ConfigurationRepository)
@@ -203,6 +241,42 @@ val dataModule: Module = module {
             context = get(),
             client = get(SimpleClientQualifier),
             holder = get()
+        )
+    }
+
+    /* Офлайн-загрузки серий */
+    single<OfflineDownloadStorage> {
+        val preferences = get<SharedPreferences>(DataPreferencesQualifier)
+        MoshiOfflineDownloadStorage(
+            moshi = get(),
+            readRaw = { preferences.getString(OFFLINE_DOWNLOADS_KEY, null) },
+            writeRaw = { value -> preferences.edit().putString(OFFLINE_DOWNLOADS_KEY, value).apply() },
+        )
+    }
+    single<OfflineDownloadsRoot> {
+        OfflineDownloadsRoot {
+            val context = get<Context>()
+            File(
+                context.getExternalFilesDir(null) ?: context.filesDir,
+                "downloads",
+            )
+        }
+    }
+    single<OfflineStreamRefresher> {
+        val kodikRepository = get<KodikRepository>()
+        OfflineStreamRefresher { embedLink, quality ->
+            val stream = runCatching {
+                kodikRepository.resolveStream(embedLink, force = true)
+            }.getOrNull() ?: return@OfflineStreamRefresher null
+            stream.urlForPlayerQuality(quality)
+        }
+    }
+    single {
+        OfflineDownloadManager(
+            client = get(SimpleClientQualifier),
+            storage = get(),
+            root = get(),
+            streamRefresher = get(),
         )
     }
 

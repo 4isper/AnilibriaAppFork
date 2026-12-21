@@ -23,6 +23,12 @@ val releaseSigningProperties = listOf("storeFile", "storePassword", "keyAlias", 
 val hasReleaseSigningConfig = releaseSigningProperties.all {
     !localProperties.getProperty(it).isNullOrBlank()
 }
+// Токен Kodik API по умолчанию: local.properties (kodikToken=...) или -PkodikToken=...
+val defaultKodikToken: String = (
+    localProperties.getProperty("kodikToken")
+        ?: (project.findProperty("kodikToken") as? String)
+        ?: ""
+    ).trim().replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "ru.radiationx.anilibria"
@@ -37,6 +43,7 @@ android {
         versionCode = libs.versions.mobile.version.code.get().toInt()
         versionName = libs.versions.mobile.version.name.get()
         buildConfigField("String", "BUILD_DATE", "\"${getDateTime()}\"")
+        buildConfigField("String", "KODIK_TOKEN", "\"$defaultKodikToken\"")
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

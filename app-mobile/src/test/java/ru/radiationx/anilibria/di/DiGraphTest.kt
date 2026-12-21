@@ -52,6 +52,7 @@ class DiGraphTest {
                 Application::class,
                 List::class,
                 okhttp3.ConnectionSpec::class,
+                okhttp3.OkHttpClient::class,
             ),
             injections = injectedParameters(
                 definition<CheckerViewModel>(CheckerExtra::class),

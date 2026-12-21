@@ -19,5 +19,6 @@ class AppBuildConfig constructor(
 
     override val debug: Boolean = BuildConfig.DEBUG
 
+    override val kodikToken: String = BuildConfig.KODIK_TOKEN
 
 }

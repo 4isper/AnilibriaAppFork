@@ -8,6 +8,7 @@ import ru.radiationx.anilibria.navigation.ScheduleRoute
 import ru.radiationx.anilibria.navigation.TeamsRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -604,8 +605,8 @@ class ReleaseInfoViewModel constructor(
     ) {
         val existing = offlineDownloadManager.downloads.value.find { it.episodeId == episodeState.id }
         if (existing?.isActive == true) return
-        if (kodikQuickJobs.containsKey(episodeState.id)) return
-        val job = viewModelScope.launch {
+        if (kodikQuickJobs[episodeState.id]?.isActive == true) return
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 coRunCatching {
                     kodikRepository.resolveStream(link)
@@ -629,6 +630,7 @@ class ReleaseInfoViewModel constructor(
             }
         }
         kodikQuickJobs[episodeState.id] = job
+        job.start()
     }
 
     private fun showKodikDownloadError(

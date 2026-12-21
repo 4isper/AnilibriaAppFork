@@ -3,6 +3,7 @@ package ru.radiationx.anilibria.ui.fragments.kodik
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -237,8 +238,8 @@ class KodikDetailViewModel constructor(
         episodeId: EpisodeId,
         preferred: PlayerQuality,
     ) {
-        if (quickJobs.containsKey(episodeId)) return
-        val job = viewModelScope.launch {
+        if (quickJobs[episodeId]?.isActive == true) return
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 coRunCatching {
                     kodikRepository.resolveStream(link)
@@ -277,6 +278,7 @@ class KodikDetailViewModel constructor(
             }
         }
         quickJobs[episodeId] = job
+        job.start()
     }
 
     fun onDownloadDismiss() {

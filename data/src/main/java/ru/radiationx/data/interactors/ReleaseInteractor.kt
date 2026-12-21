@@ -64,6 +64,11 @@ class ReleaseInteractor constructor(
         return observeFull(releaseId, releaseCode).firstOrNull()
     }
 
+    /** Релиз из уже загруженного кэша в памяти (без обращения к сети). */
+    fun getCachedFull(releaseId: ReleaseId): Release? {
+        return releases.value.findRelease(releaseId, null)
+    }
+
     fun observeItem(releaseId: ReleaseId? = null, releaseCode: ReleaseCode? = null): Flow<Release> {
         return releaseItems.mapNotNull { it.findRelease(releaseId, releaseCode) }
     }

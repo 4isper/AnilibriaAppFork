@@ -24,8 +24,11 @@ fun DownloadsRouteContent(
     val colors = LocalAppComposeColors.current
 
     LaunchedEffect(viewModel) {
-        viewModel.playEvent.collect { episodeId ->
-            context.startActivity(VideoPlayerActivity.newIntent(context, episodeId))
+        viewModel.playEvent.collect { event ->
+            val intent = event.kodikRequest?.let { request ->
+                VideoPlayerActivity.newIntent(context, request)
+            } ?: VideoPlayerActivity.newIntent(context, event.episodeId)
+            context.startActivity(intent)
         }
     }
 

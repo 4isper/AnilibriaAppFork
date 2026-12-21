@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import ru.radiationx.anilibria.ui.activities.player.di.SharedPlayerData
 import ru.radiationx.anilibria.ui.activities.player.mappers.toDataState
 import ru.radiationx.anilibria.ui.activities.player.mappers.toPlayerRelease
@@ -71,6 +72,12 @@ class PlayerViewModel constructor(
 
         /** Сколько серий Kodik резолвим параллельно при сборке плейлиста. */
         private const val KODIK_PLAYLIST_CONCURRENCY = 6
+
+        /** Ожидание загрузки релиза для скачанной серии, прежде чем играть локальный файл. */
+        private const val OFFLINE_RELEASE_LOAD_TIMEOUT_MS = 2_500L
+
+        /** Предохранитель от вечного ожидания релиза (сеть недоступна/сервер молчит). */
+        private const val RELEASE_LOAD_TIMEOUT_MS = 20_000L
     }
 
     private val _episodeId = sharedPlayerData.episodeId
@@ -247,10 +254,29 @@ class PlayerViewModel constructor(
                 loadKodikData(kodikRequest, episodeId)
                 return@launch
             }
+            // Скачанная серия, а релиза ещё нет в памяти (например, запуск из «Загрузок»
+            // без сети): играем локальный файл сразу, не дожидаясь сети и релиза
+            val offline = offlineUrls()
+            val isOfflineEpisode = offline.containsKey(episodeId)
+            if (isOfflineEpisode && releaseInteractor.getCachedFull(episodeId.releaseId) == null) {
+                val offlineData = buildOfflinePlayerData(episodeId)
+                if (offlineData != null) {
+                    _dataState.update { it.copy(data = offlineData, error = null) }
+                    playEpisode(episodeId)
+                    _dataState.update { it.copy(loading = false) }
+                    return@launch
+                }
+            }
             coRunCatching {
-                releaseInteractor
-                    .loadWithFranchises(episodeId.releaseId)
-                    .map { it.toPlayerRelease() }
+                val timeoutMs = if (isOfflineEpisode) {
+                    OFFLINE_RELEASE_LOAD_TIMEOUT_MS
+                } else {
+                    RELEASE_LOAD_TIMEOUT_MS
+                }
+                val releases = withTimeoutOrNull(timeoutMs) {
+                    releaseInteractor.loadWithFranchises(episodeId.releaseId)
+                } ?: throw IllegalStateException("Не удалось загрузить релиз")
+                releases.map { it.toPlayerRelease() }
             }.onSuccess { releases ->
                 _dataState.update { it.copy(data = PlayerData(releases), error = null) }
                 playEpisode(episodeId)
@@ -299,10 +325,17 @@ class PlayerViewModel constructor(
                 val playlist = request.episodes
                 val target = playlist.firstOrNull { it.episodeId == targetEpisodeId }
                     ?: throw KodikStreamException("Серия не найдена в плейлисте")
+                val targetIsOffline = offline.containsKey(targetEpisodeId)
                 val targetQuality = resolveKodikQuality(target, offline, required = true)
                     ?: throw KodikStreamException("Kodik не вернул доступные потоки")
-                val pending = playlist.filter {
-                    it.episodeId != targetEpisodeId && kodikQualityFor(it, offline) == null
+                // Если целевая серия скачана, не ждём резолва остальных серий по сети:
+                // они дорезолвятся по требованию при выборе/переходе
+                val pending = if (targetIsOffline) {
+                    emptyList()
+                } else {
+                    playlist.filter {
+                        it.episodeId != targetEpisodeId && kodikQualityFor(it, offline) == null
+                    }
                 }
                 if (pending.isNotEmpty()) {
                     val semaphore = Semaphore(KODIK_PLAYLIST_CONCURRENCY)

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.offline.DownloadMetrics
@@ -20,6 +21,12 @@ data class DownloadsGroup(
     val title: String,
     val poster: String?,
     val items: List<OfflineDownload>,
+)
+
+/** Событие запуска скачанной серии: для Kodik несёт полноценный запрос плеера. */
+data class DownloadsPlayEvent(
+    val episodeId: EpisodeId,
+    val kodikRequest: KodikPlayRequest? = null,
 )
 
 data class DownloadsScreenState(
@@ -36,7 +43,7 @@ class DownloadsViewModel constructor(
     private val _state = MutableStateFlow(DownloadsScreenState())
     val state = _state.asStateFlow()
 
-    private val _playEvent = EventFlow<EpisodeId>()
+    private val _playEvent = EventFlow<DownloadsPlayEvent>()
     val playEvent = _playEvent.observe()
 
     init {
@@ -51,7 +58,7 @@ class DownloadsViewModel constructor(
 
     fun onItemClick(item: OfflineDownload) {
         when {
-            item.isPlayable -> _playEvent.set(item.episodeId)
+            item.isPlayable -> _playEvent.set(buildPlayEvent(item))
             item.status == OfflineDownloadStatus.FAILED -> {
                 offlineDownloadManager.retry(item.episodeId)
             }
@@ -68,6 +75,18 @@ class DownloadsViewModel constructor(
 
     fun onResumeClick(item: OfflineDownload) {
         offlineDownloadManager.resume(item.episodeId)
+    }
+
+    /**
+     * Для Kodik-записей собираем KodikPlayRequest с плейлистом из скачанных серий
+     * этого релиза, чтобы плеер играл локальные файлы, а не пытался грузить релиз AniLibria.
+     */
+    private fun buildPlayEvent(item: OfflineDownload): DownloadsPlayEvent {
+        val request = buildKodikDownloadPlayRequest(
+            item = item,
+            downloads = offlineDownloadManager.downloads.value,
+        )
+        return DownloadsPlayEvent(item.episodeId, request)
     }
 
     fun onPauseAllClick() {

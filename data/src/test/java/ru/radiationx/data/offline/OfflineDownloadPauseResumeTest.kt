@@ -460,10 +460,15 @@ class OfflineDownloadPauseResumeTest {
         assertTrue(paused.all { it.status == OfflineDownloadStatus.PAUSED && !it.autoResume })
 
         manager.resumeAllPaused()
-        withTimeout(30_000) {
-            manager.downloads
-                .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 2 }
-                .first()
+        try {
+            withTimeout(15_000) {
+                manager.downloads
+                    .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 2 }
+                    .first()
+            }
+        } catch (e: Throwable) {
+            val state = manager.downloads.value.map { "${it.episodeTitle}:${it.status}:${it.progress}:${it.error}" }
+            throw AssertionError("timeout, downloads=$state", e)
         }
         tempDir.deleteRecursively()
     }

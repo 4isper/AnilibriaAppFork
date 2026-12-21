@@ -420,16 +420,17 @@ class OfflineDownloadManager constructor(
             val record = _downloads.value.find { it.episodeId == id }
             if (record == null || record.status != OfflineDownloadStatus.QUEUED) continue
             val job = scope.launch(start = CoroutineStart.LAZY) {
-                val self = coroutineContext[Job]
-                try {
-                    process(id)
-                } finally {
-                    synchronized(stateLock) {
-                        if (running[id] === self) {
-                            running.remove(id)
-                        }
-                        dispatchLocked()
+                process(id)
+            }
+            // Чистим слот и запускаем следующую задачу по завершении корутины.
+            // invokeOnCompletion срабатывает и для отменённой до старта задачи
+            // (в отличие от finally внутри её тела).
+            job.invokeOnCompletion {
+                synchronized(stateLock) {
+                    if (running[id] === job) {
+                        running.remove(id)
                     }
+                    dispatchLocked()
                 }
             }
             running[id] = job

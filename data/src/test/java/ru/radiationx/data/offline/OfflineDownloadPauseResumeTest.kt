@@ -535,4 +535,29 @@ class OfflineDownloadPauseResumeTest {
         assertTrue(!failed.autoResume)
         tempDir.deleteRecursively()
     }
+
+    @Test
+    fun `immediate pauseAll after enqueue then resumeAll still downloads everything`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-pause-immediate").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.enqueue(downloadRequest("1"))
+        manager.enqueue(downloadRequest("2"))
+        // пауза сразу после постановки в очередь (часть задач ещё не стартовала)
+        manager.pauseAllActive()
+        assertTrue(manager.downloads.value.all { it.status == OfflineDownloadStatus.PAUSED })
+
+        manager.resumeAllPaused()
+        try {
+            withTimeout(15_000) {
+                manager.downloads
+                    .filter { list -> list.count { it.status == OfflineDownloadStatus.COMPLETED } == 2 }
+                    .first()
+            }
+        } catch (e: Throwable) {
+            val state = manager.downloads.value.map { "${it.episodeTitle}:${it.status}:${it.progress}:${it.error}" }
+            throw AssertionError("timeout, downloads=$state", e)
+        }
+        tempDir.deleteRecursively()
+    }
 }

@@ -33,8 +33,8 @@ class MainFavoritesViewModel constructor(
         authRepository
             .observeAuthState()
             .drop(1)
-            .filter { it == AuthState.AUTH }
             .distinctUntilChanged()
+            .filter { it == AuthState.AUTH }
             .onEach { onRefreshClick() }
             .launchIn(viewModelScope)
     }

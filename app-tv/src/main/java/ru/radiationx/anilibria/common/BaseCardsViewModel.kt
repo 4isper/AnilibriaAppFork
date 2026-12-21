@@ -26,6 +26,7 @@ abstract class BaseCardsViewModel : LifecycleViewModel() {
 
     private val currentCards = mutableListOf<LibriaCard>()
     private var currentPage = -1
+    private var failedPage: Int? = null
 
     private var requestJob: Job? = null
 
@@ -50,7 +51,7 @@ abstract class BaseCardsViewModel : LifecycleViewModel() {
     }
 
     open fun onLoadingCardClick() {
-        loadPage(currentPage)
+        loadPage(failedPage ?: currentPage)
     }
 
     open fun onLibriaCardClick(card: LibriaCard) {}
@@ -94,6 +95,7 @@ abstract class BaseCardsViewModel : LifecycleViewModel() {
                     getLoader(requestPage)
                 }
             }.onSuccess { newCards ->
+                failedPage = null
                 val isFirstPage = requestPage <= 1
                 val needsModify = if (isFirstPage) {
                     needsModify(newCards, currentCards)
@@ -114,6 +116,7 @@ abstract class BaseCardsViewModel : LifecycleViewModel() {
                     cardsData.value = currentCards
                 }
             }.onFailure {
+                failedPage = requestPage
                 Timber.e(it)
                 cardsData.value = currentCards + getErrorCard(it)
             }

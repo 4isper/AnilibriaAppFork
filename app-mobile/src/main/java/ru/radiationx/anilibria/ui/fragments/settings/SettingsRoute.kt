@@ -78,6 +78,7 @@ fun SettingsRouteContent(
     val playerAutoplay by preferences.playerAutoplay.collectAsStateWithLifecycle()
     val playerQuality by preferences.playerQuality.collectAsStateWithLifecycle()
     val downloadQualityMode by preferences.downloadQuality.collectAsStateWithLifecycle()
+    val downloadParallelLimit by preferences.downloadParallelLimit.collectAsStateWithLifecycle()
     val playerTransport by preferences.playerTransport.collectAsStateWithLifecycle()
     val kodikToken by preferences.kodikToken.collectAsStateWithLifecycle()
     val themeMode by appThemeController.observeMode()
@@ -93,6 +94,7 @@ fun SettingsRouteContent(
             playerAutoplay = playerAutoplay,
             playerQuality = playerQuality,
             downloadQualityMode = downloadQualityMode,
+            downloadParallelLimit = downloadParallelLimit,
             playerTransport = playerTransport,
             themeMode = themeMode,
             kodikToken = kodikToken.trim().ifBlank { KodikDefaults.TOKENS.firstOrNull().orEmpty() },
@@ -119,6 +121,7 @@ fun SettingsRouteContent(
         onEpisodesReverseChange = { preferences.episodesIsReverse.value = it },
         onQualitySelect = { preferences.playerQuality.value = it },
         onDownloadQualitySelect = { preferences.downloadQuality.value = it },
+        onDownloadParallelSelect = { preferences.downloadParallelLimit.value = it },
         onPlayerSkipsChange = { preferences.playerSkips.value = it },
         onPlayerSkipsTimerChange = { preferences.playerSkipsTimer.value = it },
         onPlayerInactiveTimerChange = { preferences.playerInactiveTimer.value = it },

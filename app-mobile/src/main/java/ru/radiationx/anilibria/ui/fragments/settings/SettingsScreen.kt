@@ -67,6 +67,7 @@ data class SettingsScreenState(
     val playerAutoplay: Boolean = true,
     val playerQuality: PlayerQuality = PlayerQuality.SD,
     val downloadQualityMode: DownloadQualityMode = DownloadQualityMode.ASK,
+    val downloadParallelLimit: Int = 1,
     val playerTransport: PlayerTransport = PlayerTransport.OKHTTP,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val kodikToken: String = "",
@@ -76,7 +77,7 @@ data class SettingsScreenState(
 )
 
 private enum class SettingsSheet {
-    Theme, Quality, DownloadQuality, Transport
+    Theme, Quality, DownloadQuality, DownloadParallel, Transport
 }
 
 @Composable
@@ -89,6 +90,7 @@ fun SettingsScreen(
     onEpisodesReverseChange: (Boolean) -> Unit,
     onQualitySelect: (PlayerQuality) -> Unit,
     onDownloadQualitySelect: (DownloadQualityMode) -> Unit,
+    onDownloadParallelSelect: (Int) -> Unit,
     onPlayerSkipsChange: (Boolean) -> Unit,
     onPlayerSkipsTimerChange: (Boolean) -> Unit,
     onPlayerInactiveTimerChange: (Boolean) -> Unit,
@@ -227,6 +229,14 @@ fun SettingsScreen(
                     onClick = { openedSheet = SettingsSheet.DownloadQuality },
                 )
             }
+            item {
+                SettingsClickRow(
+                    iconRes = R.drawable.ic_file_download,
+                    title = "Одновременно загрузок",
+                    summary = state.downloadParallelLimit.parallelSummary(),
+                    onClick = { openedSheet = SettingsSheet.DownloadParallel },
+                )
+            }
 
             item { PreferenceShadow(top = true, bottom = true) }
             item { CategoryHeader("Источник Kodik") }
@@ -313,6 +323,23 @@ fun SettingsScreen(
                     selected = mode == state.downloadQualityMode,
                     onClick = {
                         onDownloadQualitySelect(mode)
+                        openedSheet = null
+                    },
+                )
+            }
+        }
+
+        SettingsSheet.DownloadParallel -> SettingsRadioSheet(
+            title = "Одновременно загрузок",
+            onDismiss = { openedSheet = null },
+        ) {
+            (1..3).forEach { limit ->
+                SettingsRadioOption(
+                    title = limit.toString(),
+                    summary = limit.parallelOptionSummary(),
+                    selected = limit == state.downloadParallelLimit,
+                    onClick = {
+                        onDownloadParallelSelect(limit)
                         openedSheet = null
                     },
                 )
@@ -663,6 +690,17 @@ private fun PlayerQuality.iconRes(): Int = when (this) {
     PlayerQuality.FULLHD -> R.drawable.ic_quality_full_hd_base
 }
 
+private fun Int.parallelSummary(): String = when (this) {
+    1 -> "1 (по очереди)"
+    else -> "$this одновременно"
+}
+
+private fun Int.parallelOptionSummary(): String = when (this) {
+    1 -> "По очереди — экономит трафик и память"
+    2 -> "Две серии одновременно"
+    else -> "Три серии одновременно"
+}
+
 private fun DownloadQualityMode.title(): String = when (this) {
     DownloadQualityMode.ASK -> "Спрашивать каждый раз"
     DownloadQualityMode.SD -> "480p"
@@ -721,6 +759,7 @@ private fun SettingsScreenPreview() {
             onPlayerAutoplayChange = {},
             onTransportSelect = {},
             onDownloadQualitySelect = {},
+            onDownloadParallelSelect = {},
             onKodikTokenChange = {},
             onCheckUpdateClick = {},
         )

@@ -43,6 +43,8 @@ fun DownloadsRouteContent(
             onRetryClick = viewModel::onRetryClick,
             onPauseClick = viewModel::onPauseClick,
             onResumeClick = viewModel::onResumeClick,
+            onPauseAllClick = viewModel::onPauseAllClick,
+            onResumeAllClick = viewModel::onResumeAllClick,
         )
     }
 }

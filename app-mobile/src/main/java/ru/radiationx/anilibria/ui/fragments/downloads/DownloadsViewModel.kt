@@ -26,6 +26,7 @@ data class DownloadsScreenState(
     val groups: List<DownloadsGroup> = emptyList(),
     val metrics: Map<EpisodeId, DownloadMetrics> = emptyMap(),
     val summary: DownloadsSummary? = null,
+    val pausedCount: Int = 0,
 )
 
 class DownloadsViewModel constructor(
@@ -69,6 +70,14 @@ class DownloadsViewModel constructor(
         offlineDownloadManager.resume(item.episodeId)
     }
 
+    fun onPauseAllClick() {
+        offlineDownloadManager.pauseAllActive()
+    }
+
+    fun onResumeAllClick() {
+        offlineDownloadManager.resumeAllPaused()
+    }
+
     fun onCancelClick(item: OfflineDownload) {
         offlineDownloadManager.cancel(item.episodeId)
     }
@@ -101,6 +110,7 @@ class DownloadsViewModel constructor(
             },
             metrics = metrics,
             summary = buildDownloadsSummary(downloads, metrics),
+            pausedCount = downloads.count { it.status == OfflineDownloadStatus.PAUSED },
         )
     }
 }

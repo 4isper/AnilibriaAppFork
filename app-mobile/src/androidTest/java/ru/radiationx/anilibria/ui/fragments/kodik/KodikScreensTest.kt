@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -349,6 +350,8 @@ class KodikScreensTest {
         var retried: OfflineDownload? = null
         var pausedClick: OfflineDownload? = null
         var resumedClick: OfflineDownload? = null
+        var pauseAllClicked = false
+        var resumeAllClicked = false
 
         composeRule.setContent {
             AppComposeTheme {
@@ -374,6 +377,7 @@ class KodikScreensTest {
                             speedBytesPerSec = 1024L * 1024,
                             etaSeconds = 125,
                         ),
+                        pausedCount = 1,
                     ),
                     onBackClick = {},
                     onItemClick = { played = it },
@@ -382,6 +386,8 @@ class KodikScreensTest {
                     onRetryClick = { retried = it },
                     onPauseClick = { pausedClick = it },
                     onResumeClick = { resumedClick = it },
+                    onPauseAllClick = { pauseAllClicked = true },
+                    onResumeAllClick = { resumeAllClicked = true },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -395,6 +401,11 @@ class KodikScreensTest {
         composeRule.onNodeWithText("720p • ошибка: Ошибка сервера (404)").assertIsDisplayed()
         composeRule.onNodeWithText("720p • 42% • 10 MB • 1.0 МБ/с • ~3 мин").assertIsDisplayed()
         composeRule.onNodeWithText("720p • 55% • 10 MB • на паузе").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Пауза всех").assertIsDisplayed().performClick()
+        assertTrue(pauseAllClicked)
+        composeRule.onNodeWithText("Продолжить всех").assertIsDisplayed().performClick()
+        assertTrue(resumeAllClicked)
 
         composeRule.onNodeWithText("Серия 1").performClick()
         assertEquals(completed, played)
@@ -428,6 +439,8 @@ class KodikScreensTest {
                     onRetryClick = {},
                     onPauseClick = {},
                     onResumeClick = {},
+                    onPauseAllClick = {},
+                    onResumeAllClick = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }

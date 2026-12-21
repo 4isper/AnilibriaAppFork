@@ -35,6 +35,7 @@ class SettingsDownloadQualityTest {
                     onEpisodesReverseChange = {},
                     onQualitySelect = {},
                     onDownloadQualitySelect = { selected = it },
+                    onDownloadParallelSelect = {},
                     onPlayerSkipsChange = {},
                     onPlayerSkipsTimerChange = {},
                     onPlayerInactiveTimerChange = {},
@@ -53,5 +54,39 @@ class SettingsDownloadQualityTest {
         composeRule.onNodeWithText("Скачивать сразу в 720p").assertIsDisplayed()
         composeRule.onNodeWithText("720p").performClick()
         assertEquals(DownloadQualityMode.HD, selected)
+    }
+
+    @Test
+    fun downloadParallelSettingSelectsLimit() {
+        var selected: Int? = null
+        composeRule.setContent {
+            AppComposeTheme {
+                SettingsScreen(
+                    state = SettingsScreenState(),
+                    onBackClick = {},
+                    onNotificationsChange = {},
+                    onTestNotificationClick = {},
+                    onThemeSelect = {},
+                    onEpisodesReverseChange = {},
+                    onQualitySelect = {},
+                    onDownloadQualitySelect = {},
+                    onDownloadParallelSelect = { selected = it },
+                    onPlayerSkipsChange = {},
+                    onPlayerSkipsTimerChange = {},
+                    onPlayerInactiveTimerChange = {},
+                    onPlayerAutoplayChange = {},
+                    onTransportSelect = {},
+                    onKodikTokenChange = {},
+                    onCheckUpdateClick = {},
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("Одновременно загрузок"))
+        composeRule.onNodeWithText("1 (по очереди)").assertIsDisplayed().performClick()
+
+        composeRule.onNodeWithText("Две серии одновременно").assertIsDisplayed().performClick()
+        assertEquals(2, selected)
     }
 }

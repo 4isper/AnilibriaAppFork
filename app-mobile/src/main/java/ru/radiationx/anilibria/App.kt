@@ -3,6 +3,8 @@ package ru.radiationx.anilibria
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,6 +16,7 @@ import org.koin.core.context.startKoin
 import ru.mintrocket.lib.mintpermissions.ext.initMintPermissions
 import ru.mintrocket.lib.mintpermissions.flows.ext.initMintPermissionsFlow
 import ru.radiationx.anilibria.di.appModule
+import ru.radiationx.anilibria.downloads.OfflineDownloadNotifier
 import ru.radiationx.anilibria.downloads.OfflineDownloadService
 import ru.radiationx.anilibria.di.viewModelModule
 import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
@@ -49,7 +52,7 @@ class App : Application() {
 
         appVersionCheck()
 
-        initDownloadServiceObserver()
+        initDownloadObservers()
 
         NewEpisodesScheduler.sync(
             this,
@@ -61,14 +64,27 @@ class App : Application() {
     }
 
     /**
-     * Пока есть активные офлайн-загрузки — держим foreground-сервис с уведомлением
-     * о прогрессе; когда активных не осталось, сервис останавливается сам.
+     * Наблюдение за офлайн-загрузками:
+     * - активные держат foreground-сервис с прогрессом, без активных — уведомление «на паузе»;
+     * - лимит параллельных загрузок из настроек;
+     * - авто-продолжение прерванных загрузок при старте и при появлении сети.
      */
-    private fun initDownloadServiceObserver() {
+    private fun initDownloadObservers() {
         val downloadManager = GlobalContext.get().get<OfflineDownloadManager>()
+        val preferences = GlobalContext.get().get<PreferencesHolder>()
+
+        downloadManager.setParallelLimit(preferences.downloadParallelLimit.value)
+        downloadManager.autoResumePending()
+
+        appScope.launch {
+            preferences.downloadParallelLimit.collect { limit ->
+                downloadManager.setParallelLimit(limit)
+            }
+        }
         appScope.launch {
             var serviceStarted = false
             downloadManager.downloads.collect { downloads ->
+                OfflineDownloadNotifier.updatePausedNotification(this@App, downloads)
                 val hasActive = downloads.any { it.isActive }
                 if (hasActive && !serviceStarted) {
                     serviceStarted = true
@@ -78,6 +94,21 @@ class App : Application() {
                     serviceStarted = false
                 }
             }
+        }
+        initDownloadNetworkObserver(downloadManager)
+    }
+
+    private fun initDownloadNetworkObserver(downloadManager: OfflineDownloadManager) {
+        val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return
+        runCatching {
+            connectivityManager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    appScope.launch { downloadManager.onNetworkAvailable() }
+                }
+            })
+        }.onFailure { error ->
+            Timber.w(error, "Download network callback registration failed")
         }
     }
 

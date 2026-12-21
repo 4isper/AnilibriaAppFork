@@ -3,6 +3,7 @@ package ru.radiationx.anilibria.ui.fragments.downloads
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,8 @@ fun DownloadsScreen(
     onRetryClick: (OfflineDownload) -> Unit,
     onPauseClick: (OfflineDownload) -> Unit,
     onResumeClick: (OfflineDownload) -> Unit,
+    onPauseAllClick: () -> Unit,
+    onResumeAllClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
@@ -83,6 +86,43 @@ fun DownloadsScreen(
             )
             state.summary?.let { summary ->
                 DownloadsSummaryBar(summary = summary)
+            }
+            if (state.summary != null || state.pausedCount > 0) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surface)
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (state.pausedCount > 0) {
+                        TextButton(
+                            onClick = onResumeAllClick,
+                            modifier = Modifier.height(40.dp),
+                        ) {
+                            Text(
+                                text = "Продолжить всех",
+                                color = colors.accent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    if (state.summary != null) {
+                        TextButton(
+                            onClick = onPauseAllClick,
+                            modifier = Modifier.height(40.dp),
+                        ) {
+                            Text(
+                                text = "Пауза всех",
+                                color = colors.accent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
             }
         }
         if (state.groups.isEmpty()) {
@@ -199,7 +239,7 @@ private fun DownloadRow(
                 OfflineDownloadStatus.COMPLETED ->
                     "$qualityLabel • ${Utils.readableFileSize(item.bytesTotal)} • доступно офлайн"
 
-                OfflineDownloadStatus.QUEUED -> "$qualityLabel • в очереди"
+                OfflineDownloadStatus.QUEUED -> "$qualityLabel • ${item.error ?: "в очереди"}"
                 OfflineDownloadStatus.DOWNLOADING ->
                     "$qualityLabel • ${item.progress}% • ${Utils.readableFileSize(item.bytesDownloaded)}" +
                         formatDownloadMetricsSuffix(metrics)

@@ -1,5 +1,30 @@
 package ru.radiationx.anilibria.ui.tv.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +56,7 @@ import ru.radiationx.anilibria.ui.tv.CardsRowContent
 import ru.radiationx.anilibria.ui.tv.EmptyMessage
 import ru.radiationx.anilibria.ui.tv.LocalTvBackground
 import ru.radiationx.anilibria.ui.tv.ObserveLifecycle
+import ru.radiationx.anilibria.ui.tv.RequestFocusOnResume
 import ru.radiationx.anilibria.ui.tv.TvButton
 import ru.radiationx.anilibria.ui.tv.TvColors
 import ru.radiationx.anilibria.ui.tv.TvIconButton
@@ -61,31 +87,79 @@ fun SuggestionsScreenContent() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 16.dp),
+                .height(112.dp)
+                .padding(horizontal = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TvTextField(
-                label = "Поиск аниме",
-                value = query,
-                onValueChange = {
-                    query = it
-                    resultViewModel.onQueryChange(it)
-                },
-                modifier = Modifier.weight(1f),
-                focusRequester = searchFocus,
-                autoFocus = true,
-            )
-            if (query.isNotEmpty()) {
-                Spacer(Modifier.width(12.dp))
-                TvIconButton(
-                    icon = TvIcons.Close,
-                    contentDescription = "Очистить",
-                    onClick = {
-                        query = ""
-                        resultViewModel.onQueryChange("")
-                    },
+            val keyboard = LocalSoftwareKeyboardController.current
+            val focusManager = LocalFocusManager.current
+            var micFocused by remember { mutableStateOf(false) }
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF555555))
+                    .then(
+                        if (micFocused) Modifier.background(Color(0xFF777777)) else Modifier
+                    )
+                    .onFocusChanged { micFocused = it.isFocused }
+                    .clickable { searchFocus.requestFocus() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = TvIcons.Mic,
+                    contentDescription = "Голосовой поиск",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp),
                 )
             }
+            Spacer(Modifier.width(52.dp))
+            Box(
+                modifier = Modifier
+                    .width(600.dp)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0xFFB9B8B2))
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Search",
+                        color = Color(0xFF6A6964),
+                        fontSize = 18.sp,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        resultViewModel.onQueryChange(it)
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 18.sp, color = Color(0xFF212121)),
+                    cursorBrush = SolidColor(TvColors.accent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(searchFocus)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    focusManager.moveFocus(FocusDirection.Up)
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                        .onFocusChanged { if (it.isFocused) keyboard?.show() },
+                )
+            }
+            RequestFocusOnResume(searchFocus)
         }
         Box(
             modifier = Modifier

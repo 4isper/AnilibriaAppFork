@@ -284,6 +284,7 @@ private fun SearchValuesContent(
     GuidedScaffold(
         title = title,
         description = description,
+        translucent = true,
     ) {
         if (values.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -349,6 +350,7 @@ fun SearchSortScreen(sort: SearchForm.Sort) {
     GuidedScaffold(
         title = "Сортировка",
         description = "Выберите порядок сортировки",
+        translucent = true,
     ) {
         titles.forEachIndexed { index, title ->
             GuidedActionRow(
@@ -380,6 +382,7 @@ fun SearchCompletedScreen(onlyCompleted: Boolean) {
     GuidedScaffold(
         title = "Завершенность",
         description = "Показывать только завершенные релизы?",
+        translucent = true,
     ) {
         titles.forEachIndexed { index, title ->
             GuidedActionRow(
@@ -409,6 +412,7 @@ fun UpdateSourceScreenContent() {
     GuidedScaffold(
         title = "Источник обновления",
         description = "Выберите, откуда скачать обновление",
+        translucent = true,
     ) {
         sources.forEachIndexed { index, link ->
             GuidedActionRow(
@@ -430,6 +434,7 @@ fun DetailOtherScreen(releaseId: ReleaseId) {
     GuidedScaffold(
         title = "Другие действия",
         description = "Управление историей просмотров релиза",
+        translucent = true,
     ) {
         GuidedActionRow(
             title = "Сбросить историю просмотров",

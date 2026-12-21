@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 object TvColors {
     val windowBackground = Color(0xFF191B1C)
     val cardBackground = Color(0xFF282828)
-    val cardBackgroundFocused = Color(0xFF3D3D3D)
+    val cardBackgroundFocused = Color(0xFF424242)
     val accent = Color(0xFFFE3635)
     val textDefault = Color(0xFFEEEEEE)
     val textSecond = Color(0xFFB2B2B2)
@@ -30,8 +30,9 @@ object TvColors {
     val scrim = Color(0xB3000000)
     val gradientOverlayStart = Color(0xEE000000)
     val gradientOverlayEnd = Color(0x55000000)
-    val buttonBackground = Color(0x14FFFFFF)
+    val buttonBackground = Color(0x33FFFFFF)
     val buttonBackgroundFocused = Color(0xFFFFFFFF)
+    val buttonContentFocused = Color(0xFF212121)
     val actionButtonBackground = Color(0x33FFFFFF)
 }
 

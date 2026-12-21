@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -57,12 +58,14 @@ import ru.radiationx.anilibria.screen.watching.WatchingViewModel
 import ru.radiationx.anilibria.ui.tv.LocalGuidedRouter
 import ru.radiationx.anilibria.ui.tv.LocalTvBackground
 import ru.radiationx.anilibria.ui.tv.ObserveLifecycle
+import ru.radiationx.anilibria.ui.tv.RequestFocusOnResume
 import ru.radiationx.anilibria.ui.tv.TvButton
 import ru.radiationx.anilibria.ui.tv.TvColors
 import ru.radiationx.anilibria.ui.tv.TvIcons
 import ru.radiationx.anilibria.ui.tv.TvIconButton
 import ru.radiationx.anilibria.ui.tv.TvLogo
 import ru.radiationx.anilibria.ui.tv.TvRowsList
+import ru.radiationx.anilibria.ui.tv.TvSearchOrb
 import ru.radiationx.anilibria.ui.tv.rememberUrlImage
 
 @Composable
@@ -78,14 +81,6 @@ fun MainPagesScreenContent() {
     var headersVisible by rememberSaveable { mutableStateOf(true) }
     val tabRequesters = remember { pages.map { FocusRequester() } }
 
-    LaunchedEffect(headersVisible) {
-        if (headersVisible) {
-            val index = pages.indexOf(selectedPage)
-            if (index >= 0) {
-                tabRequesters.getOrNull(index)?.requestFocus()
-            }
-        }
-    }
 
     BackHandler(enabled = !headersVisible) {
         headersVisible = true
@@ -96,15 +91,14 @@ fun MainPagesScreenContent() {
             if (headersVisible) {
                 Column(
                     modifier = Modifier
-                        .width(300.dp)
+                        .width(266.dp)
                         .fillMaxHeight()
-                        .padding(start = 20.dp, top = 20.dp, bottom = 20.dp)
+                        .padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0x33000000))
-                        .padding(horizontal = 28.dp, vertical = 24.dp),
+                        .padding(horizontal = 40.dp, vertical = 24.dp),
                 ) {
-                    SidebarSearchOrb(onClick = viewModel::onSearchClick)
-                    Spacer(Modifier.height(96.dp))
+                    Spacer(Modifier.height(138.dp))
                     pages.forEachIndexed { index, page ->
                         SidebarTab(
                             title = page.title,
@@ -115,7 +109,10 @@ fun MainPagesScreenContent() {
                                 headersVisible = false
                             },
                         )
-                        Spacer(Modifier.height(8.dp))
+                        if (headersVisible && page == selectedPage) {
+                            RequestFocusOnResume(tabRequesters[index])
+                        }
+                        Spacer(Modifier.height(4.dp))
                     }
                 }
             }
@@ -125,16 +122,19 @@ fun MainPagesScreenContent() {
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
+                val contentStartPadding = if (headersVisible) 16.dp else 48.dp
                 when (selectedPage) {
                     MainPagesViewModel.Page.MAIN -> MainPage(
                         showTitles = !headersVisible,
                         autoFocus = !headersVisible,
+                        contentStartPadding = contentStartPadding,
                         onContentFocused = { headersVisible = false },
                     )
 
                     MainPagesViewModel.Page.MY -> WatchingPage(
                         showTitles = !headersVisible,
                         autoFocus = !headersVisible,
+                        contentStartPadding = contentStartPadding,
                         onContentFocused = { headersVisible = false },
                     )
 
@@ -142,77 +142,57 @@ fun MainPagesScreenContent() {
                         autoFocus = !headersVisible,
                     )
                 }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(88.dp)
-                        .padding(horizontal = 48.dp)
-                        .align(Alignment.TopStart),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (!headersVisible) {
-                        TvIconButton(
-                            icon = TvIcons.Menu,
-                            contentDescription = "Меню",
-                            onClick = { headersVisible = true },
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Text(
-                            text = selectedPage.title,
-                            color = TvColors.textDefault,
-                            fontSize = 34.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (hasUpdates) {
-                            TvButton(
-                                text = "Обновление",
-                                onClick = viewModel::onAppUpdateClick,
-                            )
-                        }
-                        TvButton(
-                            text = "Каталог",
-                            onClick = viewModel::onCatalogClick,
-                        )
-                        TvButton(
-                            text = "Поиск",
-                            icon = TvIcons.Search,
-                            onClick = viewModel::onSearchClick,
-                        )
-                    }
-                }
             }
         }
-    }
 
-}
-
-@Composable
-private fun SidebarSearchOrb(onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .background(TvColors.accent)
-            .border(2.dp, if (focused) TvColors.contrastIcon else Color.Transparent, CircleShape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = TvIcons.Search,
-            contentDescription = "Поиск",
-            tint = TvColors.contrastIcon,
-            modifier = Modifier.size(28.dp),
-        )
+        // Заголовок BrowseTitleView: орб слева поверх сайдбара, кнопки «Каталог»/«Обновление»
+        // и плашка/название страницы справа.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(116.dp)
+                .padding(horizontal = 56.dp)
+                .align(Alignment.TopStart),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TvSearchOrb(onClick = viewModel::onSearchClick)
+            Spacer(Modifier.weight(1f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (hasUpdates) {
+                    TvButton(
+                        text = "Обновление",
+                        icon = TvIcons.AlertCircle,
+                        outlined = true,
+                        onClick = viewModel::onAppUpdateClick,
+                        fontSize = 13,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+                TvButton(
+                    text = "Каталог",
+                    outlined = true,
+                    onClick = viewModel::onCatalogClick,
+                    fontSize = 13,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            if (headersVisible) {
+                Spacer(Modifier.width(16.dp))
+                TvLogo(size = 60.dp)
+            } else {
+                Spacer(Modifier.width(30.dp))
+                Text(
+                    text = selectedPage.title,
+                    color = TvColors.textDefault,
+                    fontSize = 44.sp,
+                    maxLines = 1,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
+        }
     }
 }
 
@@ -233,12 +213,12 @@ private fun SidebarTab(
             .onFocusChanged { focused = it.isFocused }
             .focusRequester(focusRequester)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = title,
             color = if (selected || focused) TvColors.textDefault else TvColors.textSecond,
-            fontSize = 24.sp,
+            fontSize = 22.sp,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
         )
     }
@@ -248,6 +228,7 @@ private fun SidebarTab(
 private fun MainPage(
     showTitles: Boolean,
     autoFocus: Boolean,
+    contentStartPadding: androidx.compose.ui.unit.Dp,
     onContentFocused: () -> Unit,
 ) {
     val background = LocalTvBackground.current
@@ -286,9 +267,10 @@ private fun MainPage(
         rows = rows,
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 88.dp),
+            .padding(top = if (showTitles) 130.dp else 161.dp),
         showTitles = showTitles,
         autoFocus = autoFocus,
+        contentStartPadding = contentStartPadding,
         onCardFocused = {
             background.applyCard(it)
             onContentFocused()
@@ -301,6 +283,7 @@ private fun MainPage(
 private fun WatchingPage(
     showTitles: Boolean,
     autoFocus: Boolean,
+    contentStartPadding: androidx.compose.ui.unit.Dp,
     onContentFocused: () -> Unit,
 ) {
     val background = LocalTvBackground.current
@@ -339,9 +322,10 @@ private fun WatchingPage(
         rows = rows,
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 88.dp),
+            .padding(top = if (showTitles) 130.dp else 161.dp),
         showTitles = showTitles,
         autoFocus = autoFocus,
+        contentStartPadding = contentStartPadding,
         onCardFocused = {
             background.applyCard(it)
             onContentFocused()
@@ -364,9 +348,7 @@ private fun ProfilePage(autoFocus: Boolean) {
     LaunchedEffect(Unit) {
         background.clearGradient()
     }
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) buttonFocus.requestFocus()
-    }
+    RequestFocusOnResume(buttonFocus, enabled = autoFocus)
     LaunchedEffect(guidedStack.size) {
         if (guidedStack.isNotEmpty()) {
             wasGuidedOpen = true
@@ -412,25 +394,25 @@ private fun ProfilePage(autoFocus: Boolean) {
                 TvButton(
                     text = "Выйти",
                     onClick = viewModel::onSignOutClick,
+                    primary = true,
                     focusRequester = buttonFocus,
-                    autoFocus = autoFocus,
-                    modifier = Modifier.width(220.dp),
+                    modifier = Modifier.width(200.dp),
+                    fontSize = 14,
+                    cornerRadius = 4.dp,
+                    focusScale = 1.04f,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 )
             } else {
-                Text(
-                    text = "Гость",
-                    color = TvColors.textDefault,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(32.dp))
                 TvButton(
                     text = "Авторизоваться",
                     onClick = viewModel::onSignInClick,
                     primary = true,
                     focusRequester = buttonFocus,
-                    autoFocus = autoFocus,
-                    modifier = Modifier.width(240.dp),
+                    modifier = Modifier.width(200.dp),
+                    fontSize = 14,
+                    cornerRadius = 4.dp,
+                    focusScale = 1.04f,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }

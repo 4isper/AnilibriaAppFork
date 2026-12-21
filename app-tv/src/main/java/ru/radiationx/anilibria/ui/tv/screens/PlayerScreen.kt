@@ -7,7 +7,9 @@ import android.net.Uri
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +19,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,11 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,6 +52,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -64,6 +75,7 @@ import kotlinx.coroutines.isActive
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.context.GlobalContext
 import org.koin.core.parameter.parametersOf
+import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.screen.player.PlayerExtra
 import ru.radiationx.anilibria.screen.player.PlayerViewModel
 import ru.radiationx.anilibria.ui.tv.LoadingOverlay
@@ -74,6 +86,7 @@ import ru.radiationx.anilibria.ui.tv.TvColors
 import ru.radiationx.anilibria.ui.tv.TvIconButton
 import ru.radiationx.anilibria.ui.tv.TvIcons
 import ru.radiationx.anilibria.ui.tv.TvProgressBar
+import ru.radiationx.anilibria.ui.tv.awaitResumed
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.PlayerSkips
@@ -229,6 +242,7 @@ fun PlayerScreenContent(releaseId: ReleaseId, episodeId: EpisodeId?) {
         val closedGuided = wasGuidedOpen && !guidedOpen
         wasGuidedOpen = guidedOpen
         if (guidedOpen) return@LaunchedEffect
+        lifecycleOwner.awaitResumed()
         delay(40)
         when {
             skipActive -> skipFocus.requestFocus()
@@ -345,10 +359,10 @@ fun PlayerScreenContent(releaseId: ReleaseId, episodeId: EpisodeId?) {
                     .background(
                         Brush.verticalGradient(
                             listOf(
+                                Color(0x99000000),
+                                Color(0x80000000),
+                                Color(0x80000000),
                                 Color(0xCC000000),
-                                Color(0x22000000),
-                                Color(0x22000000),
-                                Color(0xDD000000),
                             )
                         )
                     ),
@@ -356,8 +370,9 @@ fun PlayerScreenContent(releaseId: ReleaseId, episodeId: EpisodeId?) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(48.dp),
+                        .padding(horizontal = 56.dp, vertical = 48.dp),
                 ) {
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text = video?.title.orEmpty(),
                         color = TvColors.textDefault,
@@ -365,108 +380,132 @@ fun PlayerScreenContent(releaseId: ReleaseId, episodeId: EpisodeId?) {
                         maxLines = 1,
                     )
                     if (!video?.subtitle.isNullOrEmpty()) {
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = video?.subtitle.orEmpty(),
-                            color = TvColors.textSecond,
-                            fontSize = 18.sp,
+                            color = TvColors.textDefault.copy(alpha = 0.85f),
+                            fontSize = 16.sp,
                             maxLines = 1,
                         )
                     }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(20.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.offset(x = (-12).dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(32.dp),
                     ) {
-                        Text(
-                            text = formatTime(position),
-                            color = TvColors.textDefault,
-                            fontSize = 14.sp,
-                        )
-                        TvProgressBar(
-                            progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(6.dp),
-                        )
-                        Text(
-                            text = formatTime(duration),
-                            color = TvColors.textDefault,
-                            fontSize = 14.sp,
-                        )
+                        PlayerActionButton(
+                            contentDescription = "Предыдущая серия",
+                            onClick = {
+                                viewModel.onPrevClick(exoPlayer.currentPosition)
+                                interactionTick++
+                            },
+                        ) { focused ->
+                            Icon(
+                                imageVector = TvIcons.SkipPrevious,
+                                contentDescription = null,
+                                tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        PlayerActionButton(
+                            contentDescription = if (exoPlayer.isPlaying) "Пауза" else "Смотреть",
+                            onClick = {
+                                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                interactionTick++
+                            },
+                            focusRequester = playFocus,
+                        ) { focused ->
+                            Icon(
+                                imageVector = if (exoPlayer.isPlaying) TvIcons.Pause else TvIcons.PlayArrow,
+                                contentDescription = null,
+                                tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+                        PlayerActionButton(
+                            contentDescription = "Следующая серия",
+                            onClick = {
+                                viewModel.onNextClick(exoPlayer.currentPosition)
+                                interactionTick++
+                            },
+                        ) { focused ->
+                            Icon(
+                                imageVector = TvIcons.SkipNext,
+                                contentDescription = null,
+                                tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(16.dp))
+                    TvProgressBar(
+                        progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp),
+                    )
                     Spacer(Modifier.height(16.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.offset(x = (-12).dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(32.dp),
                         ) {
-                            TvIconButton(
-                                icon = TvIcons.SkipPrevious,
-                                contentDescription = "Предыдущая серия",
-                                onClick = {
-                                    viewModel.onPrevClick(exoPlayer.currentPosition)
-                                    interactionTick++
-                                },
-                            )
-                            TvIconButton(
-                                icon = if (exoPlayer.isPlaying) TvIcons.Pause else TvIcons.PlayArrow,
-                                contentDescription = if (exoPlayer.isPlaying) "Пауза" else "Смотреть",
-                                onClick = {
-                                    if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-                                    interactionTick++
-                                },
-                                focusRequester = playFocus,
-                            )
-                            TvIconButton(
-                                icon = TvIcons.SkipNext,
-                                contentDescription = "Следующая серия",
-                                onClick = {
-                                    viewModel.onNextClick(exoPlayer.currentPosition)
-                                    interactionTick++
-                                },
-                            )
-                            Spacer(Modifier.width(16.dp))
-                            TvButton(
-                                text = quality.toLabel(),
-                                onClick = {
-                                    viewModel.onQualityClick(exoPlayer.currentPosition)
-                                },
-                                modifier = Modifier.onFocusChanged { if (it.isFocused) lastControlFocus = qualityFocus },
+                            PlayerActionButton(
+                                contentDescription = "Качество: ${quality.toLabel()}",
+                                onClick = { viewModel.onQualityClick(exoPlayer.currentPosition) },
                                 focusRequester = qualityFocus,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
-                                ),
-                            )
-                            TvButton(
-                                text = if (speed == null || speed == 1.0f) "1x" else "${speed}x",
+                                onFocused = { lastControlFocus = qualityFocus },
+                            ) { focused ->
+                                val iconRes = when (quality) {
+                                    PlayerQuality.SD -> R.drawable.ic_quality_sd_base
+                                    PlayerQuality.HD -> R.drawable.ic_quality_hd_base
+                                    else -> R.drawable.ic_quality_full_hd_base
+                                }
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = null,
+                                    tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            PlayerActionButton(
+                                contentDescription = "Скорость воспроизведения",
                                 onClick = viewModel::onSpeedClick,
-                                modifier = Modifier.onFocusChanged { if (it.isFocused) lastControlFocus = speedFocus },
                                 focusRequester = speedFocus,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
-                                ),
-                            )
-                            TvButton(
-                                text = "Серии",
-                                icon = TvIcons.PlaylistPlay,
-                                onClick = {
-                                    viewModel.onEpisodesClick(exoPlayer.currentPosition)
-                                },
-                                modifier = Modifier.onFocusChanged { if (it.isFocused) lastControlFocus = episodesFocus },
+                                onFocused = { lastControlFocus = speedFocus },
+                            ) { focused ->
+                                Icon(
+                                    imageVector = TvIcons.Speed,
+                                    contentDescription = null,
+                                    tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            PlayerActionButton(
+                                contentDescription = "Выбрать серию",
+                                onClick = { viewModel.onEpisodesClick(exoPlayer.currentPosition) },
                                 focusRequester = episodesFocus,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
-                                ),
-                            )
+                                onFocused = { lastControlFocus = episodesFocus },
+                            ) { focused ->
+                                Icon(
+                                    imageVector = TvIcons.PlaylistPlay,
+                                    contentDescription = null,
+                                    tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
                         }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = "${formatTime(position)} / ${formatTime(duration)}",
+                            color = Color(0xFFB2EEEE),
+                            fontSize = 12.sp,
+                        )
                     }
                 }
             }
@@ -491,7 +530,6 @@ fun PlayerScreenContent(releaseId: ReleaseId, episodeId: EpisodeId?) {
                         preferencesHolder.playerSkipsTimer.value = true
                     },
                     focusRequester = skipFocus,
-                    primary = true,
                 )
                 TvButton(
                     text = "Смотреть",
@@ -512,15 +550,48 @@ private fun PlayerQuality?.toLabel(): String = when (this) {
     null -> "Качество"
 }
 
+@Composable
+private fun PlayerActionButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    onFocused: () -> Unit = {},
+    content: @Composable (focused: Boolean) -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.12f else 1f, label = "playerActionScale")
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(if (focused) TvColors.buttonBackgroundFocused else Color.Transparent)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .clickable(onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        content(focused)
+    }
+}
+
 private fun formatTime(ms: Long): String {
     val totalSeconds = (ms / 1000).coerceAtLeast(0)
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60
     return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
+        "$hours:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
     } else {
-        "%02d:%02d".format(minutes, seconds)
+        "$minutes:${seconds.toString().padStart(2, '0')}"
     }
 }
 

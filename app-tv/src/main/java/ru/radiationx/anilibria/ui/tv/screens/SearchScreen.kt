@@ -1,5 +1,7 @@
 package ru.radiationx.anilibria.ui.tv.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,10 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,9 +43,11 @@ import ru.radiationx.anilibria.ui.tv.EmptyMessage
 import ru.radiationx.anilibria.ui.tv.LocalGuidedRouter
 import ru.radiationx.anilibria.ui.tv.LocalTvBackground
 import ru.radiationx.anilibria.ui.tv.ObserveLifecycle
+import ru.radiationx.anilibria.ui.tv.RequestFocusOnResume
 import ru.radiationx.anilibria.ui.tv.TvButton
 import ru.radiationx.anilibria.ui.tv.TvColors
 import ru.radiationx.anilibria.ui.tv.TvIcons
+import ru.radiationx.anilibria.ui.tv.TvSearchOrb
 
 @Composable
 fun SearchScreenContent() {
@@ -65,7 +75,6 @@ fun SearchScreenContent() {
 
     LaunchedEffect(Unit) {
         background.clearGradient()
-        yearFocus.requestFocus()
     }
     LaunchedEffect(guidedStack.size) {
         if (guidedStack.isNotEmpty()) {
@@ -78,77 +87,68 @@ fun SearchScreenContent() {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 16.dp),
+                .height(112.dp)
+                .padding(horizontal = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Каталог",
-                    color = TvColors.textDefault,
-                    fontSize = 34.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                TvButton(
-                    text = "Поиск",
-                    icon = TvIcons.Search,
-                    onClick = cardsViewModel::onSearchClick,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SearchFilterButton(
-                    text = year.orEmpty(),
-                    onClick = {
-                        lastFilterFocus = yearFocus
-                        formViewModel.onYearClick()
-                    },
-                    focusRequester = yearFocus,
-                )
-                SearchFilterButton(
-                    text = season.orEmpty(),
-                    onClick = {
-                        lastFilterFocus = seasonFocus
-                        formViewModel.onSeasonClick()
-                    },
-                    focusRequester = seasonFocus,
-                )
-                SearchFilterButton(
-                    text = genre.orEmpty(),
-                    onClick = {
-                        lastFilterFocus = genreFocus
-                        formViewModel.onGenreClick()
-                    },
-                    focusRequester = genreFocus,
-                )
-                SearchFilterButton(
-                    text = sort.orEmpty(),
-                    onClick = {
-                        lastFilterFocus = sortFocus
-                        formViewModel.onSortClick()
-                    },
-                    focusRequester = sortFocus,
-                )
-                SearchFilterButton(
-                    text = completed.orEmpty(),
-                    onClick = {
-                        lastFilterFocus = completedFocus
-                        formViewModel.onOnlyCompletedClick()
-                    },
-                    focusRequester = completedFocus,
-                )
-            }
+            TvSearchOrb(onClick = cardsViewModel::onSearchClick)
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "Каталог",
+                color = TvColors.textDefault,
+                fontSize = 44.sp,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 60.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SearchFilterButton(
+                text = year.orEmpty(),
+                onClick = {
+                    lastFilterFocus = yearFocus
+                    formViewModel.onYearClick()
+                },
+                focusRequester = yearFocus,
+            )
+            SearchFilterButton(
+                text = season.orEmpty(),
+                onClick = {
+                    lastFilterFocus = seasonFocus
+                    formViewModel.onSeasonClick()
+                },
+                focusRequester = seasonFocus,
+            )
+            SearchFilterButton(
+                text = genre.orEmpty(),
+                onClick = {
+                    lastFilterFocus = genreFocus
+                    formViewModel.onGenreClick()
+                },
+                focusRequester = genreFocus,
+            )
+            SearchFilterButton(
+                text = sort.orEmpty(),
+                onClick = {
+                    lastFilterFocus = sortFocus
+                    formViewModel.onSortClick()
+                },
+                focusRequester = sortFocus,
+            )
+            SearchFilterButton(
+                text = completed.orEmpty(),
+                onClick = {
+                    lastFilterFocus = completedFocus
+                    formViewModel.onOnlyCompletedClick()
+                },
+                focusRequester = completedFocus,
+            )
         }
         Box(
             modifier = Modifier
@@ -161,6 +161,7 @@ fun SearchScreenContent() {
                 CardsGridContent(
                     items = cards,
                     columns = 6,
+                    autoFocus = true,
                     onCardFocused = { background.applyCard(it) },
                     onCardClick = { cardsViewModel.onLibriaCardClick(it) },
                     onLinkClick = { cardsViewModel.onLinkCardClick() },
@@ -186,11 +187,20 @@ fun SearchFilterButton(
     onClick: () -> Unit,
     focusRequester: FocusRequester? = null,
 ) {
-    TvButton(
-        text = text,
-        onClick = onClick,
-        focusRequester = focusRequester,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        fontSize = 14,
-    )
+    var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(if (focused) Color(0x33FFFFFF) else Color.Transparent)
+            .onFocusChanged { focused = it.isFocused }
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            color = TvColors.textDefault,
+            fontSize = 14.sp,
+        )
+    }
 }

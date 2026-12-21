@@ -43,4 +43,10 @@ class GuidedRouter {
     fun finishGuidedChain() {
         stack.clear()
     }
+
+    fun restore(entries: List<GuidedStackEntry>) {
+        stack.clear()
+        stack.addAll(entries)
+        nextId = (entries.maxOfOrNull { it.id } ?: 0L) + 1L
+    }
 }

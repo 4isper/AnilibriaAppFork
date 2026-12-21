@@ -67,4 +67,10 @@ class TvRouter {
             stack.add(root)
         }
     }
+
+    fun restore(entries: List<TvStackEntry>) {
+        stack.clear()
+        stack.addAll(entries)
+        nextId = (entries.maxOfOrNull { it.id } ?: 0L) + 1L
+    }
 }

@@ -56,6 +56,7 @@ import ru.radiationx.anilibria.screen.details.DetailRecommendsViewModel
 import ru.radiationx.anilibria.screen.details.DetailRelatedViewModel
 import ru.radiationx.anilibria.screen.details.DetailsViewModel
 import ru.radiationx.anilibria.ui.tv.CardsRow
+import ru.radiationx.anilibria.ui.tv.LocalGuidedRouter
 import ru.radiationx.anilibria.ui.tv.LocalTvBackground
 import ru.radiationx.anilibria.ui.tv.ObserveLifecycle
 import ru.radiationx.anilibria.ui.tv.TvButton
@@ -163,26 +164,27 @@ private fun DetailHeader(
             )
         }
     }
+    val guidedRouter = LocalGuidedRouter.current
     LaunchedEffect(details?.id, details?.hasViewed, details?.hasEpisodes) {
         val current = details ?: return@LaunchedEffect
         delay(60)
-        if (current.hasViewed) {
-            continueFocus.requestFocus()
-        } else if (current.hasEpisodes) {
-            playFocus.requestFocus()
+        if (guidedRouter.stack.isEmpty()) {
+            if (current.hasViewed) {
+                continueFocus.requestFocus()
+            } else if (current.hasEpisodes) {
+                playFocus.requestFocus()
+            }
         }
         delay(120)
         scrollState.scrollTo(0)
     }
 
 
-    Box(
-        modifier = modifier.padding(horizontal = 48.dp),
-    ) {
+    Box(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 48.dp, bottom = 24.dp),
+                .padding(start = 56.dp, end = 56.dp, top = 48.dp, bottom = 138.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -238,7 +240,7 @@ private fun DetailHeader(
                                 )
                                 Spacer(Modifier.width(2.dp))
                                 Icon(
-                                    imageVector = if (details.isFavorite) TvIcons.Favorite else TvIcons.FavoriteBorder,
+                                    imageVector = if (details.isFavorite) TvIcons.Star else TvIcons.StarBorder,
                                     contentDescription = null,
                                     tint = TvColors.textDefault,
                                     modifier = Modifier.size(18.dp),
@@ -261,64 +263,32 @@ private fun DetailHeader(
                             )
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x22FFFFFF))
-                            .padding(16.dp),
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(
-                            text = details.description,
-                            color = TvColors.textDefault.copy(alpha = 0.8f),
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
-                            maxLines = 6,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x0FFFFFFF))
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = details.description,
+                                color = TvColors.textDefault.copy(alpha = 0.8f),
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
-                }
-
-                if (details != null) {
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 24.dp)
-                            .focusRestorer()
-                            .focusGroup(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        if (details.hasViewed) {
-                            TvButton(
-                                text = "Продолжить",
-                                onClick = onContinueClick,
-                                focusRequester = continueFocus,
-                            )
-                        }
-                        if (details.hasEpisodes) {
-                            TvButton(
-                                text = "Смотреть",
-                                onClick = onPlayClick,
-                                focusRequester = playFocus,
-                            )
-                        }
-                        TvButton(
-                            text = if (details.isFavorite) "Убрать из избранного" else "Добавить в избранное",
-                            onClick = onFavoriteClick,
-                        )
-                        if (details.hasEpisodes || details.hasViewed) {
-                            TvIconButton(
-                                icon = TvIcons.MoreVert,
-                                contentDescription = "Другие действия",
-                                onClick = onOtherClick,
-                                size = 44.dp,
-                            )
-                        }
-                    }
                 }
             }
 
@@ -326,11 +296,9 @@ private fun DetailHeader(
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(bottom = 72.dp)
                         .aspectRatio(260f / 370f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(TvColors.cardBackground)
-                        .border(0.dp, Color.Transparent, RoundedCornerShape(8.dp)),
+                        .background(TvColors.cardBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (poster != null) {
@@ -345,13 +313,51 @@ private fun DetailHeader(
             }
         }
 
+        if (details != null) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 56.dp, bottom = 72.dp)
+                    .focusRestorer()
+                    .focusGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (details.hasViewed) {
+                    TvButton(
+                        text = "Продолжить",
+                        onClick = onContinueClick,
+                        focusRequester = continueFocus,
+                    )
+                }
+                if (details.hasEpisodes) {
+                    TvButton(
+                        text = "Смотреть",
+                        onClick = onPlayClick,
+                        focusRequester = playFocus,
+                    )
+                }
+                TvButton(
+                    text = if (details.isFavorite) "Убрать из избранного" else "Добавить в избранное",
+                    onClick = onFavoriteClick,
+                )
+                if (details.hasEpisodes || details.hasViewed) {
+                    TvIconButton(
+                        icon = TvIcons.MoreVert,
+                        contentDescription = "Другие действия",
+                        onClick = onOtherClick,
+                    )
+                }
+            }
+        }
+
         if (state.updateProgress && !state.loadingProgress) {
             CircularProgressIndicator(
                 color = TvColors.textDefault,
                 strokeWidth = 2.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 56.dp)
+                    .padding(bottom = 72.dp)
                     .size(28.dp),
             )
         }
@@ -361,7 +367,7 @@ private fun DetailHeader(
             tint = TvColors.textDefault.copy(alpha = 0.75f),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp)
+                .padding(bottom = 28.dp)
                 .size(28.dp),
         )
     }

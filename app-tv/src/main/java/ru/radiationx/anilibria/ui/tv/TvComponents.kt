@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +66,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,16 +91,21 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.common.BaseCardsViewModel
@@ -123,6 +130,51 @@ val TvMinimalBringIntoViewSpec: BringIntoViewSpec = object : BringIntoViewSpec {
             offset < 0f && trailing > containerSize -> 0f
             abs(offset) < abs(trailing - containerSize) -> offset
             else -> trailing - containerSize
+        }
+    }
+}
+
+/** Приостанавливает корутину, пока владелец жизненного цикла не перейдёт в RESUMED. */
+suspend fun LifecycleOwner.awaitResumed() {
+    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+    suspendCancellableCoroutine { continuation ->
+        lateinit var observer: LifecycleEventObserver
+        observer = LifecycleEventObserver { source, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                source.lifecycle.removeObserver(observer)
+                if (continuation.isActive) continuation.resume(Unit)
+            }
+        }
+        lifecycle.addObserver(observer)
+        continuation.invokeOnCancellation { lifecycle.removeObserver(observer) }
+    }
+}
+
+/**
+ * Запрашивает фокус на [focusRequester] после того, как активити перейдёт в RESUMED и пройдёт
+ * первый кадр. Нужно для autoFocus при восстановлении после process death: в onCreate окно
+ * ещё не имеет фокуса, и немедленный requestFocus() теряется.
+ */
+@Composable
+fun RequestFocusOnResume(
+    focusRequester: FocusRequester,
+    enabled: Boolean = true,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val inGuidedOverlay = LocalInGuidedOverlay.current
+    val guidedRouter = LocalGuidedRouter.current
+    LaunchedEffect(enabled, lifecycleOwner, focusRequester, inGuidedOverlay) {
+        if (!enabled) return@LaunchedEffect
+        var requested = false
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!requested) {
+                requested = true
+                withFrameNanos { }
+                // Основной экран под восстановленным guided-оверлеем не должен перехватывать фокус.
+                if (inGuidedOverlay || guidedRouter.stack.isEmpty()) {
+                    focusRequester.requestFocus()
+                }
+            }
         }
     }
 }
@@ -192,40 +244,64 @@ fun rememberUrlImage(url: String?): ImageBitmap? {
 }
 
 @Composable
+fun TvSearchOrb(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .size(60.dp)
+            .clip(CircleShape)
+            .background(TvColors.accent)
+            .onFocusChanged { focused = it.isFocused }
+            .border(2.dp, if (focused) TvColors.contrastIcon else Color.Transparent, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = TvIcons.Search,
+            contentDescription = "Поиск",
+            tint = TvColors.contrastIcon,
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+@Composable
 fun TvButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     primary: Boolean = false,
+    outlined: Boolean = false,
     icon: ImageVector? = null,
     focusRequester: FocusRequester? = null,
     autoFocus: Boolean = false,
-    fontSize: Int = 14,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    fontSize: Int = 16,
+    letterSpacing: TextUnit = 0.4.sp,
+    cornerRadius: Dp = 24.dp,
+    focusScale: Float = 1.1f,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "tvButtonScale")
+    val scale by animateFloatAsState(if (focused) focusScale else 1f, label = "tvButtonScale")
     val background = when {
-        !enabled -> TvColors.buttonBackground.copy(alpha = 0.04f)
-        focused && primary -> TvColors.accent
-        focused -> TvColors.contrastIcon
-        primary -> TvColors.accent.copy(alpha = 0.85f)
+        !enabled -> TvColors.buttonBackground.copy(alpha = 0.4f)
+        primary -> TvColors.accent
+        focused -> TvColors.buttonBackgroundFocused
+        outlined -> Color.Transparent
         else -> TvColors.buttonBackground
     }
     val contentColor = when {
-        !enabled -> TvColors.textSecond.copy(alpha = 0.4f)
-        focused && !primary -> TvColors.windowBackground
+        !enabled -> TvColors.textSecond.copy(alpha = 0.5f)
         primary -> TvColors.contrastIcon
+        focused -> TvColors.buttonContentFocused
+        outlined -> TvColors.textDefault
         else -> TvColors.textDefault
     }
-    val borderColor = when {
-        !enabled -> TvColors.divider.copy(alpha = 0.4f)
-        focused -> TvColors.contrastIcon
-        primary -> TvColors.accent
-        else -> TvColors.divider
-    }
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -234,7 +310,13 @@ fun TvButton(
             }
             .clip(shape)
             .background(background)
-            .border(1.dp, borderColor, shape)
+            .then(
+                if (outlined && !focused) {
+                    Modifier.border(1.dp, TvColors.textDefault.copy(alpha = 0.55f), shape)
+                } else {
+                    Modifier
+                }
+            )
             .onFocusChanged { focused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
@@ -252,17 +334,18 @@ fun TvButton(
                 Spacer(Modifier.width(6.dp))
             }
             Text(
-                text = text,
+                text = text.uppercase(),
                 color = contentColor,
                 fontSize = fontSize.sp,
                 fontWeight = FontWeight.Medium,
+                letterSpacing = letterSpacing,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
     if (autoFocus && focusRequester != null) {
-        LaunchedEffect(autoFocus) { focusRequester.requestFocus() }
+        RequestFocusOnResume(focusRequester)
     }
 }
 
@@ -287,8 +370,7 @@ fun TvIconButton(
                 scaleY = scale
             }
             .clip(CircleShape)
-            .background(if (focused) TvColors.contrastIcon else TvColors.buttonBackground)
-            .border(1.dp, if (focused) TvColors.contrastIcon else TvColors.divider, CircleShape)
+            .background(if (focused) TvColors.buttonBackgroundFocused else TvColors.buttonBackground)
             .onFocusChanged { focused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
@@ -298,12 +380,12 @@ fun TvIconButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (focused) TvColors.windowBackground else TvColors.textDefault,
+            tint = if (focused) TvColors.buttonContentFocused else TvColors.textDefault,
             modifier = Modifier.size(size * 0.5f),
         )
     }
     if (autoFocus && focusRequester != null) {
-        LaunchedEffect(autoFocus) { focusRequester.requestFocus() }
+        RequestFocusOnResume(focusRequester)
     }
 }
 
@@ -321,8 +403,8 @@ fun TvCard(
     val width = if (isYoutube) 330.dp else 130.dp
     val height = 185.dp
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "tvCardScale")
-    val shape = RoundedCornerShape(4.dp)
+    val scale by animateFloatAsState(if (focused) 1.15f else 1f, label = "tvCardScale")
+    val shape = RectangleShape
     if (item is LinkCard) {
         LaunchedEffect(item) { onLinkBind() }
     }
@@ -338,11 +420,6 @@ fun TvCard(
             }
             .clip(shape)
             .background(TvColors.cardBackground)
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = if (focused) TvColors.contrastIcon else Color.Transparent,
-                shape = shape,
-            )
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
@@ -366,10 +443,10 @@ fun TvCard(
 
             is LinkCard -> {
                 Icon(
-                    imageVector = TvIcons.PlaylistPlay,
+                    imageVector = TvIcons.ArrowForward,
                     contentDescription = item.title,
                     tint = TvColors.contrastIcon,
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(48.dp),
                 )
             }
 
@@ -392,7 +469,7 @@ fun TvCard(
         }
     }
     if (autoFocus && focusRequester != null) {
-        LaunchedEffect(autoFocus) { focusRequester.requestFocus() }
+        RequestFocusOnResume(focusRequester)
     }
 }
 
@@ -405,7 +482,7 @@ fun CardDescription(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 48.dp, vertical = 8.dp),
+            .padding(horizontal = 56.dp, vertical = 8.dp),
     ) {
         if (title.isNotEmpty()) {
             Text(
@@ -434,6 +511,7 @@ fun CardsRow(
     modifier: Modifier = Modifier,
     showTitle: Boolean = true,
     autoFocus: Boolean = false,
+    contentStartPadding: Dp = 48.dp,
     onCardFocused: (CardItem?) -> Unit = {},
 ) {
     val cards by viewModel.cardsData.collectAsStateWithLifecycle()
@@ -444,6 +522,7 @@ fun CardsRow(
         modifier = modifier,
         showTitle = showTitle,
         autoFocus = autoFocus,
+        contentStartPadding = contentStartPadding,
         onCardFocused = onCardFocused,
         onCardClick = { viewModel.onLibriaCardClick(it) },
         onLinkClick = { viewModel.onLinkCardClick() },
@@ -459,6 +538,7 @@ fun CardsRowContent(
     modifier: Modifier = Modifier,
     showTitle: Boolean = true,
     autoFocus: Boolean = false,
+    contentStartPadding: Dp = 48.dp,
     onCardFocused: (CardItem?) -> Unit = {},
     onCardClick: (LibriaCard) -> Unit = {},
     onLinkClick: () -> Unit = {},
@@ -479,7 +559,7 @@ fun CardsRowContent(
                 color = TvColors.textDefault,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 56.dp, end = 56.dp, top = 12.dp, bottom = 8.dp),
             )
         }
         LazyRow(
@@ -487,7 +567,7 @@ fun CardsRowContent(
                 .fillMaxWidth()
                 .height(214.dp)
                 .focusGroup(),
-            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(start = contentStartPadding, end = 48.dp, top = 10.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -538,6 +618,7 @@ fun TvRowsList(
     modifier: Modifier = Modifier,
     showTitles: Boolean = true,
     autoFocus: Boolean = true,
+    contentStartPadding: Dp = 48.dp,
     onCardFocused: (CardItem?) -> Unit = {},
     onFirstCardSelected: (CardItem?) -> Unit = onCardFocused,
 ) {
@@ -557,6 +638,7 @@ fun TvRowsList(
                 viewModel = item.second,
                 showTitle = showTitles,
                 autoFocus = autoFocus && index == 0,
+                contentStartPadding = contentStartPadding,
                 onCardFocused = onCardFocused,
             )
         }
@@ -583,9 +665,9 @@ fun CardsGridContent(
             modifier = Modifier
                 .fillMaxSize()
                 .focusGroup(),
-            contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 16.dp, bottom = 120.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = PaddingValues(start = 66.dp, end = 66.dp, top = 32.dp, bottom = 120.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             itemsIndexed(items, key = { index, item -> "${item.getId()}_$index" }) { index, item ->
                 Box(
@@ -720,16 +802,37 @@ fun GuidedScaffold(
     translucent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (translucent) {
+        // Вариант для плеера/фильтров/доп. действий (Leanback AppTheme.Player.LeanbackWizard):
+        // затемнение текущего экрана + правая панель со списком действий без заголовка.
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color(0x33000000)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.375f)
+                    .background(TvColors.cardBackground)
+                    .padding(horizontal = 16.dp, vertical = 48.dp),
+                verticalArrangement = Arrangement.Center,
+                content = content,
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxSize()
-            .background(if (translucent) TvColors.windowBackground.copy(alpha = 0.85f) else TvColors.windowBackground)
-            .padding(horizontal = 64.dp, vertical = 64.dp),
+            .background(TvColors.cardBackground)
+            .padding(start = 56.dp, end = 24.dp, top = 56.dp, bottom = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier
-                .weight(0.62f)
+                .weight(1f)
                 .padding(end = 32.dp),
         ) {
             Text(
@@ -739,7 +842,7 @@ fun GuidedScaffold(
                 fontWeight = FontWeight.Normal,
             )
             if (description.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = description,
                     color = TvColors.textSecond,
@@ -750,7 +853,7 @@ fun GuidedScaffold(
         }
         Column(
             modifier = Modifier
-                .weight(0.38f)
+                .width(316.dp)
                 .fillMaxHeight()
                 .padding(vertical = 48.dp),
             verticalArrangement = Arrangement.Center,
@@ -774,11 +877,11 @@ fun GuidedActionRow(
     autoFocus: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(2.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 2.dp)
             .clip(shape)
             .background(
                 when {
@@ -787,15 +890,10 @@ fun GuidedActionRow(
                     else -> Color.Transparent
                 }
             )
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = if (focused) TvColors.contrastIcon else Color.Transparent,
-                shape = shape,
-            )
             .onFocusChanged { focused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconRes != null) {
@@ -858,7 +956,7 @@ fun GuidedActionRow(
         }
     }
     if (autoFocus && focusRequester != null) {
-        LaunchedEffect(autoFocus) { focusRequester.requestFocus() }
+        RequestFocusOnResume(focusRequester)
     }
 }
 
@@ -941,7 +1039,7 @@ fun TvTextField(
         ),
     )
     if (autoFocus && focusRequester != null) {
-        LaunchedEffect(autoFocus) { focusRequester.requestFocus() }
+        RequestFocusOnResume(focusRequester)
     }
 }
 

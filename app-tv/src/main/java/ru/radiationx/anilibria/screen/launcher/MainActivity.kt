@@ -13,11 +13,16 @@ import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.contentprovider.suggestions.SuggestionsContentProvider
+import ru.radiationx.anilibria.navigation.TvNavigationState
 import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.ui.tv.TvApp
 import ru.radiationx.data.entity.domain.types.ReleaseId
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        private const val KEY_NAVIGATION_STATE = "tv_navigation_state"
+    }
 
     private val viewModel: AppLauncherViewModel by viewModel()
 
@@ -38,6 +43,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (savedInstanceState != null && router.stack.isEmpty() && guidedRouter.stack.isEmpty()) {
+            restoreNavigation(savedInstanceState)
+        }
+
         if (savedInstanceState == null || router.stack.isEmpty()) {
             viewModel.coldLaunch()
         }
@@ -48,6 +57,18 @@ class MainActivity : ComponentActivity() {
                 guidedRouter = guidedRouter,
             )
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_NAVIGATION_STATE, TvNavigationState.encode(router, guidedRouter))
+    }
+
+    private fun restoreNavigation(savedInstanceState: Bundle) {
+        val state = savedInstanceState.getString(KEY_NAVIGATION_STATE) ?: return
+        val snapshot = TvNavigationState.decode(state) ?: return
+        router.restore(snapshot.mainStack)
+        guidedRouter.restore(snapshot.guidedStack)
     }
 
     override fun onNewIntent(intent: Intent) {

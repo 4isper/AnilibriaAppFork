@@ -73,6 +73,8 @@ val LocalGuidedRouter = staticCompositionLocalOf<GuidedRouter> {
     error("GuidedRouter is not provided")
 }
 
+val LocalInGuidedOverlay = staticCompositionLocalOf { false }
+
 @Composable
 fun TvApp(
     router: TvRouter,
@@ -142,6 +144,7 @@ fun TvApp(
                         CompositionLocalProvider(
                             LocalViewModelStoreOwner provides owner,
                             LocalTvBackground provides background,
+                            LocalInGuidedOverlay provides true,
                         ) {
                             GuidedHost(guidedEntry.screen)
                         }

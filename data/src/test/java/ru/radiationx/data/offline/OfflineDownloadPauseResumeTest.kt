@@ -72,6 +72,9 @@ class OfflineDownloadPauseResumeTest {
 
         @Volatile
         var failureMessage: String = "Сеть недоступна"
+
+        @Volatile
+        var httpErrorCode: Int? = null
         private val data = ByteArray(segmentSize) { index -> index.toByte() }
 
         override suspend fun get(url: String, args: Map<String, String>): String = playlist
@@ -79,6 +82,18 @@ class OfflineDownloadPauseResumeTest {
         override suspend fun getRaw(url: String, args: Map<String, String>): Response {
             if (failingAll || failingPaths.any { url.contains(it) }) {
                 throw IOException(failureMessage)
+            }
+            httpErrorCode?.let { code ->
+                throw ru.radiationx.data.system.HttpException(
+                    code,
+                    "server error",
+                    Response.Builder()
+                        .request(Request.Builder().url(url).build())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(code)
+                        .message("server error")
+                        .build(),
+                )
             }
             segmentRequests += url
             val body: ResponseBody = if (slow) {
@@ -558,6 +573,140 @@ class OfflineDownloadPauseResumeTest {
             val state = manager.downloads.value.map { "${it.episodeTitle}:${it.status}:${it.progress}:${it.error}" }
             throw AssertionError("timeout, downloads=$state", e)
         }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `http 404 fails immediately without retries and is not auto-resumable`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-http-404").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        client.httpErrorCode = 404
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(5_000L, 5_000L))
+        manager.enqueue(request)
+
+        val failed = withTimeout(2_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertEquals("Ошибка сервера (404)", failed.error)
+        assertTrue(!failed.autoResume)
+        assertTrue(client.segmentRequests.isEmpty())
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `http 500 is retried with backoff and resumes on network available`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-http-500").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        client.httpErrorCode = 500
+        val manager = manager(client, tempDir, retryDelaysMs = listOf(30L, 30L))
+        manager.enqueue(request)
+
+        val failed = withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.FAILED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertEquals("Ошибка сервера (500)", failed.error)
+        assertTrue(failed.autoResume)
+
+        client.httpErrorCode = null
+        manager.onNetworkAvailable()
+        val completed = withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+                .first { it.episodeId == request.episodeId }
+        }
+        assertEquals(100, completed.progress)
+        assertEquals(2, client.segmentRequests.size)
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `completed download exposes local playlist and ignores retry resume pause`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-local-uri").toFile()
+        val client = FakeClient(playlist(2), segmentSize = 64 * 1024, slow = false)
+        val manager = manager(client, tempDir)
+        manager.enqueue(request)
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.COMPLETED } }
+                .first()
+        }
+        val record = manager.downloads.value.single()
+        val localFile = requireNotNull(manager.localPlaylistFile(record))
+        assertTrue(localFile.exists())
+        assertTrue(localFile.readText().contains("seg_00001.ts"))
+
+        manager.retry(request.episodeId)
+        manager.resume(request.episodeId)
+        manager.pause(request.episodeId)
+        assertEquals(OfflineDownloadStatus.COMPLETED, manager.downloads.value.single().status)
+        assertEquals(2, client.segmentRequests.size)
+
+        manager.remove(request.episodeId)
+        assertTrue(manager.downloads.value.isEmpty())
+        assertNull(manager.localPlaylistFile(record))
+        assertTrue(!localFile.exists())
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `cancel removes active download files and lets next queued download start`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-cancel-next").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        val second = downloadRequest("2")
+        manager.enqueue(request)
+        manager.enqueue(second)
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == request.episodeId && it.status == OfflineDownloadStatus.DOWNLOADING } }
+                .first()
+        }
+        manager.cancel(request.episodeId)
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.any { it.episodeId == second.episodeId && it.status == OfflineDownloadStatus.DOWNLOADING } }
+                .first()
+        }
+        assertEquals(listOf(second.episodeId), manager.downloads.value.map { it.episodeId })
+        manager.cancelAllActive()
+        assertTrue(manager.downloads.value.isEmpty())
+        withTimeout(3_000) {
+            while (File(tempDir, "7/42.1_hd").exists() || File(tempDir, "7/2.1_hd").exists()) {
+                delay(20)
+            }
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `increasing parallel limit starts queued downloads concurrently`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-limit-up").toFile()
+        val client = FakeClient(playlist(4), segmentSize = 64 * 1024, slow = true)
+        val manager = manager(client, tempDir)
+        manager.enqueue(downloadRequest("1"))
+        manager.enqueue(downloadRequest("2"))
+        manager.enqueue(downloadRequest("3"))
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.count { it.status == OfflineDownloadStatus.DOWNLOADING } == 1 }
+                .first()
+        }
+
+        manager.setParallelLimit(3)
+        withTimeout(5_000) {
+            manager.downloads
+                .filter { list -> list.count { it.status == OfflineDownloadStatus.DOWNLOADING } == 3 }
+                .first()
+        }
+        manager.pauseAllActive()
+        assertTrue(manager.downloads.value.all { it.status == OfflineDownloadStatus.PAUSED })
         tempDir.deleteRecursively()
     }
 }

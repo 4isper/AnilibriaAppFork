@@ -25,6 +25,19 @@ val hasReleaseSigningConfig = releaseSigningProperties.all {
     !localProperties.getProperty(it).isNullOrBlank()
 }
 
+// Имя приложения в именах собранных APK — константой (как в ContactsApp).
+val appFileName = "AniLiberty_TV"
+val appVersionName = libs.versions.tv.version.name.get()
+
+fun git(vararg args: String): String =
+    providers.exec {
+        workingDir(rootProject.rootDir)
+        commandLine("git", *args)
+    }.standardOutput.asText.get().trim()
+
+val commitCount = git("rev-list", "--count", "HEAD").toInt()
+val commitHash = git("rev-parse", "--short", "HEAD")
+
 android {
     namespace = "ru.radiationx.anilibria"
 
@@ -80,37 +93,30 @@ android {
     }
 }
 
+// Имя APK: AniLiberty_TV-<variant>-<versionName>-<commitCount>-<commitHash>.apk —
+// вариант, версия и коммит видны без открывания build/outputs.
 androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        val inputApkName = buildString {
-            append("${project.name}-")
-            variant.productFlavors.forEach { (dimension, flavor) ->
-                append("${flavor}-")
-            }
-            variant.buildType?.also { append(it) }
-            append(".apk")
-        }
-        val inputApkPath = buildString {
-            append("outputs/apk/")
-            variant.flavorName?.also { append("$it/") }
-            variant.buildType?.also { append("$it/") }
-            append(inputApkName)
-        }
-        val inputPath = project.layout.buildDirectory.file(inputApkPath).get().asFile
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val apkName = "$appFileName-${variant.name}-$appVersionName-$commitCount-$commitHash.apk"
+            output.outputFileName.set(apkName)
 
-        val appName = "AniLiberty_TV"
-        val versionName = variant.outputs[0].versionName.get()
-        val outputApkName = "${appName}_v${versionName}.apk"
-
-        val buildName = variant.name.capitalize()
-        tasks.register<Copy>("copy${buildName}Apk") {
-            description = "Copies $buildName APK to another folder"
-            group = "custom"
-            from(inputPath) {
-                rename { outputApkName }
+            if (variant.buildType == "release") {
+                val buildName = variant.name.replaceFirstChar { it.uppercase() }
+                val inputPath = project.layout.buildDirectory
+                    .file("outputs/apk/${variant.flavorName}/${variant.buildType}/$apkName")
+                    .get()
+                    .asFile
+                tasks.register<Copy>("copy${buildName}Apk") {
+                    description = "Copies $buildName APK to another folder"
+                    group = "custom"
+                    from(inputPath) {
+                        rename { apkName }
+                    }
+                    into("${rootProject.rootDir}/release-apks/")
+                    dependsOn(tasks.named("assemble$buildName"))
+                }
             }
-            into("${rootProject.rootDir}/release-apks/")
-            dependsOn(tasks.named("assemble$buildName"))
         }
     }
 }

@@ -24,6 +24,8 @@ Debug-сборка не требует приватных ключей подп�
 ./gradlew :media-mobile:assembleDebug :app-mobile:assembleDebug :app-tv:assembleDebug
 ```
 
+Имя собранного APK: `AniLiberty-<variant>-<version>-<commitCount>-<commitHash>.apk` (у TV — `AniLiberty_TV-...`), например `AniLiberty-storeDebug-<version>-<commitCount>-<commitHash>.apk`. Задачи `copy<Variant>Apk` для release-вариантов копируют APK с тем же именем в `release-apks/`.
+
 JVM-тесты и покрытие (JaCoCo, отчёты в `build/reports/jacoco/jacocoTestReport/`):
 
 ```shell

@@ -32,8 +32,4 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
-
-
-    implementation(libs.cicerone)
-
 }

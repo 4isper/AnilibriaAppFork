@@ -24,6 +24,13 @@ Debug-сборка не требует приватных ключей подп�
 ./gradlew :media-mobile:assembleDebug :app-mobile:assembleDebug :app-tv:assembleDebug
 ```
 
+JVM-тесты и покрытие (JaCoCo, отчёты в `build/reports/jacoco/jacocoTestReport/`):
+
+```shell
+./gradlew :data:testDebugUnitTest :app-mobile:testAppDebugUnitTest :app-tv:testAppDebugUnitTest
+./gradlew :data:jacocoTestReport :app-mobile:jacocoTestReport :app-tv:jacocoTestReport
+```
+
 # Лицензия #
 Исходный код распостраняется под лицензией GPL v3
 

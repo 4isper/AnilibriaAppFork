@@ -699,20 +699,7 @@ class ReleaseInfoViewModel constructor(
             return
         }
         val hasKodik = episodes.any { it.type == ReleaseEpisodeItemType.KODIK }
-        val online = episodes.filter { it.type == ReleaseEpisodeItemType.ONLINE }
-        val options = if (hasKodik) {
-            PlayerQuality.entries.toList()
-        } else {
-            PlayerQuality.entries.filter { quality ->
-                online.any { episode ->
-                    when (quality) {
-                        PlayerQuality.SD -> episode.hasSd
-                        PlayerQuality.HD -> episode.hasHd
-                        PlayerQuality.FULLHD -> episode.hasFullHd
-                    }
-                }
-            }
-        }
+        val options = batchDownloadQualityOptions(episodes)
         if (options.isEmpty()) return
         batchPendingEpisodes = episodes
         batchDownloadSheet.value = BatchDownloadSheetState(
@@ -746,52 +733,50 @@ class ReleaseInfoViewModel constructor(
     ) {
         val release = currentData ?: return
         val kodik = _kodikState.value
-        val existingByEpisode = offlineDownloadManager.downloads.value.associateBy { it.episodeId }
-        episodes.forEach { episodeState ->
-            val existing = existingByEpisode[episodeState.id]
-            if (existing != null && (existing.isPlayable || existing.isActive)) return@forEach
-            when (episodeState.type) {
-                ReleaseEpisodeItemType.KODIK -> {
-                    val link = kodik.links[episodeState.id]?.takeIf { it.isNotBlank() } ?: return@forEach
+        val skipIds = offlineDownloadManager.downloads.value
+            .filter { it.isPlayable || it.isActive }
+            .map { it.episodeId }
+            .toSet()
+        val onlineEpisodes = release.episodes.associateBy { it.id }
+        val episodeTitles = episodes.associate { it.id to it.title }
+        val plans = planReleaseBatchDownloads(
+            episodes = episodes,
+            preferred = preferred,
+            kodikLinks = kodik.links,
+            onlineEpisodes = onlineEpisodes,
+            skipEpisodeIds = skipIds,
+        )
+        plans.forEach { plan ->
+            when (plan) {
+                is BatchDownloadPlan.Kodik -> {
                     // Поток резолвится уже в очереди (OfflineStreamRefresher по embedLink)
                     offlineDownloadManager.enqueue(
                         OfflineDownloadRequest(
-                            episodeId = episodeState.id,
+                            episodeId = plan.episodeId,
                             releaseId = release.id,
                             releaseTitle = release.title.orEmpty(),
                             releasePoster = release.poster,
-                            episodeTitle = episodeState.title,
+                            episodeTitle = episodeTitles[plan.episodeId].orEmpty(),
                             quality = preferred,
                             sourceUrl = "",
-                            embedLink = link,
+                            embedLink = plan.embedLink,
                         )
                     )
                 }
 
-                ReleaseEpisodeItemType.ONLINE -> {
-                    val quality = chooseOnlineDownloadQuality(
-                        preferred = preferred,
-                        hasSd = episodeState.hasSd,
-                        hasHd = episodeState.hasHd,
-                        hasFullHd = episodeState.hasFullHd,
-                    ) ?: return@forEach
-                    val episode = release.episodes.find { it.id == episodeState.id } ?: return@forEach
-                    val url = episode.qualityInfo.getUrlFor(quality)?.takeIf { it.isNotBlank() }
-                        ?: return@forEach
+                is BatchDownloadPlan.Online -> {
                     offlineDownloadManager.enqueue(
                         OfflineDownloadRequest(
-                            episodeId = episode.id,
+                            episodeId = plan.episodeId,
                             releaseId = release.id,
                             releaseTitle = release.title.orEmpty(),
                             releasePoster = release.poster,
-                            episodeTitle = episode.title.orEmpty(),
-                            quality = quality,
-                            sourceUrl = url,
+                            episodeTitle = onlineEpisodes[plan.episodeId]?.title.orEmpty(),
+                            quality = plan.quality,
+                            sourceUrl = plan.url,
                         )
                     )
                 }
-
-                else -> Unit
             }
         }
     }

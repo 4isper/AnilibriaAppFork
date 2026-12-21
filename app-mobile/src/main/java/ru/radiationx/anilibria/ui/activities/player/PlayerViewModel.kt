@@ -2,10 +2,13 @@ package ru.radiationx.anilibria.ui.activities.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,12 +22,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import ru.radiationx.anilibria.ui.activities.player.di.SharedPlayerData
 import ru.radiationx.anilibria.ui.activities.player.mappers.toDataState
 import ru.radiationx.anilibria.ui.activities.player.mappers.toPlayerRelease
 import ru.radiationx.anilibria.ui.activities.player.mappers.toState
 import ru.radiationx.anilibria.ui.activities.player.models.LoadingState
-import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
 import ru.radiationx.anilibria.ui.activities.player.models.PlayerAction
 import ru.radiationx.anilibria.ui.activities.player.models.PlayerData
 import ru.radiationx.anilibria.ui.activities.player.models.PlayerDataState
@@ -32,15 +37,22 @@ import ru.radiationx.anilibria.ui.activities.player.models.PlayerRelease
 import ru.radiationx.data.datasource.holders.EpisodesCheckerHolder
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
+import ru.radiationx.data.entity.domain.kodik.KodikPlayEpisode
+import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
+import ru.radiationx.data.entity.domain.kodik.KodikStreamException
 import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.release.QualityInfo
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.mapper.toQualityInfo
 import ru.radiationx.data.interactors.ReleaseInteractor
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.OfflineDownloadManager
 import ru.radiationx.data.repository.HistoryRepository
 import ru.radiationx.data.repository.KodikRepository
 import ru.radiationx.shared.ktx.coRunCatching
+import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class PlayerViewModel constructor(
@@ -51,12 +63,15 @@ class PlayerViewModel constructor(
     private val preferencesHolder: PreferencesHolder,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val kodikRepository: KodikRepository,
+    private val kodikPlaybackStorage: KodikPlaybackStorage,
 ) : ViewModel() {
 
     companion object {
         private val seekThreshold = TimeUnit.SECONDS.toMillis(10)
-    }
 
+        /** Сколько серий Kodik резолвим параллельно при сборке плейлиста. */
+        private const val KODIK_PLAYLIST_CONCURRENCY = 6
+    }
 
     private val _episodeId = sharedPlayerData.episodeId
     val episodeId = _episodeId.asStateFlow()
@@ -69,6 +84,10 @@ class PlayerViewModel constructor(
 
     private val _actions = MutableSharedFlow<PlayerAction>()
     val actions = _actions.asSharedFlow()
+
+    /** Сессия Kodik-плеера и закэшированные потоки серий (в рамках текущего запроса). */
+    private var kodikSessionRequest: KodikPlayRequest? = null
+    private val kodikResolved = ConcurrentHashMap<EpisodeId, QualityInfo>()
 
     init {
         combine(
@@ -106,8 +125,13 @@ class PlayerViewModel constructor(
             }
             .launchIn(viewModelScope)
 
-        sharedPlayerData.onEpisodeSelected.onEach {
-            playEpisode(it)
+        sharedPlayerData.onEpisodeSelected.onEach { selectedId ->
+            val kodikRequest = sharedPlayerData.kodikRequest
+            if (kodikRequest != null) {
+                selectKodikEpisode(kodikRequest, selectedId)
+            } else {
+                playEpisode(selectedId)
+            }
         }.launchIn(viewModelScope)
     }
 
@@ -126,9 +150,21 @@ class PlayerViewModel constructor(
     }
 
     @OptIn(DelicateCoroutinesApi::class)
-    fun saveEpisodeSeek(episodeId: EpisodeId, seek: Long) {
-        // Позиции Kodik-серий не пишем в хранилище просмотров AniLiberty
-        if (sharedPlayerData.kodikRequest != null) return
+    fun saveEpisodeSeek(episodeId: EpisodeId, seek: Long, duration: Long? = null) {
+        val kodikRequest = sharedPlayerData.kodikRequest
+        if (kodikRequest != null) {
+            // Позицию Kodik-серии храним отдельно, не трогая историю AniLiberty
+            if (seek <= 0L) return
+            val existing = kodikPlaybackStorage.get(episodeId)
+            val durationMs = duration?.takeIf { it > 0L } ?: existing?.durationMs ?: 0L
+            if (durationMs > 0L && seek >= durationMs - seekThreshold) {
+                // серия фактически досмотрена — начнём заново в следующий раз
+                kodikPlaybackStorage.remove(episodeId)
+            } else {
+                kodikPlaybackStorage.save(episodeId, KodikPlaybackPosition(seek, durationMs))
+            }
+            return
+        }
         GlobalScope.launch {
             releaseInteractor.setAccessSeek(episodeId, seek)
         }
@@ -137,12 +173,30 @@ class PlayerViewModel constructor(
     private fun playEpisode(episodeId: EpisodeId) {
         launchWithData { data ->
             val quality = preferencesHolder.playerQuality.value
-            val access = episodesCheckerHolder.getEpisode(episodeId)
+            val isKodik = sharedPlayerData.kodikRequest != null
+            val access = if (isKodik) null else episodesCheckerHolder.getEpisode(episodeId)
             val offline = offlineUrls()
             val episodeStates = data.episodes.map { it.toState(quality, offline[it.id]) }
-            val action = PlayerAction.PlayEpisode(episodeStates, episodeId, access?.seek ?: 0)
+            val startSeek = if (isKodik) {
+                kodikResumeSeek(episodeId)
+            } else {
+                access?.seek ?: 0L
+            }
+            val action = PlayerAction.PlayEpisode(episodeStates, episodeId, startSeek)
             _actions.emit(action)
         }
+    }
+
+    /** Позиция продолжения Kodik-серии (0, если не смотрели или уже досмотрена). */
+    private fun kodikResumeSeek(episodeId: EpisodeId, duration: Long? = null): Long {
+        val saved = kodikPlaybackStorage.get(episodeId) ?: return 0L
+        val knownDuration = duration?.takeIf { it > 0L } ?: saved.durationMs
+        val finished = knownDuration > 0L && saved.positionMs >= knownDuration - seekThreshold
+        if (finished) {
+            kodikPlaybackStorage.remove(episodeId)
+            return 0L
+        }
+        return saved.positionMs.coerceAtLeast(0L)
     }
 
     /** Карта `episodeId -> file:// URI` скачанных серий: они играют с локального файла. */
@@ -156,6 +210,20 @@ class PlayerViewModel constructor(
 
     fun onEpisodeTransition(episodeId: EpisodeId, duration: Long) {
         _episodeId.value = episodeId
+        val kodikRequest = sharedPlayerData.kodikRequest
+        if (kodikRequest != null) {
+            val episode = _dataState.value.data?.getEpisode(episodeId)
+            if (episode == null || episode.qualityInfo.available.isEmpty()) {
+                // Автопереход на нерезолвленную серию — резолвим её и запускаем
+                loadData(episodeId)
+                return
+            }
+            viewModelScope.launch {
+                val seek = kodikResumeSeek(episodeId, duration)
+                _actions.emit(PlayerAction.Play(seek))
+            }
+            return
+        }
         viewModelScope.launch {
             val access = episodesCheckerHolder.getEpisode(episodeId)
             val accessSeek = access?.seek
@@ -175,8 +243,8 @@ class PlayerViewModel constructor(
         _dataJob = viewModelScope.launch {
             _dataState.update { LoadingState(loading = true) }
             val kodikRequest = sharedPlayerData.kodikRequest
-            if (kodikRequest != null && kodikRequest.episodeId == episodeId) {
-                loadKodikData(kodikRequest)
+            if (kodikRequest != null && kodikRequest.episodes.any { it.episodeId == episodeId }) {
+                loadKodikData(kodikRequest, episodeId)
                 return@launch
             }
             coRunCatching {
@@ -201,40 +269,120 @@ class PlayerViewModel constructor(
     }
 
     /**
-     * Нативное воспроизведение серии Kodik: резолвит embed-ссылку в прямые HLS-потоки
-     * и отдаёт их плееру как обычную серию с качествами SD/HD/FULLHD.
+     * Клик по серии в плейлисте Kodik: если серия уже зарезолвлена (или скачана) —
+     * играем сразу, иначе резолвим её и перезапускаем плейлист с нужной серии.
      */
-    private suspend fun loadKodikData(request: KodikPlayRequest) {
+    private fun selectKodikEpisode(request: KodikPlayRequest, episodeId: EpisodeId) {
+        if (request.episodes.none { it.episodeId == episodeId }) return
+        val episode = _dataState.value.data?.getEpisode(episodeId)
+        if (episode != null && episode.qualityInfo.available.isNotEmpty()) {
+            playEpisode(episodeId)
+        } else {
+            loadData(episodeId)
+        }
+    }
+
+    /**
+     * Нативное воспроизведение Kodik: резолвит embed-ссылки всего плейлиста озвучки
+     * в прямые HLS-потоки (текущая серия — обязательно, остальные параллельно с
+     * ограничением), чтобы работали плейлист-шит и автопереход серий как у AniLibria.
+     * Скачанные серии играют с локального плейлиста без обращения к сети.
+     */
+    private suspend fun loadKodikData(request: KodikPlayRequest, targetEpisodeId: EpisodeId) {
         coRunCatching {
-            // Скачанная серия играет с локального плейлиста без обращения к сети
-            val localUri = offlineDownloadManager.completedLocalUri(request.episodeId)
-            val qualityInfo = if (localUri != null) {
-                QualityInfo(urlSd = localUri, urlHd = null, urlFullHd = null)
-            } else {
-                kodikRepository.resolveStream(request.embedLink).toQualityInfo()
+            withContext(Dispatchers.Default) {
+                if (kodikSessionRequest != request) {
+                    kodikSessionRequest = request
+                    kodikResolved.clear()
+                }
+                val offline = offlineUrls()
+                val playlist = request.episodes
+                val target = playlist.firstOrNull { it.episodeId == targetEpisodeId }
+                    ?: throw KodikStreamException("Серия не найдена в плейлисте")
+                val targetQuality = resolveKodikQuality(target, offline, required = true)
+                    ?: throw KodikStreamException("Kodik не вернул доступные потоки")
+                val pending = playlist.filter {
+                    it.episodeId != targetEpisodeId && kodikQualityFor(it, offline) == null
+                }
+                if (pending.isNotEmpty()) {
+                    val semaphore = Semaphore(KODIK_PLAYLIST_CONCURRENCY)
+                    coroutineScope {
+                        pending.forEach { episode ->
+                            launch {
+                                semaphore.withPermit {
+                                    runCatching { resolveKodikQuality(episode, offline, required = false) }
+                                }
+                            }
+                        }
+                    }
+                }
+                val episodes = playlist.map { item ->
+                    val qualityInfo = if (item.episodeId == targetEpisodeId) {
+                        targetQuality
+                    } else {
+                        kodikQualityFor(item, offline)
+                            ?: QualityInfo(urlSd = null, urlHd = null, urlFullHd = null)
+                    }
+                    Episode(
+                        id = item.episodeId,
+                        title = item.title.ifBlank { "Серия" },
+                        qualityInfo = qualityInfo,
+                        updatedAt = null,
+                        skips = null,
+                    )
+                }
+                val release = PlayerRelease(
+                    id = targetEpisodeId.releaseId,
+                    name = request.releaseTitle.ifBlank { "Kodik" },
+                    episodes = episodes,
+                )
+                PlayerData(listOf(release))
             }
-            val episode = Episode(
-                id = request.episodeId,
-                title = request.episodeTitle.ifBlank { "Смотреть" },
-                qualityInfo = qualityInfo,
-                updatedAt = null,
-                skips = null,
-            )
-            val release = PlayerRelease(
-                id = request.episodeId.releaseId,
-                name = request.releaseTitle.ifBlank { "Kodik" },
-                episodes = listOf(episode),
-            )
-            PlayerData(listOf(release))
         }.onSuccess { data ->
-            timber.log.Timber.d("KodikStream: player data ready")
+            Timber.d(
+                "KodikStream: player data ready, episodes=%d, resolved=%d",
+                data.episodes.size,
+                data.episodes.count { it.qualityInfo.available.isNotEmpty() },
+            )
             _dataState.update { it.copy(data = data, error = null) }
-            playEpisode(request.episodeId)
+            playEpisode(targetEpisodeId)
         }.onFailure { error ->
-            timber.log.Timber.e(error, "KodikStream: player data failed")
+            Timber.e(error, "KodikStream: player data failed")
             _dataState.update { it.copy(error = error) }
         }
         _dataState.update { it.copy(loading = false) }
+    }
+
+    private fun kodikQualityFor(
+        episode: KodikPlayEpisode,
+        offline: Map<EpisodeId, String>,
+    ): QualityInfo? {
+        offline[episode.episodeId]?.let { localUri ->
+            return QualityInfo(urlSd = localUri, urlHd = null, urlFullHd = null)
+        }
+        return kodikResolved[episode.episodeId]
+    }
+
+    private suspend fun resolveKodikQuality(
+        episode: KodikPlayEpisode,
+        offline: Map<EpisodeId, String>,
+        required: Boolean,
+    ): QualityInfo? {
+        kodikQualityFor(episode, offline)?.let { return it }
+        return try {
+            val qualityInfo = kodikRepository.resolveStream(episode.embedLink).toQualityInfo()
+            if (qualityInfo.available.isNotEmpty()) {
+                kodikResolved[episode.episodeId] = qualityInfo
+                qualityInfo
+            } else {
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (required) throw e
+            null
+        }
     }
 
     private fun buildOfflinePlayerData(episodeId: EpisodeId): PlayerData? {
@@ -272,4 +420,3 @@ class PlayerViewModel constructor(
     }
 
 }
-

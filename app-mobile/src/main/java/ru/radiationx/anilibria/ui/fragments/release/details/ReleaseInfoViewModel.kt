@@ -40,6 +40,7 @@ import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.preferredQuality
+import ru.radiationx.data.entity.domain.kodik.KodikPlayEpisode
 import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
 import ru.radiationx.data.entity.domain.kodik.KodikRelease
 import ru.radiationx.data.entity.domain.release.Episode
@@ -65,6 +66,10 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
+
+/** Порядок серий Kodik для плейлиста и автоперехода: сезон, затем номер серии. */
+private val kodikEpisodeOrder: Comparator<ru.radiationx.data.entity.domain.kodik.KodikEpisode> =
+    compareBy({ it.season ?: 0 }, { it.number.toDoubleOrNull() ?: Double.MAX_VALUE }, { it.number })
 
 class ReleaseInfoViewModel constructor(
     private val argExtra: ReleaseExtra,
@@ -286,7 +291,7 @@ class ReleaseInfoViewModel constructor(
                 ?: "fallback_$index"
             val tag = "kodik_$translationKey"
             val episodes = if (item.episodes.isNotEmpty()) {
-                item.episodes.map { episode ->
+                item.episodes.sortedWith(kodikEpisodeOrder).map { episode ->
                     val episodeId = EpisodeId("$tag:${episode.season}:${episode.number}", releaseId)
                     links[episodeId] = episode.link
                     val fallbackTitle = buildString {
@@ -523,13 +528,24 @@ class ReleaseInfoViewModel constructor(
         release: Release,
         episodeState: ReleaseEpisodeItemState,
     ) {
-        val link = _kodikState.value.links[episodeState.id] ?: return
+        val kodik = _kodikState.value
+        val link = kodik.links[episodeState.id] ?: return
+        val tab = kodik.tabs.firstOrNull { tab -> tab.episodes.any { it.id == episodeState.id } }
+        val playlist = tab?.episodes.orEmpty().mapNotNull { episode ->
+            val episodeLink = kodik.links[episode.id]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            KodikPlayEpisode(
+                episodeId = episode.id,
+                title = episode.title,
+                embedLink = episodeLink,
+            )
+        }
         kodikPlayAction.set(
             KodikPlayRequest.create(
                 embedLink = link,
                 releaseTitle = release.title.orEmpty(),
                 episodeTitle = episodeState.title,
                 episodeId = episodeState.id,
+                playlist = playlist,
             )
         )
     }

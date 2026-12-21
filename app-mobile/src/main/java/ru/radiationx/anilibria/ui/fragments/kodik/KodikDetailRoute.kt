@@ -16,6 +16,7 @@ import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.ui.activities.player.VideoPlayerActivity
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.fragments.downloads.rememberNotificationPermissionRequest
+import ru.radiationx.data.entity.domain.kodik.KodikPlayEpisode
 import ru.radiationx.data.entity.domain.kodik.KodikPlayIds
 import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
 
@@ -51,6 +52,7 @@ fun KodikDetailRouteContent(
                             releaseTitle = state.title,
                             episodeTitle = episodeTitle,
                             episodeId = KodikPlayIds.episodeId(link, state.releaseId),
+                            playlist = buildKodikPlaylist(state),
                         ),
                     )
                 )
@@ -68,4 +70,28 @@ fun KodikDetailRouteContent(
             onDownloadDismiss = viewModel::onDownloadDismiss,
         )
     }
+}
+
+/** Упорядоченный плейлист выбранной озвучки для нативного плеера (плейлист и автопереход). */
+private fun buildKodikPlaylist(state: KodikDetailScreenState): List<KodikPlayEpisode> {
+    val selected = state.translations.firstOrNull { it.key == state.selectedTranslationKey }
+        ?: state.translations.firstOrNull()
+        ?: return emptyList()
+    if (selected.episodes.isNotEmpty()) {
+        return selected.episodes.map { episode ->
+            KodikPlayEpisode(
+                episodeId = KodikPlayIds.episodeId(episode.link, state.releaseId),
+                title = episode.title,
+                embedLink = episode.link,
+            )
+        }
+    }
+    val singleLink = selected.singleLink?.takeIf { it.isNotBlank() } ?: return emptyList()
+    return listOf(
+        KodikPlayEpisode(
+            episodeId = KodikPlayIds.episodeId(singleLink, state.releaseId),
+            title = state.title.ifBlank { "Смотреть" },
+            embedLink = singleLink,
+        )
+    )
 }

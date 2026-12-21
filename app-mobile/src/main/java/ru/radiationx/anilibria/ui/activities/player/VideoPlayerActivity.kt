@@ -207,12 +207,12 @@ class VideoPlayerActivity : BaseActivity() {
         playerView.timelineState
             .sample(10000)
             .filter { it.duration > 0 }
-            .map { it.position }
+            .map { it.position to it.duration }
             .distinctUntilChanged()
-            .onEach { position ->
+            .onEach { (position, duration) ->
                 val episode = playerView.playlistState.value.currentItem?.getEpisode()
                 if (episode != null) {
-                    viewModel.saveEpisodeSeek(episode.id, position)
+                    viewModel.saveEpisodeSeek(episode.id, position, duration)
                 }
             }
             .launchIn(lifecycleScope)
@@ -298,7 +298,7 @@ class VideoPlayerActivity : BaseActivity() {
         val timeline = playerView.timelineState.value.takeIf { it.duration > 0 }
         val episode = playerView.playlistState.value.currentItem?.getEpisode()
         if (timeline != null && episode != null) {
-            viewModel.saveEpisodeSeek(episode.id, timeline.position)
+            viewModel.saveEpisodeSeek(episode.id, timeline.position, timeline.duration)
         }
 
         playerView.setPlayer(null)

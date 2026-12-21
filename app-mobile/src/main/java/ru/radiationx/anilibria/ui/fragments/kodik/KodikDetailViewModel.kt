@@ -324,7 +324,11 @@ class KodikDetailViewModel constructor(
             val translationKey = release.translation?.id?.toString()
                 ?.takeIf { it.isNotBlank() && it != "0" }
                 ?: "translation_$index"
-            val episodes = release.episodes.map { episode ->
+            val episodes = release.episodes
+                .sortedWith(
+                    compareBy({ it.season ?: 0 }, { it.number.toDoubleOrNull() ?: Double.MAX_VALUE }, { it.number })
+                )
+                .map { episode ->
                 val episodeTitle = episode.title?.takeIf { it.isNotBlank() } ?: buildString {
                     if (release.seasons.size > 1 && episode.season != null) {
                         append("Сезон ${episode.season} • ")

@@ -93,7 +93,7 @@ android {
     }
 }
 
-// Имя APK: AniLiberty_TV-<variant>-<versionName>-<commitCount>-<commitHash>.apk —
+// Имя APK: AniLiberty_TV-<variant>-<version>-<commitCount>-<commitHash>.apk —
 // вариант, версия и коммит видны без открывания build/outputs.
 androidComponents {
     onVariants { variant ->

@@ -109,6 +109,8 @@ import ru.radiationx.data.repository.TeamsRepository
 import ru.radiationx.data.repository.YoutubeRepository
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.kodik.KodikDefaults
+import ru.radiationx.data.kodik.KodikPlaybackStorage
+import ru.radiationx.data.kodik.MoshiKodikPlaybackStorage
 import ru.radiationx.data.kodik.KodikStreamResolver
 import ru.radiationx.data.entity.mapper.urlForPlayerQuality
 import ru.radiationx.data.kodik.KodikTokenSource
@@ -118,6 +120,7 @@ import ru.radiationx.data.system.AppCookieJar
 import java.io.File
 
 private const val OFFLINE_DOWNLOADS_KEY = "data.offline_downloads"
+private const val KODIK_PLAYBACK_POSITIONS_KEY = "kodik.playback.positions"
 
 @Suppress("DEPRECATION")
 val dataModule: Module = module {
@@ -245,6 +248,14 @@ val dataModule: Module = module {
     }
 
     /* Офлайн-загрузки серий */
+    single<KodikPlaybackStorage> {
+        val preferences = get<SharedPreferences>(DataPreferencesQualifier)
+        MoshiKodikPlaybackStorage(
+            moshi = get(),
+            readRaw = { preferences.getString(KODIK_PLAYBACK_POSITIONS_KEY, null) },
+            writeRaw = { value -> preferences.edit().putString(KODIK_PLAYBACK_POSITIONS_KEY, value).apply() },
+        )
+    }
     single<OfflineDownloadStorage> {
         val preferences = get<SharedPreferences>(DataPreferencesQualifier)
         MoshiOfflineDownloadStorage(

@@ -1,3 +1,4 @@
+import org.gradle.testing.jacoco.tasks.JacocoReport
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
@@ -6,6 +7,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    jacoco
 }
 
 fun getDateTime(): String {
@@ -185,10 +187,51 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
     testImplementation(libs.koin.test)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+// Покрытие JVM unit-тестов: ./gradlew :app-mobile:jacocoTestReport
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "JVM unit-test coverage report (JaCoCo XML + HTML)"
+    dependsOn("testAppDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacocoTestReport/jacocoTestReport.xml"))
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacocoTestReport/html"))
+    }
+    val coverageExcludes = listOf(
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*_Factory.*",
+        "**/*_MembersInjector.*",
+        "**/Dagger*.*",
+        "**/di/**",
+        "**/*ComposableSingletons*.*",
+        "**/*\$\$serializer.*",
+        "**/*JsonAdapter.*",
+    )
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+    classDirectories.setFrom(
+        files(
+            layout.buildDirectory.dir("intermediates/built_in_kotlinc/appDebug/compileAppDebugKotlin/classes"),
+            layout.buildDirectory.dir("tmp/kotlin-classes/appDebug"),
+            layout.buildDirectory.dir("intermediates/javac/appDebug/compileAppDebugJavaWithJavac/classes"),
+        ).asFileTree.matching { exclude(coverageExcludes) }
+    )
+    executionData.setFrom(layout.buildDirectory.file("jacoco/testAppDebugUnitTest.exec"))
 }

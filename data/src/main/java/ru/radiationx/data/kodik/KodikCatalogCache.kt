@@ -2,6 +2,7 @@ package ru.radiationx.data.kodik
 
 import ru.radiationx.data.entity.domain.kodik.KodikPage
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Небольшой TTL-кэш страниц каталога/поиска Kodik: при повторном входе на вкладку
@@ -16,15 +17,23 @@ class KodikCatalogCache(
     private data class Entry(val page: KodikPage, val storedAt: Long)
 
     private val entries = ConcurrentHashMap<Pair<String, String?>, Entry>()
+    private val hits = AtomicLong(0)
+    private val misses = AtomicLong(0)
 
     fun get(query: String, nextPage: String?): KodikPage? {
         val key = key(query, nextPage)
-        val entry = entries[key] ?: return null
+        val entry = entries[key]
+        if (entry == null) {
+            misses.incrementAndGet()
+            return null
+        }
         val age = clock() - entry.storedAt
         if (age !in 0 until ttlMs) {
             entries.remove(key, entry)
+            misses.incrementAndGet()
             return null
         }
+        hits.incrementAndGet()
         return entry.page
     }
 
@@ -44,6 +53,12 @@ class KodikCatalogCache(
     fun clear() {
         entries.clear()
     }
+
+    fun stats(): CacheStats = CacheStats(
+        entries = entries.size,
+        hits = hits.get(),
+        misses = misses.get(),
+    )
 
     private fun key(query: String, nextPage: String?): Pair<String, String?> {
         return query.trim().lowercase() to nextPage?.trim()

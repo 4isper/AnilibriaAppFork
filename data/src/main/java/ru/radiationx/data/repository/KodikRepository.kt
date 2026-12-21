@@ -17,7 +17,9 @@ import ru.radiationx.data.entity.domain.kodik.ShikimoriMeta
 import ru.radiationx.data.entity.mapper.applyShikimoriMeta
 import ru.radiationx.data.entity.mapper.toDomainPage
 import ru.radiationx.data.entity.mapper.toMeta
+import ru.radiationx.data.kodik.KodikCacheStats
 import ru.radiationx.data.kodik.KodikCatalogCache
+import ru.radiationx.data.kodik.KodikMemoryCache
 import ru.radiationx.data.kodik.KodikMatcher
 import ru.radiationx.data.kodik.KodikStreamResolver
 import ru.radiationx.data.kodik.KodikTokenSource
@@ -38,14 +40,40 @@ class KodikRepository constructor(
         private const val SHIKIMORI_TIMEOUT_MS = 3500L
         private const val STREAM_CACHE_TTL_MS = 15 * 60 * 1000L
         private const val CATALOG_CACHE_TTL_MS = 5 * 60 * 1000L
+        private const val TRANSLATIONS_CACHE_TTL_MS = 30 * 60 * 1000L
+        private const val SHIKIMORI_CACHE_TTL_MS = 6 * 60 * 60 * 1000L
         private const val TOKEN_PARAM_REGEX = "([?&]token=)[^&]*"
         private val TOKEN_PARAM_PATTERN = Regex(TOKEN_PARAM_REGEX)
     }
 
-    private val translationsCache = ConcurrentHashMap<Int, List<KodikRelease>>()
-    private val shikimoriCache = ConcurrentHashMap<String, ShikimoriMeta>()
-    private val streamCache = ConcurrentHashMap<String, Pair<KodikStream, Long>>()
+    private val translationsCache = KodikMemoryCache<Int, List<KodikRelease>>(
+        ttlMs = TRANSLATIONS_CACHE_TTL_MS,
+        maxEntries = 100,
+    )
+    private val shikimoriCache = KodikMemoryCache<String, ShikimoriMeta>(
+        ttlMs = SHIKIMORI_CACHE_TTL_MS,
+        maxEntries = 200,
+    )
+    private val streamCache = KodikMemoryCache<String, KodikStream>(
+        ttlMs = STREAM_CACHE_TTL_MS,
+        maxEntries = 100,
+    )
     private val catalogCache = KodikCatalogCache(CATALOG_CACHE_TTL_MS)
+
+    /** Очистка всех in-memory кэшей Kodik (каталог, потоки, озвучки, Shikimori). */
+    fun clearMemoryCaches() {
+        catalogCache.clear()
+        streamCache.clear()
+        translationsCache.clear()
+        shikimoriCache.clear()
+    }
+
+    fun cacheStats(): KodikCacheStats = KodikCacheStats(
+        catalog = catalogCache.stats(),
+        streams = streamCache.stats(),
+        translations = translationsCache.stats(),
+        shikimori = shikimoriCache.stats(),
+    )
 
     private fun effectiveToken(saved: String): String {
         val value = saved.trim()
@@ -173,7 +201,7 @@ class KodikRepository constructor(
         year: Int?,
     ): List<KodikRelease> {
         if (!hasToken()) return emptyList()
-        translationsCache[releaseId]?.let { return it }
+        translationsCache.get(releaseId)?.let { return it }
         return withToken { token ->
             findTranslationsInternal(token, releaseId, names, year)
         }
@@ -202,7 +230,7 @@ class KodikRepository constructor(
             selected = KodikMatcher.selectTranslations(page.items, names, year)
             if (selected.isNotEmpty()) break
         }
-        translationsCache[releaseId] = selected
+        translationsCache.put(releaseId, selected)
         return selected
     }
 
@@ -296,19 +324,16 @@ class KodikRepository constructor(
      */
     suspend fun resolveStream(embedLink: String, force: Boolean = false): KodikStream {
         val key = embedLink.trim()
-        val now = System.currentTimeMillis()
         if (!force) {
-            streamCache[key]
-                ?.takeIf { (_, cachedAt) -> now - cachedAt in 0 until STREAM_CACHE_TTL_MS }
-                ?.let { return it.first }
+            streamCache.get(key)?.let { return it }
         }
         val stream = streamResolver.resolve(key)
-        streamCache[key] = stream to now
+        streamCache.put(key, stream)
         return stream
     }
 
     private suspend fun loadShikimoriMeta(shikimoriId: String): ShikimoriMeta? {
-        shikimoriCache[shikimoriId]?.let { return it }
+        shikimoriCache.get(shikimoriId)?.let { return it }
         // Shikimori — необязательное обогащение: не даём ему задерживать экран тайтла
         val result = withTimeoutOrNull(SHIKIMORI_TIMEOUT_MS) {
             shikimoriApi.getAnime(shikimoriId)
@@ -318,7 +343,7 @@ class KodikRepository constructor(
         val hasData = meta.poster != null || meta.description != null ||
             meta.genres.isNotEmpty() || meta.rating != null
         if (hasData) {
-            shikimoriCache[shikimoriId] = meta
+            shikimoriCache.put(shikimoriId, meta)
         }
         return meta
     }

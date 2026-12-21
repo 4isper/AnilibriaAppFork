@@ -96,4 +96,28 @@ class KodikCatalogCacheTest {
         assertEquals("a", small.get("q1", null)?.firstId())
         assertEquals("b", small.get("q2", null)?.firstId())
     }
+
+    @Test
+    fun `tracks hits misses and entries`() {
+        val fresh = KodikCatalogCache(ttlMs = 1_000L, clock = { now })
+        assertNull(fresh.get("", null))
+        fresh.put("", null, page("1"))
+        assertEquals("1", fresh.get("", null)?.firstId())
+        assertEquals("1", fresh.get("", null)?.firstId())
+        now = 1_000L
+        assertNull(fresh.get("", null))
+
+        val stats = fresh.stats()
+        assertEquals(0, stats.entries)
+        assertEquals(2L, stats.hits)
+        assertEquals(2L, stats.misses)
+    }
+
+    @Test
+    fun `clear removes entries`() {
+        cache.put("", null, page("1"))
+        cache.clear()
+        assertNull(cache.get("", null))
+        assertEquals(0, cache.stats().entries)
+    }
 }

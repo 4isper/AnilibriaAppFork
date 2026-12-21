@@ -90,6 +90,7 @@ import ru.radiationx.data.historyfile.HistoryFileRepository
 import ru.radiationx.data.migration.MigrationDataSource
 import ru.radiationx.data.migration.MigrationDataSourceImpl
 import ru.radiationx.data.notifications.NewEpisodesStorage
+import ru.radiationx.data.cache.AppCacheManager
 import ru.radiationx.data.player.PlayerCacheDataSourceProvider
 import ru.radiationx.data.player.PlayerDataSourceProvider
 import ru.radiationx.data.repository.AuthRepository
@@ -302,6 +303,7 @@ val dataModule: Module = module {
     /* Player */
     singleOf(::PlayerDataSourceProvider)
     singleOf(::PlayerCacheDataSourceProvider)
+    singleOf(::AppCacheManager)
 }
 
 class PreferencesProvider(

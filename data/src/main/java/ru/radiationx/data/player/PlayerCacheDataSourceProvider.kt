@@ -25,6 +25,18 @@ class PlayerCacheDataSourceProvider constructor(
         )
     }
 
+    /** Текущий объём медиа-кэша плеера на диске (байт). */
+    fun cacheSizeBytes(): Long = runCatching { cache.cacheSpace }.getOrDefault(0L)
+
+    /** Удаляет все записи медиа-кэша плеера (безопасно для SimpleCache). */
+    fun clearCache() {
+        runCatching {
+            cache.keys.toList().forEach { key ->
+                runCatching { cache.removeResource(key) }
+            }
+        }
+    }
+
     fun createCacheFactory(upstreamFactory: DataSource.Factory): DataSource.Factory {
         val cacheSink = CacheDataSink.Factory().setCache(cache)
         val downStreamFactory = FileDataSource.Factory()

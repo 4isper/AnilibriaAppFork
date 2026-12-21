@@ -67,9 +67,12 @@ import ru.radiationx.anilibria.navigation.AuthVkRoute
 import ru.radiationx.anilibria.navigation.CatalogRoute
 import ru.radiationx.anilibria.navigation.CatalogTabRoute
 import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.DownloadsRoute
 import ru.radiationx.anilibria.navigation.FavoritesTabRoute
 import ru.radiationx.anilibria.navigation.FeedTabRoute
 import ru.radiationx.anilibria.navigation.HistoryRoute
+import ru.radiationx.anilibria.navigation.KodikTabRoute
+import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.navigation.MainNavigator
 import ru.radiationx.anilibria.navigation.OtherTabRoute
 import ru.radiationx.anilibria.navigation.ReleaseRoute
@@ -93,9 +96,12 @@ import ru.radiationx.anilibria.ui.fragments.auth.vk.AuthVkRouteContent
 import ru.radiationx.anilibria.ui.fragments.configuring.ConfiguringScreen
 import ru.radiationx.anilibria.ui.fragments.configuring.ConfiguringViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.detail.DonationDetailRouteContent
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsRouteContent
 import ru.radiationx.anilibria.ui.fragments.favorites.FavoritesRouteContent
 import ru.radiationx.anilibria.ui.fragments.feed.FeedRouteContent
 import ru.radiationx.anilibria.ui.fragments.history.HistoryRouteContent
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikDetailRouteContent
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikRouteContent
 import ru.radiationx.anilibria.ui.fragments.other.OtherRouteContent
 import ru.radiationx.anilibria.ui.fragments.page.PageRouteContent
 import ru.radiationx.anilibria.ui.fragments.release.details.ReleaseRouteContent
@@ -239,6 +245,21 @@ fun MainApp(
         }
         entry<YoutubeTabRoute> {
             YoutubeRouteContent(reselectEvents = navigator.reselectEvents)
+        }
+        entry<KodikTabRoute> {
+            KodikRouteContent(
+                navigator = navigator,
+                reselectEvents = navigator.reselectEvents,
+            )
+        }
+        entry<KodikTitleRoute> { key ->
+            KodikDetailRouteContent(
+                route = key,
+                navigator = navigator,
+            )
+        }
+        entry<DownloadsRoute> {
+            DownloadsRouteContent(navigator = navigator)
         }
         entry<OtherTabRoute> {
             OtherRouteContent(navigator = navigator)

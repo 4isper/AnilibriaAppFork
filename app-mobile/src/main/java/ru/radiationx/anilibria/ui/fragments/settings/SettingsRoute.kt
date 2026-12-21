@@ -21,6 +21,7 @@ import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.anilibria.ui.navigation.koinGet
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.holders.PreferencesHolder
+import ru.radiationx.data.kodik.KodikDefaults
 
 /**
  * Экран настроек как маршрут Navigation 3 (бывший SettingsActivity).
@@ -76,7 +77,9 @@ fun SettingsRouteContent(
     val playerInactiveTimer by preferences.playerInactiveTimer.collectAsStateWithLifecycle()
     val playerAutoplay by preferences.playerAutoplay.collectAsStateWithLifecycle()
     val playerQuality by preferences.playerQuality.collectAsStateWithLifecycle()
+    val downloadQualityMode by preferences.downloadQuality.collectAsStateWithLifecycle()
     val playerTransport by preferences.playerTransport.collectAsStateWithLifecycle()
+    val kodikToken by preferences.kodikToken.collectAsStateWithLifecycle()
     val themeMode by appThemeController.observeMode()
         .collectAsStateWithLifecycle(initialValue = appThemeController.getMode())
 
@@ -89,8 +92,10 @@ fun SettingsRouteContent(
             playerInactiveTimer = playerInactiveTimer,
             playerAutoplay = playerAutoplay,
             playerQuality = playerQuality,
+            downloadQualityMode = downloadQualityMode,
             playerTransport = playerTransport,
             themeMode = themeMode,
+            kodikToken = kodikToken.trim().ifBlank { KodikDefaults.TOKENS.firstOrNull().orEmpty() },
             versionName = sharedBuildConfig.versionName,
             buildDate = sharedBuildConfig.buildDate,
             debug = BuildConfig.DEBUG,
@@ -113,11 +118,13 @@ fun SettingsRouteContent(
         onThemeSelect = appThemeController::setMode,
         onEpisodesReverseChange = { preferences.episodesIsReverse.value = it },
         onQualitySelect = { preferences.playerQuality.value = it },
+        onDownloadQualitySelect = { preferences.downloadQuality.value = it },
         onPlayerSkipsChange = { preferences.playerSkips.value = it },
         onPlayerSkipsTimerChange = { preferences.playerSkipsTimer.value = it },
         onPlayerInactiveTimerChange = { preferences.playerInactiveTimer.value = it },
         onPlayerAutoplayChange = { preferences.playerAutoplay.value = it },
         onTransportSelect = { preferences.playerTransport.value = it },
+        onKodikTokenChange = { preferences.kodikToken.value = it },
         onCheckUpdateClick = onCheckUpdateClick,
     )
 }

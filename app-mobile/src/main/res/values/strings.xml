@@ -7,6 +7,7 @@
     <string name="fragment_title_favorites">Избранное</string>
     <string name="fragment_title_youtube">YouTube</string>
     <string name="fragment_title_search">Поиск</string>
+    <string name="fragment_title_kodik">Kodik</string>
     <string name="fragment_title_schedule">Расписание</string>
     <string name="auth_sign_with">Войти через</string>
     <string name="or">или</string>

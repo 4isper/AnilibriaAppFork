@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,14 +20,18 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,12 +47,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.apptheme.AppThemeMode
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppComposeTheme
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
 
@@ -58,15 +66,17 @@ data class SettingsScreenState(
     val playerInactiveTimer: Boolean = false,
     val playerAutoplay: Boolean = true,
     val playerQuality: PlayerQuality = PlayerQuality.SD,
+    val downloadQualityMode: DownloadQualityMode = DownloadQualityMode.ASK,
     val playerTransport: PlayerTransport = PlayerTransport.OKHTTP,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val kodikToken: String = "",
     val versionName: String = "",
     val buildDate: String = "",
     val debug: Boolean = false,
 )
 
 private enum class SettingsSheet {
-    Theme, Quality, Transport
+    Theme, Quality, DownloadQuality, Transport
 }
 
 @Composable
@@ -78,16 +88,20 @@ fun SettingsScreen(
     onThemeSelect: (AppThemeMode) -> Unit,
     onEpisodesReverseChange: (Boolean) -> Unit,
     onQualitySelect: (PlayerQuality) -> Unit,
+    onDownloadQualitySelect: (DownloadQualityMode) -> Unit,
     onPlayerSkipsChange: (Boolean) -> Unit,
     onPlayerSkipsTimerChange: (Boolean) -> Unit,
     onPlayerInactiveTimerChange: (Boolean) -> Unit,
     onPlayerAutoplayChange: (Boolean) -> Unit,
     onTransportSelect: (PlayerTransport) -> Unit,
+    onKodikTokenChange: (String) -> Unit,
     onCheckUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
     var openedSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
+    var showKodikTokenDialog by rememberSaveable { mutableStateOf(false) }
+    var kodikTokenDraft by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -204,6 +218,35 @@ fun SettingsScreen(
             }
 
             item { PreferenceShadow(top = true, bottom = true) }
+            item { CategoryHeader("Загрузки") }
+            item {
+                SettingsClickRow(
+                    iconRes = R.drawable.ic_file_download,
+                    title = "Качество загрузок",
+                    summary = state.downloadQualityMode.summaryForRow(),
+                    onClick = { openedSheet = SettingsSheet.DownloadQuality },
+                )
+            }
+
+            item { PreferenceShadow(top = true, bottom = true) }
+            item { CategoryHeader("Источник Kodik") }
+            item {
+                SettingsClickRow(
+                    iconRes = R.drawable.ic_movie_24,
+                    title = "API-токен Kodik",
+                    summary = if (state.kodikToken.isBlank()) {
+                        "Не задан — каталог и дополнительные озвучки Kodik недоступны. Нажмите, чтобы указать токен."
+                    } else {
+                        "Токен задан — каталог и дополнительные озвучки Kodik доступны"
+                    },
+                    onClick = {
+                        kodikTokenDraft = state.kodikToken
+                        showKodikTokenDialog = true
+                    },
+                )
+            }
+
+            item { PreferenceShadow(top = true, bottom = true) }
             item { CategoryHeader("О программе") }
             item {
                 SettingsClickRow(
@@ -258,6 +301,24 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSheet.DownloadQuality -> SettingsRadioSheet(
+            title = "Качество загрузок",
+            onDismiss = { openedSheet = null },
+        ) {
+            DownloadQualityMode.entries.forEach { mode ->
+                SettingsRadioOption(
+                    iconRes = mode.optionIconRes(),
+                    title = mode.title(),
+                    summary = mode.summary(),
+                    selected = mode == state.downloadQualityMode,
+                    onClick = {
+                        onDownloadQualitySelect(mode)
+                        openedSheet = null
+                    },
+                )
+            }
+        }
+
         SettingsSheet.Transport -> SettingsRadioSheet(
             title = stringResource(R.string.pref_transport),
             onDismiss = { openedSheet = null },
@@ -275,6 +336,76 @@ fun SettingsScreen(
         }
 
         null -> Unit
+    }
+
+    if (showKodikTokenDialog) {
+        KodikTokenDialog(
+            value = kodikTokenDraft,
+            onValueChange = { kodikTokenDraft = it },
+            onDismiss = { showKodikTokenDialog = false },
+            onSave = {
+                onKodikTokenChange(kodikTokenDraft.trim())
+                showKodikTokenDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun KodikTokenDialog(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.divider),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "API-токен Kodik",
+                    color = colors.textPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Токен нужен для каталога, поиска и подбора дополнительных озвучек Kodik. По умолчанию используется встроенный публичный токен — здесь можно указать свой.",
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    placeholder = { Text("Вставьте токен", color = colors.textSecondary, fontSize = 14.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Отмена", color = colors.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = onSave) {
+                        Text("Сохранить", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -468,6 +599,7 @@ private fun SettingsRadioOption(
     selected: Boolean,
     onClick: () -> Unit,
     iconRes: Int? = null,
+    summary: String? = null,
 ) {
     val colors = LocalAppComposeColors.current
     Row(
@@ -488,12 +620,20 @@ private fun SettingsRadioOption(
                 Spacer(Modifier.size(12.dp))
             }
         }
-        Text(
-            text = title,
-            color = colors.textPrimary,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = colors.textPrimary,
+                fontSize = 16.sp,
+            )
+            if (summary != null) {
+                Text(
+                    text = summary,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                )
+            }
+        }
         RadioButton(
             selected = selected,
             onClick = null,
@@ -521,6 +661,33 @@ private fun PlayerQuality.iconRes(): Int = when (this) {
     PlayerQuality.SD -> R.drawable.ic_quality_sd_base
     PlayerQuality.HD -> R.drawable.ic_quality_hd_base
     PlayerQuality.FULLHD -> R.drawable.ic_quality_full_hd_base
+}
+
+private fun DownloadQualityMode.title(): String = when (this) {
+    DownloadQualityMode.ASK -> "Спрашивать каждый раз"
+    DownloadQualityMode.SD -> "480p"
+    DownloadQualityMode.HD -> "720p"
+    DownloadQualityMode.FULLHD -> "1080p"
+}
+
+private fun DownloadQualityMode.summary(): String = when (this) {
+    DownloadQualityMode.ASK -> "Показывать выбор качества при каждом скачивании"
+    DownloadQualityMode.SD -> "Скачивать сразу в 480p (минимальный размер)"
+    DownloadQualityMode.HD -> "Скачивать сразу в 720p"
+    DownloadQualityMode.FULLHD -> "Скачивать сразу в 1080p (если доступно)"
+}
+
+private fun DownloadQualityMode.summaryForRow(): String = when (this) {
+    DownloadQualityMode.ASK -> "Спрашивать каждый раз"
+    DownloadQualityMode.SD, DownloadQualityMode.HD, DownloadQualityMode.FULLHD ->
+        "Скачивать в ${title()} без вопросов"
+}
+
+private fun DownloadQualityMode.optionIconRes(): Int? = when (this) {
+    DownloadQualityMode.ASK -> null
+    DownloadQualityMode.SD -> R.drawable.ic_quality_sd_base
+    DownloadQualityMode.HD -> R.drawable.ic_quality_hd_base
+    DownloadQualityMode.FULLHD -> R.drawable.ic_quality_full_hd_base
 }
 
 private fun PlayerTransport.title(): String = when (this) {
@@ -553,6 +720,8 @@ private fun SettingsScreenPreview() {
             onPlayerInactiveTimerChange = {},
             onPlayerAutoplayChange = {},
             onTransportSelect = {},
+            onDownloadQualitySelect = {},
+            onKodikTokenChange = {},
             onCheckUpdateClick = {},
         )
     }

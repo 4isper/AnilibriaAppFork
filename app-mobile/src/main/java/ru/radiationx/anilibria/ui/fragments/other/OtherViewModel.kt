@@ -3,6 +3,7 @@ package ru.radiationx.anilibria.ui.fragments.other
 import ru.radiationx.anilibria.navigation.AppNavigator
 import ru.radiationx.anilibria.navigation.AuthMainRoute
 import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.DownloadsRoute
 import ru.radiationx.anilibria.navigation.HistoryRoute
 import ru.radiationx.anilibria.navigation.SettingsRoute
 import ru.radiationx.anilibria.navigation.StaticPageRoute
@@ -48,6 +49,7 @@ class OtherViewModel constructor(
         const val MENU_DONATE = 2
         const val MENU_SETTINGS = 3
         const val MENU_OTP_CODE = 4
+        const val MENU_DOWNLOADS = 5
     }
 
     private val _state = MutableStateFlow(ProfileScreenState())
@@ -66,6 +68,7 @@ class OtherViewModel constructor(
         )
     )
     private val allMainMenu = listOf(
+        OtherMenuItem(MENU_DOWNLOADS, "Загрузки", R.drawable.ic_file_download),
         OtherMenuItem(MENU_HISTORY, "История", R.drawable.ic_history),
         OtherMenuItem(MENU_TEAM, "Команда проекта", R.drawable.ic_account_multiple),
         OtherMenuItem(MENU_DONATE, "Поддержать", R.drawable.ic_gift)
@@ -119,6 +122,10 @@ class OtherViewModel constructor(
 
     fun onMenuClick(item: OtherMenuItemState) {
         when (item.id) {
+            MENU_DOWNLOADS -> {
+                navigator.navigate(DownloadsRoute)
+            }
+
             MENU_HISTORY -> {
                 navigator.navigate(HistoryRoute())
             }

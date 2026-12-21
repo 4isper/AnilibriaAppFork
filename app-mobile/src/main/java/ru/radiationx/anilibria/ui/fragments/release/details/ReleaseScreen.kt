@@ -61,6 +61,9 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
 import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheetState
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.anilibria.ui.compose.rememberScreenInsetsPadding
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsPage
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsScreenState
@@ -83,6 +86,14 @@ class ReleaseInfoActions(
     val onDescriptionExpandClick: () -> Unit,
     val onEpisodeClick: (ReleaseEpisodeItemState, PlayerQuality?) -> Unit,
     val onEpisodeLongClick: (ReleaseEpisodeItemState) -> Unit,
+    val onEpisodeDownloadClick: (ReleaseEpisodeItemState, PlayerQuality) -> Unit,
+    val onEpisodeDownloadCancel: (ReleaseEpisodeItemState) -> Unit,
+    val onEpisodeDownloadRemove: (ReleaseEpisodeItemState) -> Unit,
+    val onEpisodeDownloadResume: (ReleaseEpisodeItemState) -> Unit,
+    val onEpisodeDownloadQuickClick: (ReleaseEpisodeItemState) -> Unit,
+    val onKodikDownloadClick: (ReleaseEpisodeItemState) -> Unit,
+    val onKodikDownloadDismiss: () -> Unit,
+    val onKodikDownloadSelect: (KodikDownloadOption) -> Unit,
     val onEpisodeTabClick: (String) -> Unit,
     val onTorrentCancelClick: (TorrentId) -> Unit,
     val onWatchWebClick: () -> Unit,
@@ -129,6 +140,8 @@ class VkCommentsActions(
 fun ReleaseScreen(
     pagerState: ReleasePagerState,
     infoState: ReleaseDetailScreenState,
+    kodikDownloadSheet: KodikDownloadSheetState?,
+    downloadQualityMode: DownloadQualityMode,
     commentsState: VkCommentsScreenState,
     infoActions: ReleaseInfoActions,
     commentsActions: VkCommentsActions,
@@ -267,6 +280,16 @@ fun ReleaseScreen(
                     onDescriptionExpandClick = infoActions.onDescriptionExpandClick,
                     onEpisodeClick = infoActions.onEpisodeClick,
                     onEpisodeLongClick = infoActions.onEpisodeLongClick,
+                    onEpisodeDownloadClick = infoActions.onEpisodeDownloadClick,
+                    onEpisodeDownloadCancel = infoActions.onEpisodeDownloadCancel,
+                    onEpisodeDownloadRemove = infoActions.onEpisodeDownloadRemove,
+                    onEpisodeDownloadResume = infoActions.onEpisodeDownloadResume,
+                    onEpisodeDownloadQuickClick = infoActions.onEpisodeDownloadQuickClick,
+                    downloadQualityMode = downloadQualityMode,
+                    kodikDownloadSheet = kodikDownloadSheet,
+                    onKodikDownloadClick = infoActions.onKodikDownloadClick,
+                    onKodikDownloadDismiss = infoActions.onKodikDownloadDismiss,
+                    onKodikDownloadSelect = infoActions.onKodikDownloadSelect,
                     onEpisodeTabClick = infoActions.onEpisodeTabClick,
                     onTorrentCancelClick = infoActions.onTorrentCancelClick,
                     onWatchWebClick = infoActions.onWatchWebClick,

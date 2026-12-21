@@ -69,6 +69,7 @@ class NavigationUiTest {
             entry<FeedTabRoute> { TabScreen("tab-feed") }
             entry<FavoritesTabRoute> { TabScreen("tab-favorites") }
             entry<CatalogTabRoute> { TabScreen("tab-catalog") }
+            entry<KodikTabRoute> { TabScreen("tab-kodik") }
             entry<YoutubeTabRoute> { TabScreen("tab-youtube") }
             entry<OtherTabRoute> { TabScreen("tab-other") }
             entry<ReleaseRoute> { key -> ReleaseScreen(key) }

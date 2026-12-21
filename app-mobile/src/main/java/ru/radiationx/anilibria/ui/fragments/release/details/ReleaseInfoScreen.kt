@@ -73,9 +73,19 @@ import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.LocalAppComposeColors
 import ru.radiationx.anilibria.ui.compose.ReleaseHead
 import ru.radiationx.anilibria.ui.compose.rememberDrawableBitmap
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadControl
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummaryBar
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheet
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheetState
+import ru.radiationx.anilibria.ui.fragments.downloads.downloadQualityIconRes
+import ru.radiationx.anilibria.ui.fragments.downloads.downloadQualityLabel
+import ru.radiationx.anilibria.ui.fragments.downloads.qualityText
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.types.TorrentId
+import ru.radiationx.data.offline.OfflineDownloadStatus
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -90,6 +100,16 @@ fun ReleaseInfoScreen(
     onDescriptionExpandClick: () -> Unit,
     onEpisodeClick: (ReleaseEpisodeItemState, PlayerQuality?) -> Unit,
     onEpisodeLongClick: (ReleaseEpisodeItemState) -> Unit,
+    onEpisodeDownloadClick: (ReleaseEpisodeItemState, PlayerQuality) -> Unit,
+    onEpisodeDownloadCancel: (ReleaseEpisodeItemState) -> Unit,
+    onEpisodeDownloadRemove: (ReleaseEpisodeItemState) -> Unit,
+    onEpisodeDownloadResume: (ReleaseEpisodeItemState) -> Unit,
+    onEpisodeDownloadQuickClick: (ReleaseEpisodeItemState) -> Unit,
+    downloadQualityMode: DownloadQualityMode,
+    kodikDownloadSheet: KodikDownloadSheetState?,
+    onKodikDownloadClick: (ReleaseEpisodeItemState) -> Unit,
+    onKodikDownloadDismiss: () -> Unit,
+    onKodikDownloadSelect: (KodikDownloadOption) -> Unit,
     onEpisodeTabClick: (String) -> Unit,
     onTorrentCancelClick: (TorrentId) -> Unit,
     onWatchWebClick: () -> Unit,
@@ -122,6 +142,7 @@ fun ReleaseInfoScreen(
     var torrentActionId by remember { mutableStateOf<TorrentId?>(null) }
     var showUnauthDialog by rememberSaveable { mutableStateOf(false) }
     var fileDonateUrl by remember { mutableStateOf<String?>(null) }
+    var downloadSheetEpisode by remember { mutableStateOf<ReleaseEpisodeItemState?>(null) }
 
     LaunchedEffect(unauthEvent) {
         unauthEvent.collect { showUnauthDialog = true }
@@ -242,6 +263,12 @@ fun ReleaseInfoScreen(
             }
         }
 
+        screenState.downloadSummary?.let { summary ->
+            item(key = "downloads_summary") {
+                DownloadsSummaryBar(summary = summary)
+            }
+        }
+
         val tabs = releaseState.episodesTabs
         if (tabs.isNotEmpty()) {
             val selectedTag = modifiers.selectedEpisodesTabTag ?: tabs.firstOrNull()?.tag
@@ -266,6 +293,22 @@ fun ReleaseInfoScreen(
                     isEven = index % 2 == 0,
                     onClickEpisode = onEpisodeClick,
                     onLongClickEpisode = onEpisodeLongClick,
+                    onDownloadClick = { episodeState ->
+                        val isKodikRow = episodeState.type == ReleaseEpisodeItemType.KODIK
+                        val completed = episodeState.download?.status == OfflineDownloadStatus.COMPLETED
+                        val paused = episodeState.download?.status == OfflineDownloadStatus.PAUSED
+                        when {
+                            paused -> onEpisodeDownloadResume(episodeState)
+                            completed -> downloadSheetEpisode = episodeState
+                            isKodikRow -> onKodikDownloadClick(episodeState)
+                            downloadQualityMode == DownloadQualityMode.ASK -> {
+                                downloadSheetEpisode = episodeState
+                            }
+
+                            else -> onEpisodeDownloadQuickClick(episodeState)
+                        }
+                    },
+                    onDownloadCancel = onEpisodeDownloadCancel,
                 )
             }
             item(key = "shadow_episodes") { InfoShadow(double = true) }
@@ -330,6 +373,28 @@ fun ReleaseInfoScreen(
                 fileDonateUrl = null
                 onFileDownloadClick(url)
             },
+        )
+    }
+    downloadSheetEpisode?.let { episodeState ->
+        EpisodeDownloadSheet(
+            state = episodeState,
+            onDismiss = { downloadSheetEpisode = null },
+            onDownload = { quality ->
+                downloadSheetEpisode = null
+                onEpisodeDownloadClick(episodeState, quality)
+            },
+            onRemove = {
+                downloadSheetEpisode = null
+                onEpisodeDownloadRemove(episodeState)
+            },
+        )
+    }
+    kodikDownloadSheet?.let { sheet ->
+        KodikDownloadSheet(
+            state = sheet,
+            onDismiss = onKodikDownloadDismiss,
+            onSelect = onKodikDownloadSelect,
+            onRemove = onKodikDownloadDismiss,
         )
     }
 }
@@ -475,6 +540,8 @@ private fun EpisodeRow(
     isEven: Boolean,
     onClickEpisode: (ReleaseEpisodeItemState, PlayerQuality?) -> Unit,
     onLongClickEpisode: (ReleaseEpisodeItemState) -> Unit,
+    onDownloadClick: (ReleaseEpisodeItemState) -> Unit,
+    onDownloadCancel: (ReleaseEpisodeItemState) -> Unit,
 ) {
     val colors = LocalAppComposeColors.current
     val context = LocalContext.current
@@ -580,6 +647,91 @@ private fun EpisodeRow(
                 }
             }
         }
+        if (state.type == ReleaseEpisodeItemType.ONLINE || state.type == ReleaseEpisodeItemType.KODIK) {
+            DownloadControl(
+                state = state.download,
+                onStart = { onDownloadClick(state) },
+                onCancel = { onDownloadCancel(state) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EpisodeDownloadSheet(
+    state: ReleaseEpisodeItemState,
+    onDismiss: () -> Unit,
+    onDownload: (PlayerQuality) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val colors = LocalAppComposeColors.current
+    val download = state.download
+    val isCompleted = download?.status == OfflineDownloadStatus.COMPLETED
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+    ) {
+        Text(
+            text = state.title,
+            color = colors.textPrimary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        val subtitle = when {
+            isCompleted -> "Скачано в качестве ${download?.qualityText() ?: download?.quality?.downloadQualityLabel()} — доступно офлайн"
+            download?.status == OfflineDownloadStatus.FAILED ->
+                "Прошлая загрузка не удалась" + (download.error?.let { ": $it" } ?: "")
+
+            else -> "Выберите качество для скачивания"
+        }
+        Text(
+            text = subtitle,
+            color = colors.textSecondary,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+        )
+        val qualities = buildList {
+            if (state.hasSd) add(PlayerQuality.SD)
+            if (state.hasHd) add(PlayerQuality.HD)
+            if (state.hasFullHd) add(PlayerQuality.FULLHD)
+        }
+        if (isCompleted) {
+            InfoSheetRow(
+                iconRes = R.drawable.ic_baseline_delete_outline_24,
+                title = "Удалить загрузку",
+                tint = Color(0xFFCF6679),
+                onClick = onRemove,
+            )
+        }
+        if (qualities.isNotEmpty()) {
+            if (isCompleted) {
+                Text(
+                    text = "Скачать заново в качестве:",
+                    color = colors.textSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp),
+                )
+            }
+            qualities.forEach { quality ->
+                InfoSheetRow(
+                    iconRes = quality.downloadQualityIconRes(),
+                    title = quality.downloadQualityLabel(),
+                    onClick = { onDownload(quality) },
+                )
+            }
+        } else if (state.download?.status != OfflineDownloadStatus.COMPLETED) {
+            Text(
+                text = "Для этой серии нет доступных ссылок для скачивания",
+                color = colors.textSecondary,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

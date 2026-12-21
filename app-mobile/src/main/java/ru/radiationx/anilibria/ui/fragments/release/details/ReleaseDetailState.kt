@@ -2,6 +2,8 @@ package ru.radiationx.anilibria.ui.fragments.release.details
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import ru.radiationx.anilibria.model.DonationCardItemState
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsSummary
+import ru.radiationx.anilibria.ui.fragments.downloads.EpisodeDownloadUi
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.domain.types.TorrentId
@@ -12,6 +14,7 @@ data class ReleaseDetailScreenState(
     val modifiers: ReleaseDetailModifiersState = ReleaseDetailModifiersState(),
     val remindText: String? = null,
     val donationCardState: DonationCardItemState? = null,
+    val downloadSummary: DownloadsSummary? = null,
 )
 
 data class EpisodesTabState(
@@ -76,10 +79,11 @@ data class ReleaseEpisodeItemState(
     val actionColorRes: Int?,
     val actionIconRes: Int?,
     val hasActionUrl: Boolean,
+    val download: EpisodeDownloadUi? = null,
 )
 
 enum class ReleaseEpisodeItemType {
-    ONLINE, SOURCE, EXTERNAL, RUTUBE
+    ONLINE, SOURCE, EXTERNAL, RUTUBE, KODIK
 }
 
 data class ReleaseTorrentItemState(

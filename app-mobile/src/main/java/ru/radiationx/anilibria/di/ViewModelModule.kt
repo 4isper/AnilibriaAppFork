@@ -5,6 +5,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.ui.activities.main.MainViewModel
 import ru.radiationx.anilibria.ui.activities.player.PlayerSettingViewModel
 import ru.radiationx.anilibria.ui.activities.player.PlayerViewModel
@@ -21,6 +22,9 @@ import ru.radiationx.anilibria.ui.fragments.auth.vk.AuthVkViewModel
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsViewModel
 import ru.radiationx.anilibria.ui.fragments.configuring.ConfiguringViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.detail.DonationDetailViewModel
+import ru.radiationx.anilibria.ui.fragments.downloads.DownloadsViewModel
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikDetailViewModel
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikViewModel
 import ru.radiationx.anilibria.ui.fragments.donation.yoomoney.DonationYooMoneyViewModel
 import ru.radiationx.anilibria.ui.fragments.favorites.FavoritesViewModel
 import ru.radiationx.anilibria.ui.fragments.feed.FeedViewModel
@@ -49,6 +53,11 @@ val viewModelModule: Module = module {
     viewModelOf(::DonationYooMoneyViewModel)
     viewModelOf(::HistoryFileViewModel)
     viewModelOf(::YoutubeViewModel)
+    viewModelOf(::DownloadsViewModel)
+
+    viewModel { (route: KodikTitleRoute) ->
+        KodikDetailViewModel(route, get(), get(), get())
+    }
 
     viewModel { (extra: CheckerExtra) ->
         CheckerViewModel(extra, get(), get(), get(), get())
@@ -89,6 +98,9 @@ val viewModelModule: Module = module {
         FavoritesViewModel(get(), navigator, get(), get(), get(), get())
     }
     viewModel { (navigator: AppNavigator) ->
+        KodikViewModel(navigator, get())
+    }
+    viewModel { (navigator: AppNavigator) ->
         OtherViewModel(navigator, get(), get(), get(), get(), get())
     }
     viewModel { (navigator: AppNavigator) ->
@@ -115,7 +127,7 @@ val viewModelModule: Module = module {
     viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->
         ReleaseInfoViewModel(
             extra,
-            get(), get(), get(), get(), navigator, get(), get(), get(), get(), get(), get()
+            get(), get(), get(), get(), navigator, get(), get(), get(), get(), get(), get(), get(), get()
         )
     }
     viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->

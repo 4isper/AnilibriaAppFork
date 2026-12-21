@@ -9,6 +9,7 @@ import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.KodikTitleRoute
 import ru.radiationx.anilibria.ui.activities.main.MainViewModel
 import ru.radiationx.anilibria.ui.activities.updatechecker.CheckerExtra
 import ru.radiationx.anilibria.ui.activities.updatechecker.CheckerViewModel
@@ -24,6 +25,8 @@ import ru.radiationx.anilibria.ui.fragments.donation.detail.DonationDetailViewMo
 import ru.radiationx.anilibria.ui.fragments.feed.FeedViewModel
 import ru.radiationx.anilibria.ui.fragments.favorites.FavoritesViewModel
 import ru.radiationx.anilibria.ui.fragments.history.HistoryViewModel
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikDetailViewModel
+import ru.radiationx.anilibria.ui.fragments.kodik.KodikViewModel
 import ru.radiationx.anilibria.ui.fragments.other.OtherViewModel
 import ru.radiationx.anilibria.ui.fragments.page.PageExtra
 import ru.radiationx.anilibria.ui.fragments.page.PageViewModel
@@ -65,6 +68,8 @@ class DiGraphTest {
                 definition<FastSearchViewModel>(AppNavigator::class),
                 definition<CatalogViewModel>(CatalogExtra::class, AppNavigator::class),
                 definition<FavoritesViewModel>(AppNavigator::class),
+                definition<KodikViewModel>(AppNavigator::class),
+                definition<KodikDetailViewModel>(KodikTitleRoute::class),
                 definition<OtherViewModel>(AppNavigator::class),
                 definition<HistoryViewModel>(AppNavigator::class),
                 definition<DonationDetailViewModel>(AppNavigator::class),

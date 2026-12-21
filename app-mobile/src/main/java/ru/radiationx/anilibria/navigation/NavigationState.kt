@@ -27,6 +27,7 @@ internal val TabRoute.stableKey: String
         FeedTabRoute -> "feed"
         FavoritesTabRoute -> "favorites"
         CatalogTabRoute -> "catalog"
+        KodikTabRoute -> "kodik"
         YoutubeTabRoute -> "youtube"
         OtherTabRoute -> "other"
     }

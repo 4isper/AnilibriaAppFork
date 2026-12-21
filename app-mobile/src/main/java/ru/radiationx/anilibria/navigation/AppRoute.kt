@@ -21,6 +21,9 @@ data object FavoritesTabRoute : TabRoute
 data object CatalogTabRoute : TabRoute
 
 @Serializable
+data object KodikTabRoute : TabRoute
+
+@Serializable
 data object YoutubeTabRoute : TabRoute
 
 @Serializable
@@ -30,6 +33,7 @@ val MainTabRoutes: List<TabRoute> = listOf(
     FeedTabRoute,
     FavoritesTabRoute,
     CatalogTabRoute,
+    KodikTabRoute,
     YoutubeTabRoute,
     OtherTabRoute,
 )
@@ -44,6 +48,7 @@ val AllMainTabs: List<MainTab> = listOf(
     MainTab(R.string.fragment_title_releases, R.drawable.ic_newspaper, FeedTabRoute),
     MainTab(R.string.fragment_title_favorites, R.drawable.ic_star, FavoritesTabRoute),
     MainTab(R.string.fragment_title_search, R.drawable.ic_toolbar_search, CatalogTabRoute),
+    MainTab(R.string.fragment_title_kodik, R.drawable.ic_movie_24, KodikTabRoute),
     MainTab(R.string.fragment_title_youtube, R.drawable.ic_youtube, YoutubeTabRoute),
     MainTab(R.string.fragment_title_other, R.drawable.ic_other, OtherTabRoute),
 )
@@ -60,6 +65,21 @@ data class ScheduleRoute(val day: Int? = null) : AppRoute
 
 @Serializable
 data class CatalogRoute(val genre: String? = null) : AppRoute
+
+/** Экран тайтла Kodik (все озвучки и серии выбранного тайтла). */
+@Serializable
+data class KodikTitleRoute(
+    val id: String? = null,
+    val shikimoriId: String? = null,
+    val kinopoiskId: String? = null,
+    val titleOrig: String? = null,
+    val year: Int? = null,
+    val title: String? = null,
+) : AppRoute
+
+/** Локальные офлайн-загрузки серий. */
+@Serializable
+data object DownloadsRoute : AppRoute
 
 @Serializable
 data class HistoryRoute(val importUri: String? = null) : AppRoute

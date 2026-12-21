@@ -40,11 +40,13 @@ import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsCss
 import ru.radiationx.anilibria.ui.fragments.comments.VkCommentsViewModel
 import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebChromeClient
 import ru.radiationx.anilibria.ui.fragments.comments.webview.VkWebViewClient
+import ru.radiationx.anilibria.ui.fragments.downloads.rememberNotificationPermissionRequest
 import ru.radiationx.anilibria.ui.navigation.OnTabReselectEffect
 import ru.radiationx.anilibria.ui.navigation.findActivity
 import ru.radiationx.anilibria.ui.navigation.koinGet
 import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.anilibria.utils.ShortcutHelper
+import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.datasource.remote.IClient
 import ru.radiationx.data.di.MainClientQualifier
 import ru.radiationx.data.entity.domain.types.ReleaseCode
@@ -75,6 +77,10 @@ fun ReleaseRouteContent(
 
     val pagerState by viewModel.state.collectAsStateWithLifecycle()
     val infoState by infoViewModel.state.collectAsStateWithLifecycle()
+    val kodikDownloadSheet by infoViewModel.kodikDownloadSheet.collectAsStateWithLifecycle()
+    val preferences = koinGet<PreferencesHolder>()
+    val downloadQualityMode by preferences.downloadQuality.collectAsStateWithLifecycle()
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
     val commentsState by commentsViewModel.state.collectAsStateWithLifecycle()
 
     val infoListState = rememberLazyListState()
@@ -136,6 +142,26 @@ fun ReleaseRouteContent(
             onDescriptionExpandClick = infoViewModel::onDescriptionExpandClick,
             onEpisodeClick = infoViewModel::onEpisodeClick,
             onEpisodeLongClick = infoViewModel::onLongClickEpisode,
+            onEpisodeDownloadClick = { episodeState, quality ->
+                requestNotificationPermission()
+                infoViewModel.onEpisodeDownloadClick(episodeState, quality)
+            },
+            onEpisodeDownloadCancel = infoViewModel::onEpisodeDownloadCancel,
+            onEpisodeDownloadRemove = infoViewModel::onEpisodeDownloadRemove,
+            onEpisodeDownloadResume = infoViewModel::onEpisodeDownloadResume,
+            onEpisodeDownloadQuickClick = { episodeState ->
+                requestNotificationPermission()
+                infoViewModel.onEpisodeDownloadQuickClick(episodeState)
+            },
+            onKodikDownloadClick = { episodeState ->
+                requestNotificationPermission()
+                infoViewModel.onKodikDownloadClick(episodeState)
+            },
+            onKodikDownloadDismiss = infoViewModel::onKodikDownloadDismiss,
+            onKodikDownloadSelect = { option ->
+                requestNotificationPermission()
+                infoViewModel.onKodikDownloadSelect(option)
+            },
             onEpisodeTabClick = infoViewModel::onEpisodeTabClick,
             onTorrentCancelClick = infoViewModel::onCancelTorrentClick,
             onWatchWebClick = infoViewModel::onClickWatchWeb,
@@ -198,6 +224,11 @@ fun ReleaseRouteContent(
             }
         }
         launch {
+            infoViewModel.kodikPlayAction.observe().collect {
+                context.startActivity(VideoPlayerActivity.newIntent(context, it))
+            }
+        }
+        launch {
             infoViewModel.openDownloadedFileAction.observe().collect {
                 systemUtils.openLocalFile(it)
             }
@@ -256,6 +287,8 @@ fun ReleaseRouteContent(
     ReleaseScreen(
         pagerState = pagerState,
         infoState = infoState,
+        kodikDownloadSheet = kodikDownloadSheet,
+        downloadQualityMode = downloadQualityMode,
         commentsState = commentsState,
         infoActions = infoActions,
         commentsActions = commentsActions,

@@ -12,6 +12,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -22,13 +24,24 @@ import ru.radiationx.anilibria.model.DonationCardItemState
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
 import ru.radiationx.anilibria.ui.adapters.release.detail.EpisodeControlPlace
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadOption
+import ru.radiationx.anilibria.ui.fragments.downloads.KodikDownloadSheetState
+import ru.radiationx.anilibria.ui.fragments.downloads.buildDownloadsSummary
+import ru.radiationx.anilibria.ui.fragments.downloads.chooseOnlineDownloadQuality
+import ru.radiationx.anilibria.ui.fragments.downloads.pickDownloadOption
+import ru.radiationx.anilibria.ui.fragments.downloads.toDownloadOptions
+import ru.radiationx.anilibria.ui.fragments.kodik.toUserMessage
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.downloader.LocalFile
 import ru.radiationx.data.downloader.RemoteFile
 import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.toLocalFile
 import ru.radiationx.data.entity.common.AuthState
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
+import ru.radiationx.data.entity.common.preferredQuality
+import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
+import ru.radiationx.data.entity.domain.kodik.KodikRelease
 import ru.radiationx.data.entity.domain.release.Episode
 import ru.radiationx.data.entity.domain.release.EpisodeAccess
 import ru.radiationx.data.entity.domain.release.ExternalEpisode
@@ -37,14 +50,21 @@ import ru.radiationx.data.entity.domain.release.RutubeEpisode
 import ru.radiationx.data.entity.domain.release.SourceEpisode
 import ru.radiationx.data.entity.domain.release.TorrentItem
 import ru.radiationx.data.entity.domain.types.EpisodeId
+import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.domain.types.TorrentId
 import ru.radiationx.data.interactors.ReleaseInteractor
+import ru.radiationx.data.offline.DownloadMetrics
+import ru.radiationx.data.offline.OfflineDownload
+import ru.radiationx.data.offline.OfflineDownloadManager
+import ru.radiationx.data.offline.OfflineDownloadRequest
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.DonationRepository
 import ru.radiationx.data.repository.FavoriteRepository
+import ru.radiationx.data.repository.KodikRepository
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
+import timber.log.Timber
 
 class ReleaseInfoViewModel constructor(
     private val argExtra: ReleaseExtra,
@@ -59,12 +79,22 @@ class ReleaseInfoViewModel constructor(
     private val appPreferences: PreferencesHolder,
     private val commentsNotifier: ReleaseCommentsNotifier,
     private val remoteFileRepository: RemoteFileRepository,
+    private val kodikRepository: KodikRepository,
+    private val offlineDownloadManager: OfflineDownloadManager,
 ) : ViewModel() {
+
+    private data class KodikExtraState(
+        val tabs: List<EpisodesTabState> = emptyList(),
+        val links: Map<EpisodeId, String> = emptyMap(),
+    )
+
+    private var currentData: Release? = null
 
     private val remindText =
         "Если серии всё ещё нет в плеере, воспользуйтесь торрентом или веб-плеером"
 
-    private var currentData: Release? = null
+    private var kodikLoadedReleaseId: ReleaseId? = null
+    private val _kodikState = MutableStateFlow(KodikExtraState())
 
     private val _state = MutableStateFlow(ReleaseDetailScreenState())
     val state = _state.asStateFlow()
@@ -74,6 +104,15 @@ class ReleaseInfoViewModel constructor(
         MutableStateFlow<Map<TorrentId, MutableStateFlow<Int>>>(emptyMap())
 
     val playWebAction = EventFlow<ActionPlayWeb>()
+
+    /** Событие запуска нативного плеера для серии Kodik. */
+    val kodikPlayAction = EventFlow<KodikPlayRequest>()
+
+    /** Шит выбора качества для скачивания серии Kodik (открывается после резолва потоков). */
+    val kodikDownloadSheet = MutableStateFlow<KodikDownloadSheetState?>(null)
+
+    /** Активные резолвы для быстрого скачивания Kodik (когда качество зафиксировано в настройках). */
+    private val kodikQuickJobs = mutableMapOf<EpisodeId, Job>()
     val playEpisodeAction = EventFlow<ActionPlayEpisode>()
     val showUnauthAction = EventFlow<Unit>()
     val showFileDonateAction = EventFlow<String>()
@@ -133,6 +172,26 @@ class ReleaseInfoViewModel constructor(
             updateLocalRelease(it, _currentLoadings.value, emptyMap())
         }
         observeRelease()
+        observeKodikToken()
+    }
+
+    /** Токен Kodik могли задать/сбросить в настройках — перезагружаем вкладки Kodik. */
+    private fun observeKodikToken() {
+        kodikRepository
+            .observeToken()
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach { token ->
+                val release = currentData ?: return@onEach
+                if (token.isBlank()) {
+                    kodikLoadedReleaseId = null
+                    _kodikState.value = KodikExtraState()
+                } else {
+                    kodikLoadedReleaseId = null
+                    loadKodikIfNeeded(release)
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeRelease() {
@@ -141,19 +200,30 @@ class ReleaseInfoViewModel constructor(
         }
         releaseInteractor
             .observeFull(argExtra.id, argExtra.code)
-            .onEach {
+            .onEach { release ->
                 updateModifiers {
                     it.copy(detailLoading = false)
                 }
+                loadKodikIfNeeded(release)
             }
             .flatMapLatest { release ->
                 combine(
                     _currentLoadings,
                     releaseInteractor.observeAccesses(release.id).map { accesses ->
                         accesses.associateBy { it.id }
-                    }
-                ) { loadings, accesses ->
-                    updateLocalRelease(release, loadings, accesses)
+                    },
+                    _kodikState,
+                    offlineDownloadManager.downloads,
+                    offlineDownloadManager.metrics,
+                ) { loadings, accesses, kodik, downloads, metrics ->
+                    updateLocalRelease(
+                        release = release,
+                        loadings = loadings,
+                        accesses = accesses,
+                        kodikTabs = kodik.tabs,
+                        downloads = downloads.associateBy { it.episodeId },
+                        metrics = metrics,
+                    )
                 }
             }
             .launchIn(viewModelScope)
@@ -163,12 +233,120 @@ class ReleaseInfoViewModel constructor(
         release: Release,
         loadings: Map<TorrentId, MutableStateFlow<Int>>,
         accesses: Map<EpisodeId, EpisodeAccess>,
+        kodikTabs: List<EpisodesTabState> = emptyList(),
+        downloads: Map<EpisodeId, OfflineDownload> = emptyMap(),
+        metrics: Map<EpisodeId, DownloadMetrics> = emptyMap(),
     ) {
         currentData = release
+        val summary = buildDownloadsSummary(downloads.values.toList(), metrics) {
+            it.releaseId == release.id
+        }
         _state.update {
-            it.copy(data = release.toState(loadings, accesses))
+            it.copy(
+                data = release.toState(loadings, accesses, downloads, kodikTabs),
+                downloadSummary = summary,
+            )
         }
     }
+
+    /**
+     * Подгружает озвучки Kodik для текущего релиза (один раз на релиз).
+     * Ошибки/отсутствие токена не ломают экран — вкладки Kodik просто не появятся.
+     */
+    private fun loadKodikIfNeeded(release: Release) {
+        if (kodikLoadedReleaseId == release.id) return
+        kodikLoadedReleaseId = release.id
+        _kodikState.value = KodikExtraState()
+        if (!kodikRepository.hasToken()) return
+        val releaseId = release.id
+        val names = release.names
+        val year = release.year?.filter { it.isDigit() }?.take(4)?.toIntOrNull()
+        viewModelScope.launch {
+            coRunCatching {
+                kodikRepository.findTranslations(releaseId.id, names, year)
+            }.onSuccess { releases ->
+                if (currentData?.id == releaseId) {
+                    _kodikState.value = buildKodikExtra(releaseId, releases)
+                }
+            }.onFailure { error ->
+                Timber.w(error, "Kodik translations load failed")
+            }
+        }
+    }
+
+    private fun buildKodikExtra(
+        releaseId: ReleaseId,
+        releases: List<KodikRelease>,
+    ): KodikExtraState {
+        val tabs = mutableListOf<EpisodesTabState>()
+        val links = mutableMapOf<EpisodeId, String>()
+        releases.forEachIndexed { index, item ->
+            val translationKey = item.translation?.id?.toString()
+                ?.takeIf { it.isNotBlank() && it != "0" }
+                ?: "fallback_$index"
+            val tag = "kodik_$translationKey"
+            val episodes = if (item.episodes.isNotEmpty()) {
+                item.episodes.map { episode ->
+                    val episodeId = EpisodeId("$tag:${episode.season}:${episode.number}", releaseId)
+                    links[episodeId] = episode.link
+                    val fallbackTitle = buildString {
+                        if (item.seasons.size > 1 && episode.season != null) {
+                            append("Сезон ${episode.season} • ")
+                        }
+                        append("Серия ${episode.number}")
+                    }
+                    kodikEpisodeState(
+                        id = episodeId,
+                        title = episode.title?.takeIf { it.isNotBlank() } ?: fallbackTitle,
+                        tag = tag,
+                    )
+                }
+            } else {
+                val episodeId = EpisodeId("$tag:single", releaseId)
+                links[episodeId] = item.link
+                listOf(
+                    kodikEpisodeState(
+                        id = episodeId,
+                        title = "Смотреть",
+                        tag = tag,
+                    )
+                )
+            }
+            if (episodes.isNotEmpty()) {
+                tabs.add(
+                    EpisodesTabState(
+                        tag = tag,
+                        title = item.translationTitle,
+                        textColor = null,
+                        episodes = episodes,
+                    )
+                )
+            }
+        }
+        return KodikExtraState(tabs = tabs, links = links)
+    }
+
+    private fun kodikEpisodeState(
+        id: EpisodeId,
+        title: String,
+        tag: String,
+    ) = ReleaseEpisodeItemState(
+        id = id,
+        title = title,
+        subtitle = null,
+        updatedAt = null,
+        isViewed = false,
+        hasUpdate = false,
+        hasSd = false,
+        hasHd = false,
+        hasFullHd = false,
+        type = ReleaseEpisodeItemType.KODIK,
+        tag = tag,
+        actionTitle = "Смотреть",
+        hasActionUrl = true,
+        actionIconRes = null,
+        actionColorRes = null,
+    )
 
     fun markEpisodeUnviewed(episode: Episode) {
         viewModelScope.launch {
@@ -334,7 +512,198 @@ class ReleaseInfoViewModel constructor(
                 val episodeItem = getRutubeEpisode(episodeState) ?: return
                 onRutubeEpisodeClick(release, episodeItem)
             }
+
+            ReleaseEpisodeItemType.KODIK -> {
+                onKodikEpisodeClick(release, episodeState)
+            }
         }
+    }
+
+    private fun onKodikEpisodeClick(
+        release: Release,
+        episodeState: ReleaseEpisodeItemState,
+    ) {
+        val link = _kodikState.value.links[episodeState.id] ?: return
+        kodikPlayAction.set(
+            KodikPlayRequest.create(
+                embedLink = link,
+                releaseTitle = release.title.orEmpty(),
+                episodeTitle = episodeState.title,
+                episodeId = episodeState.id,
+            )
+        )
+    }
+
+    fun onKodikDownloadClick(episodeState: ReleaseEpisodeItemState) {
+        val link = _kodikState.value.links[episodeState.id] ?: return
+        val preferred = appPreferences.downloadQuality.value.preferredQuality()
+        if (preferred == null) {
+            requestKodikDownloadSheet(episodeState, link)
+        } else {
+            quickKodikDownload(episodeState, link, preferred)
+        }
+    }
+
+    private fun requestKodikDownloadSheet(episodeState: ReleaseEpisodeItemState, link: String) {
+        if (kodikDownloadSheet.value?.loading == true) return
+        kodikDownloadSheet.value = KodikDownloadSheetState(
+            episodeId = episodeState.id,
+            embedLink = link,
+            episodeTitle = episodeState.title,
+            loading = true,
+        )
+        viewModelScope.launch {
+            coRunCatching {
+                kodikRepository.resolveStream(link)
+            }.onSuccess { stream ->
+                val options = stream.toDownloadOptions()
+                kodikDownloadSheet.update { sheet ->
+                    if (sheet?.embedLink != link) sheet else sheet.copy(
+                        loading = false,
+                        options = options,
+                        error = if (options.isEmpty()) "Kodik не вернул доступные потоки" else null,
+                    )
+                }
+            }.onFailure { error ->
+                kodikDownloadSheet.update { sheet ->
+                    if (sheet?.embedLink != link) sheet else sheet.copy(
+                        loading = false,
+                        error = error.toUserMessage(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Качество зафиксировано в настройках: резолвим поток и сразу ставим в загрузку. */
+    private fun quickKodikDownload(
+        episodeState: ReleaseEpisodeItemState,
+        link: String,
+        preferred: PlayerQuality,
+    ) {
+        val existing = offlineDownloadManager.downloads.value.find { it.episodeId == episodeState.id }
+        if (existing?.isActive == true) return
+        if (kodikQuickJobs.containsKey(episodeState.id)) return
+        val job = viewModelScope.launch {
+            try {
+                coRunCatching {
+                    kodikRepository.resolveStream(link)
+                }.onSuccess { stream ->
+                    val option = stream.toDownloadOptions().pickDownloadOption(preferred)
+                    if (option == null) {
+                        showKodikDownloadError(episodeState, link, "Kodik не вернул доступные потоки")
+                    } else {
+                        enqueueKodikDownload(
+                            episodeId = episodeState.id,
+                            embedLink = link,
+                            episodeTitle = episodeState.title,
+                            option = option,
+                        )
+                    }
+                }.onFailure { error ->
+                    showKodikDownloadError(episodeState, link, error.toUserMessage())
+                }
+            } finally {
+                kodikQuickJobs.remove(episodeState.id)
+            }
+        }
+        kodikQuickJobs[episodeState.id] = job
+    }
+
+    private fun showKodikDownloadError(
+        episodeState: ReleaseEpisodeItemState,
+        link: String,
+        message: String,
+    ) {
+        kodikDownloadSheet.value = KodikDownloadSheetState(
+            episodeId = episodeState.id,
+            embedLink = link,
+            episodeTitle = episodeState.title,
+            loading = false,
+            error = message,
+        )
+    }
+
+    private fun enqueueKodikDownload(
+        episodeId: EpisodeId,
+        embedLink: String,
+        episodeTitle: String,
+        option: KodikDownloadOption,
+    ) {
+        val release = currentData ?: return
+        offlineDownloadManager.enqueue(
+            OfflineDownloadRequest(
+                episodeId = episodeId,
+                releaseId = release.id,
+                releaseTitle = release.title.orEmpty(),
+                releasePoster = release.poster,
+                episodeTitle = episodeTitle,
+                quality = option.quality,
+                sourceUrl = option.url,
+                embedLink = embedLink,
+                qualityLabel = option.label,
+            )
+        )
+    }
+
+    fun onKodikDownloadDismiss() {
+        kodikDownloadSheet.value = null
+    }
+
+    fun onKodikDownloadSelect(option: KodikDownloadOption) {
+        val sheet = kodikDownloadSheet.value ?: return
+        val episodeId = sheet.episodeId ?: return
+        kodikDownloadSheet.value = null
+        enqueueKodikDownload(
+            episodeId = episodeId,
+            embedLink = sheet.embedLink,
+            episodeTitle = sheet.episodeTitle,
+            option = option,
+        )
+    }
+
+    /** Скачивание онлайн-серии в качестве из настроек (без шита выбора). */
+    fun onEpisodeDownloadQuickClick(episodeState: ReleaseEpisodeItemState) {
+        val preferred = appPreferences.downloadQuality.value.preferredQuality() ?: return
+        val quality = chooseOnlineDownloadQuality(
+            preferred = preferred,
+            hasSd = episodeState.hasSd,
+            hasHd = episodeState.hasHd,
+            hasFullHd = episodeState.hasFullHd,
+        ) ?: return
+        onEpisodeDownloadClick(episodeState, quality)
+    }
+
+    fun onEpisodeDownloadClick(
+        episodeState: ReleaseEpisodeItemState,
+        quality: PlayerQuality,
+    ) {
+        val release = currentData ?: return
+        val episode = release.episodes.find { it.id == episodeState.id } ?: return
+        val url = episode.qualityInfo.getUrlFor(quality) ?: return
+        offlineDownloadManager.enqueue(
+            OfflineDownloadRequest(
+                episodeId = episode.id,
+                releaseId = release.id,
+                releaseTitle = release.title.orEmpty(),
+                releasePoster = release.poster,
+                episodeTitle = episode.title.orEmpty(),
+                quality = quality,
+                sourceUrl = url,
+            )
+        )
+    }
+
+    fun onEpisodeDownloadResume(episodeState: ReleaseEpisodeItemState) {
+        offlineDownloadManager.resume(episodeState.id)
+    }
+
+    fun onEpisodeDownloadCancel(episodeState: ReleaseEpisodeItemState) {
+        offlineDownloadManager.cancel(episodeState.id)
+    }
+
+    fun onEpisodeDownloadRemove(episodeState: ReleaseEpisodeItemState) {
+        offlineDownloadManager.remove(episodeState.id)
     }
 
     fun onLongClickEpisode(episode: ReleaseEpisodeItemState) {

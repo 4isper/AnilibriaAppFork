@@ -4,6 +4,7 @@ import com.squareup.moshi.Moshi
 import kotlinx.coroutines.runBlocking
 import okhttp3.Response
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.radiationx.data.datasource.remote.IClient
@@ -65,6 +66,27 @@ class OfflineDownloadStorageTest {
         val restored = storage.load()
         assertEquals(listOf("AniDUB", null), restored.map { it.voiceTitle })
         assertEquals(listOf(withVoice, legacy), restored)
+    }
+
+    @Test
+    fun `round trips kodik title reference`() {
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+        val kodikTitle = OfflineKodikTitle(
+            id = "serial-1",
+            shikimoriId = "13759",
+            titleOrig = "Orig",
+            year = 2020,
+            title = "Тайтл",
+        )
+        val withRef = sample().copy(kodikTitle = kodikTitle)
+        val legacy = sample(episode = "26")
+        storage.save(listOf(withRef, legacy))
+
+        val restored = storage.load()
+        assertEquals(kodikTitle, restored[0].kodikTitle)
+        assertNull(restored[1].kodikTitle)
+        assertEquals(listOf(withRef, legacy), restored)
     }
 
     @Test

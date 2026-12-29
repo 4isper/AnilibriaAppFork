@@ -48,6 +48,9 @@ fun DownloadsRouteContent(
             onResumeClick = viewModel::onResumeClick,
             onPauseAllClick = viewModel::onPauseAllClick,
             onResumeAllClick = viewModel::onResumeAllClick,
+            onGroupClick = { group ->
+                group.toTitleRoute()?.let { navigator.navigate(it) }
+            },
         )
     }
 }

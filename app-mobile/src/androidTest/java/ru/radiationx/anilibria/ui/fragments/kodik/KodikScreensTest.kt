@@ -400,6 +400,7 @@ class KodikScreensTest {
                     onResumeClick = { resumedClick = it },
                     onPauseAllClick = { pauseAllClicked = true },
                     onResumeAllClick = { resumeAllClicked = true },
+                    onGroupClick = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -454,6 +455,7 @@ class KodikScreensTest {
                     onResumeClick = {},
                     onPauseAllClick = {},
                     onResumeAllClick = {},
+                    onGroupClick = {},
                     modifier = Modifier.fillMaxSize(),
                 )
             }

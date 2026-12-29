@@ -16,6 +16,19 @@ enum class OfflineDownloadStatus {
     PAUSED,
 }
 
+/**
+ * Параметры карточки Kodik-тайтла, из которой скачаны серии: по ним «Загрузки»
+ * открывают экран тайтла обратно. У AniLiberty-релизов этих полей нет.
+ */
+data class OfflineKodikTitle(
+    val id: String? = null,
+    val shikimoriId: String? = null,
+    val kinopoiskId: String? = null,
+    val titleOrig: String? = null,
+    val year: Int? = null,
+    val title: String? = null,
+)
+
 data class OfflineDownload(
     val episodeId: EpisodeId,
     val releaseId: ReleaseId,
@@ -39,6 +52,8 @@ data class OfflineDownload(
     val autoResume: Boolean = false,
     /** Название озвучки (перевода), в котором скачана серия. */
     val voiceTitle: String? = null,
+    /** Карточка Kodik-тайтла для перехода из «Загрузок»; null — AniLiberty-релиз. */
+    val kodikTitle: OfflineKodikTitle? = null,
 ) {
     val isActive: Boolean
         get() = status == OfflineDownloadStatus.QUEUED || status == OfflineDownloadStatus.DOWNLOADING
@@ -62,6 +77,8 @@ data class OfflineDownloadRequest(
     val qualityLabel: String? = null,
     /** Название озвучки (перевода), в котором скачивается серия. */
     val voiceTitle: String? = null,
+    /** Карточка Kodik-тайтла, из которой скачивается серия. */
+    val kodikTitle: OfflineKodikTitle? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -84,6 +101,17 @@ data class OfflineDownloadDb(
     @Json(name = "qualityLabel") val qualityLabel: String? = null,
     @Json(name = "autoResume") val autoResume: Boolean = false,
     @Json(name = "voiceTitle") val voiceTitle: String? = null,
+    @Json(name = "kodikTitle") val kodikTitle: OfflineKodikTitleDb? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class OfflineKodikTitleDb(
+    @Json(name = "id") val id: String? = null,
+    @Json(name = "shikimoriId") val shikimoriId: String? = null,
+    @Json(name = "kinopoiskId") val kinopoiskId: String? = null,
+    @Json(name = "titleOrig") val titleOrig: String? = null,
+    @Json(name = "year") val year: Int? = null,
+    @Json(name = "title") val title: String? = null,
 )
 
 interface OfflineDownloadStorage {
@@ -138,6 +166,7 @@ class MoshiOfflineDownloadStorage constructor(
         qualityLabel = qualityLabel,
         autoResume = autoResume,
         voiceTitle = voiceTitle,
+        kodikTitle = kodikTitle?.toDb(),
     )
 
     private fun OfflineDownloadDb.toDomain(): OfflineDownload? {
@@ -165,6 +194,25 @@ class MoshiOfflineDownloadStorage constructor(
             qualityLabel = qualityLabel,
             autoResume = autoResume,
             voiceTitle = voiceTitle,
+            kodikTitle = kodikTitle?.toDomain(),
         )
     }
+
+    private fun OfflineKodikTitle.toDb(): OfflineKodikTitleDb = OfflineKodikTitleDb(
+        id = id,
+        shikimoriId = shikimoriId,
+        kinopoiskId = kinopoiskId,
+        titleOrig = titleOrig,
+        year = year,
+        title = title,
+    )
+
+    private fun OfflineKodikTitleDb.toDomain(): OfflineKodikTitle = OfflineKodikTitle(
+        id = id,
+        shikimoriId = shikimoriId,
+        kinopoiskId = kinopoiskId,
+        titleOrig = titleOrig,
+        year = year,
+        title = title,
+    )
 }

@@ -39,6 +39,7 @@ import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadManager
 import ru.radiationx.data.offline.OfflineDownloadRequest
 import ru.radiationx.data.offline.OfflineDownloadStatus
+import ru.radiationx.data.offline.OfflineKodikTitle
 import ru.radiationx.data.repository.KodikRepository
 import java.io.IOException
 
@@ -316,6 +317,10 @@ class KodikDetailViewModelTest {
         assertEquals("720p", request.qualityLabel)
         // в загрузке сохраняется название озвучки (перевода)
         assertEquals("AniDUB", request.voiceTitle)
+        assertEquals(
+            OfflineKodikTitle(id = "serial-1", year = 2020, title = "Тайтл"),
+            request.kodikTitle,
+        )
         assertNull(viewModel.state.value.downloadSheet)
     }
 
@@ -374,6 +379,10 @@ class KodikDetailViewModelTest {
         assertEquals("https://cdn/720", request.sourceUrl)
         assertEquals("720p", request.qualityLabel)
         assertEquals("AniDUB", request.voiceTitle)
+        assertEquals(
+            OfflineKodikTitle(id = "serial-1", year = 2020, title = "Тайтл"),
+            request.kodikTitle,
+        )
     }
 
     @Test
@@ -440,6 +449,10 @@ class KodikDetailViewModelTest {
         assertEquals("Серия 2", request.episodeTitle)
         assertEquals(releaseId, request.releaseId)
         assertEquals("AniDUB", request.voiceTitle)
+        assertEquals(
+            OfflineKodikTitle(id = "serial-1", year = 2020, title = "Тайтл"),
+            request.kodikTitle,
+        )
     }
 
     @Test

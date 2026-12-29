@@ -721,4 +721,17 @@ class OfflineDownloadPauseResumeTest {
         manager.cancel(request.episodeId)
         tempDir.deleteRecursively()
     }
+
+    @Test
+    fun `enqueue keeps kodik title from request`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-kodik-title").toFile()
+        val manager = manager(FakeClient(playlist(1), segmentSize = 1024), tempDir)
+        val kodikTitle = OfflineKodikTitle(id = "serial-1", year = 2020, title = "Тайтл")
+        manager.enqueue(request.copy(kodikTitle = kodikTitle))
+
+        val record = manager.downloads.value.single { it.episodeId == request.episodeId }
+        assertEquals(kodikTitle, record.kodikTitle)
+        manager.cancel(request.episodeId)
+        tempDir.deleteRecursively()
+    }
 }

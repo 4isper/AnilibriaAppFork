@@ -64,6 +64,7 @@ fun DownloadsScreen(
     onResumeClick: (OfflineDownload) -> Unit,
     onPauseAllClick: () -> Unit,
     onResumeAllClick: () -> Unit,
+    onGroupClick: (DownloadsGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppComposeColors.current
@@ -148,6 +149,11 @@ fun DownloadsScreen(
                         DownloadGroupHeader(
                             group = group,
                             viewedCount = group.items.count { state.watch[it.episodeId]?.isViewed == true },
+                            onClick = if (group.toTitleRoute() != null) {
+                                { onGroupClick(group) }
+                            } else {
+                                null
+                            },
                         )
                     }
                     items(
@@ -174,12 +180,17 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun DownloadGroupHeader(group: DownloadsGroup, viewedCount: Int = 0) {
+private fun DownloadGroupHeader(
+    group: DownloadsGroup,
+    viewedCount: Int = 0,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = LocalAppComposeColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.surface)
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -215,6 +226,19 @@ private fun DownloadGroupHeader(group: DownloadsGroup, viewedCount: Int = 0) {
                 color = colors.textSecondary,
                 fontSize = 12.sp,
             )
+        }
+        if (onClick != null) {
+            val chevron = rememberDrawableBitmap(R.drawable.ic_chevron_right, sizeDp = 18)
+            if (chevron != null) {
+                Image(
+                    bitmap = chevron,
+                    contentDescription = "Открыть тайтл",
+                    colorFilter = ColorFilter.tint(colors.textSecondary),
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(18.dp),
+                )
+            }
         }
     }
 }

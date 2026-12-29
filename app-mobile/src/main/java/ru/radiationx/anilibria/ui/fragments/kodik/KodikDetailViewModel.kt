@@ -33,6 +33,7 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.kodik.KodikPlaybackPosition
 import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.OfflineDownloadManager
+import ru.radiationx.data.offline.OfflineKodikTitle
 import ru.radiationx.data.offline.OfflineDownloadRequest
 import ru.radiationx.data.offline.OfflineDownloadStatus
 import ru.radiationx.data.repository.KodikRepository
@@ -319,9 +320,20 @@ class KodikDetailViewModel constructor(
                 embedLink = embedLink,
                 qualityLabel = option.label,
                 voiceTitle = kodikVoiceTitle(embedLink),
+                kodikTitle = kodikTitleRef(),
             )
         )
     }
+
+    /** Параметры текущей карточки Kodik-тайтла — чтобы вернуться к ней из «Загрузок». */
+    private fun kodikTitleRef(): OfflineKodikTitle = OfflineKodikTitle(
+        id = route.id,
+        shikimoriId = route.shikimoriId,
+        kinopoiskId = route.kinopoiskId,
+        titleOrig = route.titleOrig,
+        year = route.year,
+        title = route.title,
+    )
 
     /** Название озвучки (перевода) Kodik, которой принадлежит ссылка серии. */
     private fun kodikVoiceTitle(embedLink: String): String? =
@@ -387,6 +399,7 @@ class KodikDetailViewModel constructor(
                     sourceUrl = "",
                     embedLink = episode.link,
                     voiceTitle = kodikVoiceTitle(episode.link),
+                    kodikTitle = kodikTitleRef(),
                 )
             )
         }

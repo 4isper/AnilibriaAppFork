@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.search
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.CatalogRoute
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -12,11 +14,6 @@ import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.SuggestionItemState
 import ru.radiationx.anilibria.model.SuggestionLocalItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.CatalogAnalytics
-import ru.radiationx.data.analytics.features.FastSearchAnalytics
-import ru.radiationx.data.analytics.features.ReleaseAnalytics
 import ru.radiationx.data.entity.domain.search.Suggestions
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.shared_app.common.SystemUtils
@@ -24,15 +21,11 @@ import ru.radiationx.shared_app.controllers.loadersearch.SearchLoader
 import ru.radiationx.shared_app.controllers.loadersearch.SearchQuery
 import ru.radiationx.shared_app.controllers.loadersingle.mapData
 import java.net.URLEncoder
-import javax.inject.Inject
 
-class FastSearchViewModel @Inject constructor(
+class FastSearchViewModel constructor(
     private val searchRepository: SearchRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val systemUtils: SystemUtils,
-    private val catalogAnalytics: CatalogAnalytics,
-    private val fastSearchAnalytics: FastSearchAnalytics,
-    private val releaseAnalytics: ReleaseAnalytics
 ) : ViewModel() {
 
     companion object {
@@ -78,24 +71,19 @@ class FastSearchViewModel @Inject constructor(
     }
 
     fun onItemClick(item: SuggestionItemState) {
-        fastSearchAnalytics.releaseClick()
-        releaseAnalytics.open(AnalyticsConstants.screen_fast_search, item.id.id)
-        router.navigateTo(Screens.ReleaseDetails(item.id, item.code))
+        navigator.navigate(ReleaseRoute(id = item.id.id, code = item.code.code))
     }
 
     fun onLocalItemClick(item: SuggestionLocalItemState) {
         when (item.id) {
             ITEM_ID_GOOGLE -> {
-                fastSearchAnalytics.searchGoogleClick()
                 val urlQuery =
                     URLEncoder.encode("anilibria ${searchLoader.getQuery()?.query}", "utf-8")
                 systemUtils.externalLink("https://www.google.com/search?q=$urlQuery")
             }
 
             ITEM_ID_SEARCH -> {
-                catalogAnalytics.open(AnalyticsConstants.screen_fast_search)
-                fastSearchAnalytics.catalogClick()
-                router.navigateTo(Screens.Catalog())
+                navigator.navigate(CatalogRoute())
             }
         }
     }

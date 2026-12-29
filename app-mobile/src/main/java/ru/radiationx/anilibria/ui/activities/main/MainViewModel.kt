@@ -10,64 +10,47 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import ru.radiationx.anilibria.navigation.Screens
-import ru.radiationx.data.ads.AdsConfigRepository
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.AuthMainAnalytics
-import ru.radiationx.data.analytics.features.CatalogAnalytics
-import ru.radiationx.data.analytics.features.FavoritesAnalytics
-import ru.radiationx.data.analytics.features.FeedAnalytics
-import ru.radiationx.data.analytics.features.OtherAnalytics
-import ru.radiationx.data.analytics.features.YoutubeVideosAnalytics
-import ru.radiationx.data.analytics.profile.AnalyticsProfile
-import ru.radiationx.data.ads.domain.AdsConfig
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthMainRoute
+import ru.radiationx.anilibria.navigation.AuthRoute
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.ConfigurationRepository
 import ru.radiationx.data.repository.DonationRepository
-import ru.radiationx.shared.ktx.EventFlow
+import ru.radiationx.data.system.NetworkStatus
 import ru.radiationx.shared.ktx.coRunCatching
-import com.github.terrakok.cicerone.Router
-import com.github.terrakok.cicerone.Screen
 import timber.log.Timber
-import javax.inject.Inject
-
 
 data class MainScreenState(
-    val selectedTab: String? = null,
     val needConfig: Boolean = false,
     val mainLogicCompleted: Boolean = false,
-    val adsConfig: AdsConfig? = null,
+    val authState: AuthState = AuthState.NO_AUTH,
 )
 
-class MainViewModel @Inject constructor(
-    private val router: Router,
+class MainViewModel constructor(
+    private val navigator: AppNavigator,
     private val authRepository: AuthRepository,
     private val donationRepository: DonationRepository,
     private val configurationRepository: ConfigurationRepository,
-    private val adsConfigRepository: AdsConfigRepository,
     private val apiConfig: ApiConfig,
-    private val analyticsProfile: AnalyticsProfile,
-    private val authMainAnalytics: AuthMainAnalytics,
-    private val catalogAnalytics: CatalogAnalytics,
-    private val favoritesAnalytics: FavoritesAnalytics,
-    private val feedAnalytics: FeedAnalytics,
-    private val youtubeVideosAnalytics: YoutubeVideosAnalytics,
-    private val otherAnalytics: OtherAnalytics,
+    private val networkStatus: NetworkStatus,
 ) : ViewModel() {
 
-    private val defaultScreen = Screens.MainFeed().screenKey
-
     private var firstLaunch = true
+    private var initialized = false
 
-    private val _state = MutableStateFlow(MainScreenState())
+    private val _state = MutableStateFlow(
+        MainScreenState(
+            needConfig = apiConfig.needConfig && networkStatus.isOnline(),
+            authState = runBlocking { authRepository.getAuthState() },
+        )
+    )
     val state = _state.asStateFlow()
 
-    val updateTabsAction = EventFlow<Unit>()
-
-    fun init(savedScreen: String?) {
-        analyticsProfile.update()
+    fun init() {
+        if (initialized) return
+        initialized = true
 
         apiConfig
             .observeNeedConfig()
@@ -75,45 +58,38 @@ class MainViewModel @Inject constructor(
             .onEach { needConfig ->
                 _state.update { it.copy(needConfig = needConfig) }
                 if (!needConfig && firstLaunch) {
-                    initMain(savedScreen)
+                    initMain()
                 }
             }
             .launchIn(viewModelScope)
 
-        if (apiConfig.needConfig) {
-            _state.update { it.copy(needConfig = true) }
-        } else {
-            initMain(savedScreen)
+        val needConfig = apiConfig.needConfig && networkStatus.isOnline()
+        _state.update { it.copy(needConfig = needConfig) }
+        if (needConfig) {
+            // экран конфигурации сам проведёт проверки адресов
+            return
         }
+        if (apiConfig.needConfig) {
+            // сети нет — пропускаем проверку конфигурации и сразу пускаем в приложение
+            viewModelScope.launch { apiConfig.updateNeedConfig(false) }
+        }
+        initMain()
     }
 
-    private fun initMain(savedScreen: String?) {
+    private fun initMain() {
         firstLaunch = false
-
-        // todo TR-274 move in scope after refactor screen
-        runBlocking {
-            if (authRepository.getAuthState() == AuthState.NO_AUTH) {
-                authMainAnalytics.open(AnalyticsConstants.screen_main)
-                router.navigateTo(Screens.Auth())
-            }
+        val authState = _state.value.authState
+        if (authState == AuthState.NO_AUTH && navigator.currentRoute !is AuthRoute) {
+            navigator.navigate(AuthMainRoute)
         }
-
-
-        selectTab(savedScreen ?: defaultScreen)
         authRepository
             .observeAuthState()
-            .onEach { updateTabsAction.set(Unit) }
+            .onEach { newAuthState ->
+                _state.update { it.copy(authState = newAuthState) }
+            }
             .launchIn(viewModelScope)
         _state.update { it.copy(mainLogicCompleted = true) }
 
-        viewModelScope.launch {
-            coRunCatching {
-                val config = adsConfigRepository.getConfig()
-                _state.update { it.copy(adsConfig = config) }
-            }.onFailure {
-                Timber.e(it)
-            }
-        }
         viewModelScope.launch {
             coRunCatching {
                 authRepository.loadUser()
@@ -129,26 +105,4 @@ class MainViewModel @Inject constructor(
             }
         }
     }
-
-    fun onBackPressed() {
-        router.exit()
-    }
-
-    // todo TR-274 refactor screen with no-getter viewmodel
-    fun getAuthState() = runBlocking { authRepository.getAuthState() }
-
-    fun selectTab(screenKey: String) {
-        _state.update { it.copy(selectedTab = screenKey) }
-    }
-
-    fun submitScreenAnalytics(screen: Screen) {
-        when (screen) {
-            is Screens.Catalog -> catalogAnalytics.open(AnalyticsConstants.screen_main)
-            is Screens.Favorites -> favoritesAnalytics.open(AnalyticsConstants.screen_main)
-            is Screens.MainFeed -> feedAnalytics.open(AnalyticsConstants.screen_main)
-            is Screens.MainYouTube -> youtubeVideosAnalytics.open(AnalyticsConstants.screen_main)
-            is Screens.MainOther -> otherAnalytics.open(AnalyticsConstants.screen_main)
-        }
-    }
-
 }

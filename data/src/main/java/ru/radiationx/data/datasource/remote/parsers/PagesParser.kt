@@ -2,12 +2,11 @@ package ru.radiationx.data.datasource.remote.parsers
 
 import ru.radiationx.data.entity.domain.page.PageLibria
 import java.util.regex.Pattern
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 13.01.18.
  */
-class PagesParser @Inject constructor() {
+class PagesParser constructor() {
 
     private val pagePatternSource =
         "(<div[^>]*?class=\"[^\"]*?news-body[^\"]*?\"[^>]*?>[\\s\\S]*?<\\/div>)[^<]*?<div[^>]*?(?:id=\"vk_comments|class=\"[^\"]*?side[^\"]*?\")"

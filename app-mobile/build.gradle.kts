@@ -1,11 +1,13 @@
+import org.gradle.testing.jacoco.tasks.JacocoReport
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.appmetrica)
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
+    jacoco
 }
 
 fun getDateTime(): String {
@@ -23,11 +25,31 @@ val releaseSigningProperties = listOf("storeFile", "storePassword", "keyAlias", 
 val hasReleaseSigningConfig = releaseSigningProperties.all {
     !localProperties.getProperty(it).isNullOrBlank()
 }
+// Токен Kodik API по умолчанию: local.properties (kodikToken=...) или -PkodikToken=...
+val defaultKodikToken: String = (
+    localProperties.getProperty("kodikToken")
+        ?: (project.findProperty("kodikToken") as? String)
+        ?: ""
+    ).trim().replace("\\", "\\\\").replace("\"", "\\\"")
+
+// Имя приложения в именах собранных APK — константой (как в ContactsApp).
+val appFileName = "AniLiberty"
+val appVersionName = libs.versions.mobile.version.name.get()
+
+fun git(vararg args: String): String =
+    providers.exec {
+        workingDir(rootProject.rootDir)
+        commandLine("git", *args)
+    }.standardOutput.asText.get().trim()
+
+val commitCount = git("rev-list", "--count", "HEAD").toInt()
+val commitHash = git("rev-parse", "--short", "HEAD")
 
 android {
     namespace = "ru.radiationx.anilibria"
 
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.m4isper.aniliberty"
@@ -36,15 +58,17 @@ android {
         versionCode = libs.versions.mobile.version.code.get().toInt()
         versionName = libs.versions.mobile.version.name.get()
         buildConfigField("String", "BUILD_DATE", "\"${getDateTime()}\"")
+        buildConfigField("String", "KODIK_TOKEN", "\"$defaultKodikToken\"")
         vectorDrawables.useSupportLibrary = true
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     androidResources {
         localeFilters += listOf("ru")
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     signingConfigs {
@@ -82,58 +106,45 @@ android {
     productFlavors {
         create("app") {
             dimension = "type"
-            buildConfigField("boolean", "HAS_ADS", "true")
-            buildConfigField("boolean", "FOR_RUSTORE", "false")
         }
 
         create("rustore") {
             dimension = "type"
-            buildConfigField("boolean", "HAS_ADS", "true")
-            buildConfigField("boolean", "FOR_RUSTORE", "true")
             versionName = "${libs.versions.mobile.version.name.get()}-rustore"
         }
 
         create("store") {
             dimension = "type"
             applicationId = "com.m4isper.aniliberty.lite"
-            buildConfigField("boolean", "HAS_ADS", "false")
-            buildConfigField("boolean", "FOR_RUSTORE", "false")
             versionName = "${libs.versions.mobile.version.name.get()}-lite"
         }
     }
 }
 
+// Имя APK: AniLiberty-<variant>-<version>-<commitCount>-<commitHash>.apk —
+// вариант, версия и коммит видны без открывания build/outputs.
 androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        val inputApkName = buildString {
-            append("${project.name}-")
-            variant.productFlavors.forEach { (dimension, flavor) ->
-                append("${flavor}-")
-            }
-            variant.buildType?.also { append(it) }
-            append(".apk")
-        }
-        val inputApkPath = buildString {
-            append("outputs/apk/")
-            variant.flavorName?.also { append("$it/") }
-            variant.buildType?.also { append("$it/") }
-            append(inputApkName)
-        }
-        val inputPath = project.layout.buildDirectory.file(inputApkPath).get().asFile
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val apkName = "$appFileName-${variant.name}-$appVersionName-$commitCount-$commitHash.apk"
+            output.outputFileName.set(apkName)
 
-        val appName = "AniLiberty"
-        val versionName = variant.outputs[0].versionName.get()
-        val outputApkName = "${appName}_v${versionName}.apk"
-
-        val buildName = variant.name.capitalize()
-        tasks.register<Copy>("copy${buildName}Apk") {
-            description = "Copies $buildName APK to another folder"
-            group = "custom"
-            from(inputPath) {
-                rename { outputApkName }
+            if (variant.buildType == "release") {
+                val buildName = variant.name.replaceFirstChar { it.uppercase() }
+                val inputPath = project.layout.buildDirectory
+                    .file("outputs/apk/${variant.flavorName}/${variant.buildType}/$apkName")
+                    .get()
+                    .asFile
+                tasks.register<Copy>("copy${buildName}Apk") {
+                    description = "Copies $buildName APK to another folder"
+                    group = "custom"
+                    from(inputPath) {
+                        rename { apkName }
+                    }
+                    into("${rootProject.rootDir}/release-apks/")
+                    dependsOn(tasks.named("assemble$buildName"))
+                }
             }
-            into("${rootProject.rootDir}/release-apks/")
-            dependsOn(tasks.named("assemble$buildName"))
         }
     }
 }
@@ -142,36 +153,19 @@ kotlin {
     jvmToolchain(libs.versions.jvm.toolchain.version.get().toInt())
 }
 
-appmetrica {
-    setPostApiKey(localProperties.getProperty("appmetrica_post_api_key").orEmpty())
-}
-
 dependencies {
     implementation(libs.kotlin.stdlib)
-    implementation(libs.androidx.constraintlayout)
 
     implementation(project(":data"))
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
-    implementation(project(":quill-di"))
     implementation(project(":media-mobile"))
-    implementation(project(":taiwa"))
-    implementation(project(":envoy"))
-
     implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.google.material)
-    implementation(libs.androidx.cardview)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.preference)
-
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlin.coroutines.core)
-
-    implementation(libs.cicerone)
-
-    implementation(project(":searchbar"))
-
-    implementation(libs.google.flexbox)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
@@ -179,27 +173,71 @@ dependencies {
 
     implementation(libs.minitemplator)
 
-    implementation(libs.adapterdelegates)
-
     implementation(libs.mintpermissions)
     implementation(libs.mintpermissions.flows)
 
-    implementation(libs.materialprogressbar)
+    implementation(libs.koin.android)
 
-    compileOnly(libs.toothpick)
-    ksp(libs.toothpick.compiler)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.koin.androidx.compose)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    implementation(libs.androidnetworktools)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.koin.test)
 
-
-    implementation(libs.firebase.messaging)
-    implementation(libs.firebase.core)
-
-    implementation(libs.viewbindingpropertydelegate)
-
-    implementation(libs.yandex.mobileads)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
-// Fork: Firebase отключён, пока не заведён свой проект и свой google-services.json.
-// Вернуть вместе с подменой app-mobile/google-services.json на конфиг своего проекта.
-// apply(plugin = libs.plugins.gms.get().pluginId)
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+// Покрытие JVM unit-тестов: ./gradlew :app-mobile:jacocoTestReport
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "JVM unit-test coverage report (JaCoCo XML + HTML)"
+    dependsOn("testAppDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacocoTestReport/jacocoTestReport.xml"))
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacocoTestReport/html"))
+    }
+    val coverageExcludes = listOf(
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*_Factory.*",
+        "**/*_MembersInjector.*",
+        "**/Dagger*.*",
+        "**/di/**",
+        "**/*ComposableSingletons*.*",
+        "**/*\$\$serializer.*",
+        "**/*JsonAdapter.*",
+    )
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+    classDirectories.setFrom(
+        files(
+            layout.buildDirectory.dir("intermediates/built_in_kotlinc/appDebug/compileAppDebugKotlin/classes"),
+            layout.buildDirectory.dir("tmp/kotlin-classes/appDebug"),
+            layout.buildDirectory.dir("intermediates/javac/appDebug/compileAppDebugJavaWithJavac/classes"),
+        ).asFileTree.matching { exclude(coverageExcludes) }
+    )
+    executionData.setFrom(layout.buildDirectory.file("jacoco/testAppDebugUnitTest.exec"))
+}

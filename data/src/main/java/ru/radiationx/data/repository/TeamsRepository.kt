@@ -9,9 +9,8 @@ import ru.radiationx.data.datasource.holders.TeamsHolder
 import ru.radiationx.data.datasource.remote.api.TeamsApi
 import ru.radiationx.data.entity.domain.team.Teams
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
-class TeamsRepository @Inject constructor(
+class TeamsRepository constructor(
     private val teamsApi: TeamsApi,
     private val teamsHolder: TeamsHolder,
 ) {

@@ -1,8 +1,8 @@
 package ru.radiationx.anilibria.ui.fragments.teams
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,21 +14,18 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.radiationx.data.analytics.features.TeamsAnalytics
 import ru.radiationx.data.entity.domain.team.Team
 import ru.radiationx.data.entity.domain.team.Teams
 import ru.radiationx.data.repository.TeamsRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TeamsViewModel @Inject constructor(
-    private val router: Router,
+class TeamsViewModel constructor(
+    private val navigator: AppNavigator,
     private val repository: TeamsRepository,
     private val systemUtils: SystemUtils,
-    private val analytics: TeamsAnalytics
 ) : ViewModel() {
 
     private val currentDataRelay = MutableStateFlow<Teams?>(null)
@@ -72,7 +69,7 @@ class TeamsViewModel @Inject constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     fun setQueryText(text: String) {
@@ -80,7 +77,6 @@ class TeamsViewModel @Inject constructor(
     }
 
     fun onHeaderActionClick() {
-        analytics.joinClick()
         systemUtils.externalLink("https://t.me/joinlibria_bot")
     }
 

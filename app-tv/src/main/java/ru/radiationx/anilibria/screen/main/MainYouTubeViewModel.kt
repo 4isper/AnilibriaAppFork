@@ -5,9 +5,8 @@ import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.LibriaCard
 import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.data.repository.YoutubeRepository
-import javax.inject.Inject
 
-class MainYouTubeViewModel @Inject constructor(
+class MainYouTubeViewModel constructor(
     private val youtubeRepository: YoutubeRepository,
     private val converter: CardsDataConverter,
     private val cardRouter: LibriaCardRouter

@@ -3,108 +3,117 @@ package ru.radiationx.anilibria
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
-import com.google.firebase.messaging.FirebaseMessaging
-import io.appmetrica.analytics.AppMetrica
-import io.appmetrica.analytics.AppMetricaConfig
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import android.net.ConnectivityManager
+import android.net.Network
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
 import ru.mintrocket.lib.mintpermissions.ext.initMintPermissions
 import ru.mintrocket.lib.mintpermissions.flows.ext.initMintPermissionsFlow
-import ru.radiationx.anilibria.di.AppModule
+import ru.radiationx.anilibria.di.appModule
+import ru.radiationx.anilibria.downloads.OfflineDownloadNotifier
+import ru.radiationx.anilibria.downloads.OfflineDownloadService
+import ru.radiationx.anilibria.di.viewModelModule
+import ru.radiationx.anilibria.notifications.NewEpisodesScheduler
 import ru.radiationx.data.datasource.holders.PreferencesHolder
-import ru.radiationx.data.di.DataModule
+import ru.radiationx.data.di.dataModule
 import ru.radiationx.data.migration.MigrationDataSource
-import ru.radiationx.quill.Quill
-import ru.radiationx.quill.get
+import ru.radiationx.data.offline.OfflineDownloadManager
 import timber.log.Timber
 
 /*  Created by radiationx on 05.11.17. */
 class App : Application() {
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     override fun onCreate() {
         super.onCreate()
-        initYandexAppMetrica()
 
         if (isMainProcess()) {
             initInMainProcess()
         }
     }
 
-    private fun initYandexAppMetrica() {
-        //if (BuildConfig.DEBUG) return
-        val config = AppMetricaConfig
-            .newConfigBuilder("48d49aa0-6aad-407e-a738-717a6c77d603")
-            .withAnrMonitoring(true)
-            .build()
-        AppMetrica.activate(applicationContext, config)
-        AppMetrica.enableActivityAutoTracking(this)
-    }
 
-    @OptIn(DelicateCoroutinesApi::class)
     private fun initInMainProcess() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
 
-        initDependencies()
+        startKoin {
+            androidContext(this@App)
+            modules(dataModule, appModule, viewModelModule)
+        }
 
         appVersionCheck()
 
-        try {
-            FirebaseMessaging.getInstance().apply {
-                isAutoInitEnabled = true
-            }
-        } catch (ex: Throwable) {
-            Timber.e(ex)
-        }
+        initDownloadObservers()
 
-        val preferencesHolder = get<PreferencesHolder>()
-
-        preferencesHolder
-            .notificationsAll
-            .onEach {
-                changeSubscribeStatus(it, "all")
-            }
-            .launchIn(GlobalScope)
-
-        preferencesHolder
-            .notificationsService
-            .onEach {
-                changeSubscribeStatus(it, "service")
-                changeSubscribeStatus(it, "app_update")
-                changeSubscribeStatus(it, "config")
-            }
-            .launchIn(GlobalScope)
-
+        NewEpisodesScheduler.sync(
+            this,
+            GlobalContext.get().get<PreferencesHolder>().notificationsAll.value
+        )
 
         initMintPermissions()
         initMintPermissionsFlow()
     }
 
-    private fun changeSubscribeStatus(enabled: Boolean, topic: String) {
-        try {
-            FirebaseMessaging.getInstance().apply {
-                if (enabled) {
-                    subscribeToTopic(topic)
-                    subscribeToTopic("android_$topic")
-                } else {
-                    unsubscribeFromTopic(topic)
-                    unsubscribeFromTopic("android_$topic")
+    /**
+     * Наблюдение за офлайн-загрузками:
+     * - активные держат foreground-сервис с прогрессом, без активных — уведомление «на паузе»;
+     * - лимит параллельных загрузок из настроек;
+     * - авто-продолжение прерванных загрузок при старте и при появлении сети.
+     */
+    private fun initDownloadObservers() {
+        val downloadManager = GlobalContext.get().get<OfflineDownloadManager>()
+        val preferences = GlobalContext.get().get<PreferencesHolder>()
+
+        downloadManager.setParallelLimit(preferences.downloadParallelLimit.value)
+        downloadManager.autoResumePending()
+
+        appScope.launch {
+            preferences.downloadParallelLimit.collect { limit ->
+                downloadManager.setParallelLimit(limit)
+            }
+        }
+        appScope.launch {
+            var serviceStarted = false
+            downloadManager.downloads.collect { downloads ->
+                OfflineDownloadNotifier.updatePausedNotification(this@App, downloads)
+                val hasActive = downloads.any { it.isActive }
+                if (hasActive && !serviceStarted) {
+                    serviceStarted = true
+                    runCatching { OfflineDownloadService.start(this@App) }
+                        .onFailure { serviceStarted = false }
+                } else if (!hasActive) {
+                    serviceStarted = false
                 }
             }
-        } catch (ex: Exception) {
-            Timber.e(ex)
+        }
+        initDownloadNetworkObserver(downloadManager)
+    }
+
+    private fun initDownloadNetworkObserver(downloadManager: OfflineDownloadManager) {
+        val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return
+        runCatching {
+            connectivityManager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    appScope.launch { downloadManager.onNetworkAvailable() }
+                }
+            })
+        }.onFailure { error ->
+            Timber.w(error, "Download network callback registration failed")
         }
     }
 
-    private fun initDependencies() {
-        Quill.getRootScope().installModules(AppModule(this), DataModule(this))
-    }
-
     private fun appVersionCheck() {
-        val migrationDataSource = get<MigrationDataSource>()
+        val migrationDataSource = GlobalContext.get().get<MigrationDataSource>()
         migrationDataSource.update()
     }
 

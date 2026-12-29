@@ -204,7 +204,7 @@ class PictureInPictureController(
     private fun hasPipPermission(): Boolean {
         val appOps = activity.getSystemService<AppOpsManager>() ?: return false
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+            return true
         }
         val op = AppOpsManager.OPSTR_PICTURE_IN_PICTURE
         val pid = android.os.Process.myUid()

@@ -3,9 +3,8 @@ package ru.radiationx.data.interactors
 import ru.radiationx.data.datasource.holders.ReleaseUpdateHolder
 import ru.radiationx.data.entity.domain.feed.FeedItem
 import ru.radiationx.data.entity.domain.release.Release
-import javax.inject.Inject
 
-class ReleaseUpdateMiddleware @Inject constructor(
+class ReleaseUpdateMiddleware constructor(
     private val holder: ReleaseUpdateHolder
 ) {
 

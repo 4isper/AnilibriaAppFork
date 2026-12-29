@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import ru.radiationx.anilibria.ui.common.ScreenMessagesObserver
-import ru.radiationx.quill.inject
+import org.koin.android.ext.android.inject
 
 open class BaseActivity(
     @LayoutRes contentLayoutId: Int = 0

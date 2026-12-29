@@ -1,28 +1,25 @@
 {
   "update": {
-    "version_code": "73",
-    "version_name": "2.14.2",
+    "version_code": "7301",
+    "version_name": "2.14.2-fork.1",
     "version_build": "0",
-    "build_date": "26 января 2026 г.",
+    "build_date": "19 декабря 2026 г.",
     "links": [
       {
-        "name": "AniLiberty App",
-        "url": "https://github.com/anilibria/anilibria-app/releases/download/2.14.2/AniLiberty_v2.14.2.apk",
-        "type": "file"
-      },
-      {
-        "name": "AniLiberty Lite (Белая иконка)",
-        "url": "https://github.com/anilibria/anilibria-app/releases/download/2.14.2/AniLiberty_v2.14.2-lite.apk",
-        "type": "file"
+        "name": "AniLiberty Unofficial",
+        "url": "https://github.com/4isper/AnilibriaAppFork/releases",
+        "type": "site"
       }
     ],
     "important": [],
-    "added": [],
-    "fixed": [
-      "Исправление багов и повышение стабильности"
+    "added": [
+      "Локальные уведомления о новых сериях в избранном"
     ],
+    "fixed": [],
     "changed": [
-      "Ребрендинг на AniLiberty"
+      "Удалены аналитика AppMetrica и реклама Yandex Mobile Ads",
+      "Удалены пуши на Firebase",
+      "Свой канал обновлений и резервной конфигурации"
     ]
   }
 }

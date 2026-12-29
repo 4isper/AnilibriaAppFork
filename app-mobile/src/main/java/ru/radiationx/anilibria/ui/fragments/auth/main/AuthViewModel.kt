@@ -1,8 +1,10 @@
 package ru.radiationx.anilibria.ui.fragments.auth.main
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.Auth2FaCodeRoute
+import ru.radiationx.anilibria.navigation.AuthSocialRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -12,12 +14,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.SocialAuthItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.AuthMainAnalytics
-import ru.radiationx.data.analytics.features.AuthSocialAnalytics
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.entity.domain.auth.EmptyFieldException
@@ -25,15 +23,12 @@ import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
-class AuthViewModel @Inject constructor(
-    private val router: Router,
+class AuthViewModel constructor(
+    private val navigator: AppNavigator,
     private val systemMessenger: SystemMessenger,
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
-    private val authMainAnalytics: AuthMainAnalytics,
-    private val authSocialAnalytics: AuthSocialAnalytics,
     private val apiConfig: ApiConfig,
     private val systemUtils: SystemUtils,
 ) : ViewModel() {
@@ -72,9 +67,7 @@ class AuthViewModel @Inject constructor(
     }
 
     fun onSocialClick(item: SocialAuthItemState) {
-        authMainAnalytics.socialClick(item.key)
-        authSocialAnalytics.open(AnalyticsConstants.screen_auth_main, item.key)
-        router.navigateTo(Screens.AuthSocial(item.key))
+        navigator.navigate(AuthSocialRoute(item.key))
     }
 
     fun setLogin(login: String) {
@@ -86,7 +79,6 @@ class AuthViewModel @Inject constructor(
     }
 
     fun signIn() {
-        authMainAnalytics.loginClick()
         viewModelScope.launch {
             _state.update { it.copy(sending = true) }
             val inputData = inputDataState.value
@@ -97,9 +89,8 @@ class AuthViewModel @Inject constructor(
                 decideWhatToDo(it)
             }.onFailure {
                 if (isEmpty2FaCode(inputData, it)) {
-                    router.navigateTo(Screens.Auth2FaCode(inputData.login, inputData.password))
+                    navigator.navigate(Auth2FaCodeRoute(inputData.login, inputData.password))
                 } else {
-                    authMainAnalytics.error()
                     errorHandler.handle(it)
                 }
             }
@@ -115,10 +106,8 @@ class AuthViewModel @Inject constructor(
 
     private fun decideWhatToDo(state: AuthState) {
         if (state == AuthState.AUTH) {
-            authMainAnalytics.success()
-            router.finishChain()
+            navigator.finishChain()
         } else {
-            authMainAnalytics.wrongSuccess()
             systemMessenger.showMessage("Что-то пошло не так")
         }
     }
@@ -129,31 +118,24 @@ class AuthViewModel @Inject constructor(
             if (state != AuthState.AUTH) {
                 skip()
             } else {
-                router.finishChain()
+                navigator.finishChain()
             }
         }
     }
 
     fun skip() {
         viewModelScope.launch {
-            authMainAnalytics.skipClick()
             authRepository.setAuthSkipped(true)
-            router.finishChain()
+            navigator.finishChain()
         }
     }
 
     fun registrationClick() {
-        authMainAnalytics.regClick()
         _registrationEvent.set(Unit)
     }
 
     fun registrationToSiteClick() {
-        authMainAnalytics.regToSiteClick()
         systemUtils.externalLink("${apiConfig.siteUrl}/pages/login.php")
-    }
-
-    fun submitUseTime(time: Long) {
-        authMainAnalytics.useTime(time)
     }
 
 }

@@ -1,12 +1,12 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.ksp)
 }
 
 android {
     namespace = "ru.radiationx.shared_app"
 
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = libs.versions.tv.min.sdk.version.get().toInt()
@@ -27,16 +27,9 @@ dependencies {
     implementation(libs.kotlin.stdlib)
 
     implementation(project(":data"))
+    implementation(libs.koin.core)
     implementation(project(":shared-android-ktx"))
-    implementation(project(":quill-di"))
     implementation(libs.androidx.appcompat)
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
-
-    compileOnly(libs.toothpick)
-    ksp(libs.toothpick.compiler)
-
-    implementation(libs.cicerone)
-
-    api(libs.yandex.appmetrica)
 }

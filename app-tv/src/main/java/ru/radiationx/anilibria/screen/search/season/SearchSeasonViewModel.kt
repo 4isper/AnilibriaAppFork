@@ -10,9 +10,8 @@ import ru.radiationx.data.entity.domain.release.SeasonItem
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class SearchSeasonViewModel @Inject constructor(
+class SearchSeasonViewModel constructor(
     argExtra: SearchValuesExtra,
     private val searchRepository: SearchRepository,
     private val searchController: SearchController,

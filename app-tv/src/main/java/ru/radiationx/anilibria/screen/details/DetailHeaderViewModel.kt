@@ -1,7 +1,7 @@
 package ru.radiationx.anilibria.screen.details
 
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,15 +26,14 @@ import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.FavoriteRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class DetailHeaderViewModel @Inject constructor(
+class DetailHeaderViewModel constructor(
     argExtra: DetailExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val favoriteRepository: FavoriteRepository,
     private val authRepository: AuthRepository,
     private val converter: DetailDataConverter,
-    private val router: Router,
+    private val router: TvRouter,
     private val guidedRouter: GuidedRouter,
     private val playerController: PlayerController,
 ) : LifecycleViewModel() {

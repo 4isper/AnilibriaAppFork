@@ -15,12 +15,11 @@ import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.remote.IClient
 import ru.radiationx.data.datasource.remote.NetworkResponse
 import java.io.IOException
-import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 
-open class Client @Inject constructor(
+open class Client constructor(
     private val clientWrapper: ClientWrapper,
     private val sharedBuildConfig: SharedBuildConfig,
 ) : IClient {

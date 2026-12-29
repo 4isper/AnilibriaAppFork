@@ -1,12 +1,10 @@
 package ru.radiationx.data.datasource.storage
 
 import android.content.SharedPreferences
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.holders.DownloadsHolder
-import javax.inject.Inject
 
-class DownloadsStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences
+class DownloadsStorage constructor(
+    private val sharedPreferences: SharedPreferences
 ) : DownloadsHolder {
 
     companion object {

@@ -30,10 +30,10 @@ fun PlayerRelease.toDataState(episodeId: EpisodeId) = PlayerDataState(
     episodeTitle = episodes.find { it.id == episodeId }?.title.orEmpty()
 )
 
-fun Episode.toState(quality: PlayerQuality) = EpisodeState(
+fun Episode.toState(quality: PlayerQuality, offlineUrl: String? = null) = EpisodeState(
     id = id,
     title = title.orEmpty(),
-    url = qualityInfo.getSafeUrlFor(quality),
+    url = offlineUrl ?: qualityInfo.getSafeUrlFor(quality),
     skips = skips
 )
 

@@ -6,16 +6,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.MenuHolder
 import ru.radiationx.data.entity.domain.other.DataIcons
 import ru.radiationx.data.entity.domain.other.LinkMenuItem
 import ru.radiationx.shared.ktx.android.nullString
-import javax.inject.Inject
 
-class MenuStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences
+class MenuStorage constructor(
+    private val sharedPreferences: SharedPreferences
 ) : MenuHolder {
 
     companion object {

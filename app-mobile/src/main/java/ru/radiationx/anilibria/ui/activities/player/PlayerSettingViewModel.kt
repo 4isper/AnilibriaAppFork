@@ -8,14 +8,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import ru.radiationx.anilibria.ui.activities.player.controllers.PlayerSettingsState
 import ru.radiationx.anilibria.ui.activities.player.di.SharedPlayerData
 import ru.radiationx.combineflow.buildCombineFlow
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.entity.common.PlayerQuality
-import javax.inject.Inject
 
-class PlayerSettingViewModel @Inject constructor(
+class PlayerSettingViewModel constructor(
     private val sharedPlayerData: SharedPlayerData,
     private val preferencesHolder: PreferencesHolder,
 ) : ViewModel() {
@@ -86,3 +84,12 @@ class PlayerSettingViewModel @Inject constructor(
 
 }
 
+data class PlayerSettingsState(
+    val currentSpeed: Float,
+    val currentQuality: PlayerQuality,
+    val availableQualities: Set<PlayerQuality>,
+    val skipsEnabled: Boolean,
+    val skipsTimerEnabled: Boolean,
+    val inactiveTimerEnabled: Boolean,
+    val autoplayEnabled: Boolean,
+)

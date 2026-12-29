@@ -2,7 +2,6 @@ package ru.radiationx.anilibria.ui.widgets;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -275,12 +274,7 @@ public class ExtendedWebView extends NestedWebView implements IBase {
         if (parent == null) {
             return null;
         }
-        ActionMode actionMode;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            actionMode = super.startActionMode(callback, type);
-        } else {
-            actionMode = super.startActionMode(callback);
-        }
+        ActionMode actionMode = super.startActionMode(callback, type);
         if (actionModeListener != null)
             actionModeListener.OnStart(actionMode, callback, type);
         return actionMode;

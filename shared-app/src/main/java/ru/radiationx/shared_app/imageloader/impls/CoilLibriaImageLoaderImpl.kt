@@ -21,9 +21,8 @@ import ru.radiationx.shared_app.R
 import ru.radiationx.shared_app.imageloader.ImageLoaderScopeConfig
 import ru.radiationx.shared_app.imageloader.LibriaImageLoader
 import ru.radiationx.shared_app.imageloader.utils.toCacheKey
-import javax.inject.Inject
 
-class CoilLibriaImageLoaderImpl @Inject constructor(
+class CoilLibriaImageLoaderImpl constructor(
     private val context: Context,
     private val apiClientWrapper: ApiClientWrapper,
 ) : LibriaImageLoader {
@@ -99,6 +98,23 @@ class CoilLibriaImageLoaderImpl @Inject constructor(
             .data(url).build()
         val result = getImageLoader().execute(request)
         return result.image?.asBitmap(context)
+    }
+
+    override suspend fun imageCacheSizeBytes(): Long {
+        val loader = getImageLoader()
+        return runCatching { loader.diskCache?.size ?: 0L }.getOrDefault(0L)
+    }
+
+    override suspend fun clearImageCache() {
+        val loader = getImageLoader()
+        try {
+            loader.memoryCache?.clear()
+        } catch (_: Exception) {
+        }
+        try {
+            loader.diskCache?.clear()
+        } catch (_: Exception) {
+        }
     }
 
     private fun Image.asBitmap(context: Context): Bitmap? {

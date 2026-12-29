@@ -10,10 +10,9 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import java.io.File
-import javax.inject.Inject
 
 @SuppressLint("UnsafeOptInUsageError")
-class PlayerCacheDataSourceProvider @Inject constructor(
+class PlayerCacheDataSourceProvider constructor(
     private val context: Context
 ) {
 
@@ -24,6 +23,22 @@ class PlayerCacheDataSourceProvider @Inject constructor(
             LeastRecentlyUsedCacheEvictor(1024 * 1024 * 50),
             StandaloneDatabaseProvider(context)
         )
+    }
+
+    /** Текущий объём медиа-кэша плеера на диске (байт). */
+    fun cacheSizeBytes(): Long = runCatching { cache.cacheSpace }.getOrDefault(0L)
+
+    /** Удаляет все записи медиа-кэша плеера (безопасно для SimpleCache). */
+    fun clearCache() {
+        try {
+            cache.keys.toList().forEach { key ->
+                try {
+                    cache.removeResource(key)
+                } catch (_: Exception) {
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     fun createCacheFactory(upstreamFactory: DataSource.Factory): DataSource.Factory {

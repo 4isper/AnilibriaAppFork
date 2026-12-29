@@ -10,9 +10,8 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import ru.radiationx.data.downloader.LocalFile
 import java.io.File
-import javax.inject.Inject
 
-class SystemUtils @Inject constructor(
+class SystemUtils constructor(
     private val context: Context,
 ) {
 

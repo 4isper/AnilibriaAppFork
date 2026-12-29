@@ -21,11 +21,7 @@ include(
     ":data",
     ":shared-ktx",
     ":shared-android-ktx",
-    ":searchbar",
     ":app-tv",
     ":shared-app",
-    ":quill-di",
-    ":media-mobile",
-    ":taiwa",
-    ":envoy"
+    ":media-mobile"
 )

@@ -6,14 +6,12 @@ import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import java.util.UUID
-import javax.inject.Inject
 
-class RemoteFileStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class RemoteFileStorage constructor(
+    private val sharedPreferences: SharedPreferences,
     private val moshi: Moshi,
 ) : RemoteFileHolder {
 

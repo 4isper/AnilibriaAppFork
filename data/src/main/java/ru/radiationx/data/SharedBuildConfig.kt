@@ -7,6 +7,8 @@ interface SharedBuildConfig {
     val versionCode: Int
     val buildDate: String
     val debug: Boolean
-    val hasAds: Boolean
-    val forRuStore: Boolean
+
+    /** Токен Kodik API по умолчанию (из local.properties / BuildConfig); пустая строка — не задан. */
+    val kodikToken: String
+        get() = ""
 }

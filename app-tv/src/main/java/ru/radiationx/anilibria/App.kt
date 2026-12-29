@@ -3,14 +3,14 @@ package ru.radiationx.anilibria
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
-import io.appmetrica.analytics.AppMetrica
-import io.appmetrica.analytics.AppMetricaConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import ru.mintrocket.lib.mintpermissions.ext.initMintPermissions
 import ru.mintrocket.lib.mintpermissions.flows.ext.initMintPermissionsFlow
-import ru.radiationx.anilibria.di.AppModule
-import ru.radiationx.data.di.DataModule
-import ru.radiationx.quill.Quill
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+import ru.radiationx.anilibria.di.appModule
+import ru.radiationx.anilibria.di.viewModelModule
+import ru.radiationx.data.di.dataModule
 import timber.log.Timber
 
 class App : Application() {
@@ -34,7 +34,6 @@ class App : Application() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
-        initYandexAppMetrica()
 
         if (isMainProcess()) {
             initInMainProcess()
@@ -42,12 +41,6 @@ class App : Application() {
         appCreateAction.value = true
     }
 
-    private fun initYandexAppMetrica() {
-        val config =
-            AppMetricaConfig.newConfigBuilder("48d49aa0-6aad-407e-a738-717a6c77d603").build()
-        AppMetrica.activate(applicationContext, config)
-        AppMetrica.enableActivityAutoTracking(this)
-    }
 
     private fun initInMainProcess() {
         if (BuildConfig.DEBUG) {
@@ -75,7 +68,10 @@ class App : Application() {
     }
 
     private fun initDependencies() {
-        Quill.getRootScope().installModules(AppModule(this), DataModule(this))
+        startKoin {
+            androidContext(this@App)
+            modules(dataModule, appModule, viewModelModule)
+        }
     }
 
 

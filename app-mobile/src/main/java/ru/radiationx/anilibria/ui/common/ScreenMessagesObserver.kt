@@ -17,9 +17,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.utils.messages.SystemMessage
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
-import javax.inject.Inject
 
-class ScreenMessagesObserver @Inject constructor(
+class ScreenMessagesObserver constructor(
     private val context: Context,
     screenMessenger: SystemMessenger,
 ) : DefaultLifecycleObserver {

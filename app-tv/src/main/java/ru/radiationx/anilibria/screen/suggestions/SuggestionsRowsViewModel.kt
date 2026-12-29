@@ -5,9 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import ru.radiationx.anilibria.common.BaseRowsViewModel
-import javax.inject.Inject
 
-class SuggestionsRowsViewModel @Inject constructor(
+class SuggestionsRowsViewModel constructor(
     suggestionsController: SuggestionsController,
 ) : BaseRowsViewModel() {
 

@@ -1,21 +1,17 @@
 package ru.radiationx.anilibria.ui.common
 
 import android.net.Uri
-import com.github.terrakok.cicerone.Router
-import ru.radiationx.anilibria.navigation.BaseFragmentScreen
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AppRoute
+import ru.radiationx.anilibria.navigation.HistoryRoute
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import ru.radiationx.anilibria.presentation.common.ILinkHandler
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.ReleaseAnalytics
-import ru.radiationx.data.entity.domain.types.ReleaseCode
 import java.util.regex.Pattern
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 03.02.18.
  */
-class LinkRouter @Inject constructor(
-    private val releaseAnalytics: ReleaseAnalytics,
+class LinkRouter constructor(
 ) : ILinkHandler {
 
     private val releaseDetail by lazy {
@@ -26,31 +22,30 @@ class LinkRouter @Inject constructor(
         Pattern.compile("^content[\\s\\S]*?\\.json\$")
     }
 
-    override fun handle(url: String, router: Router?, doNavigate: Boolean): Boolean {
-        findScreen(url)?.also { screen ->
+    override fun handle(url: String, navigator: AppNavigator?, doNavigate: Boolean): Boolean {
+        findRoute(url)?.also { route ->
             if (doNavigate) {
-                sendNavigateAnalytics(screen)
-                router?.navigateTo(screen)
+                navigator?.navigate(route)
             }
             return true
         }
         return false
     }
 
-    override fun findScreen(url: String): BaseFragmentScreen? {
+    override fun findRoute(url: String): AppRoute? {
         if (checkUnsupported(url)) {
             return null
         }
 
         releaseCodeLegacy(url)?.let { code ->
-            return Screens.ReleaseDetails(code = ReleaseCode(code))
+            return ReleaseRoute(code = code)
         }
         releaseCode(url)?.let { code ->
-            return Screens.ReleaseDetails(code = ReleaseCode(code))
+            return ReleaseRoute(code = code)
         }
         historyImport.matcher(url).let {
             if (it.find()) {
-                return Screens.History(Uri.parse(url))
+                return HistoryRoute(importUri = url)
             }
         }
         return null
@@ -72,14 +67,6 @@ class LinkRouter @Inject constructor(
         if (segments.getOrNull(1) != "releases") return null
         if (segments.getOrNull(2) != "release") return null
         return segments.getOrNull(3)
-    }
-
-    private fun sendNavigateAnalytics(screen: BaseFragmentScreen) {
-        when (screen) {
-            is Screens.ReleaseDetails -> {
-                releaseAnalytics.open(AnalyticsConstants.link_router, null, screen.code?.code)
-            }
-        }
     }
 
     private fun checkUnsupported(url: String): Boolean {

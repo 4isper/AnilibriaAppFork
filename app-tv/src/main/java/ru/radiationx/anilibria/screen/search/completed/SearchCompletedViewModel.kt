@@ -4,9 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.anilibria.screen.search.SearchController
-import javax.inject.Inject
 
-class SearchCompletedViewModel @Inject constructor(
+class SearchCompletedViewModel constructor(
     argExtra: SearchCompletedExtra,
     private val searchController: SearchController,
     private val guidedRouter: GuidedRouter,

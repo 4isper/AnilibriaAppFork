@@ -10,9 +10,8 @@ import ru.radiationx.data.datasource.remote.api.DonationApi
 import ru.radiationx.data.entity.domain.donation.DonationInfo
 import ru.radiationx.data.entity.domain.donation.yoomoney.YooMoneyDialog
 import ru.radiationx.data.entity.mapper.toDomain
-import javax.inject.Inject
 
-class DonationRepository @Inject constructor(
+class DonationRepository constructor(
     private val donationApi: DonationApi,
     private val donationHolder: DonationHolder,
 ) {

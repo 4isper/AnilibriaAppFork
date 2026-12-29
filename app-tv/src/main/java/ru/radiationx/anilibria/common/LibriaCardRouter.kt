@@ -1,12 +1,11 @@
 package ru.radiationx.anilibria.common
 
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.screen.DetailsScreen
 import ru.radiationx.shared_app.common.SystemUtils
-import javax.inject.Inject
 
-class LibriaCardRouter @Inject constructor(
-    private val router: Router,
+class LibriaCardRouter constructor(
+    private val router: TvRouter,
     private val systemUtils: SystemUtils
 ) {
 

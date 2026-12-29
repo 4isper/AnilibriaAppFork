@@ -1,9 +1,8 @@
 package ru.radiationx.data.datasource.remote.address
 
 import kotlinx.coroutines.flow.MutableSharedFlow
-import javax.inject.Inject
 
-class ApiConfigChanger @Inject constructor(
+class ApiConfigChanger constructor(
 ) {
     private val relay = MutableSharedFlow<Unit>()
     fun observeConfigChanges() = relay

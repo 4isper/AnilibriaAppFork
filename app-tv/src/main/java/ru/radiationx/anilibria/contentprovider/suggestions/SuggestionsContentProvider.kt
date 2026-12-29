@@ -14,7 +14,7 @@ import ru.radiationx.anilibria.App
 import ru.radiationx.anilibria.contentprovider.SystemSuggestionEntity
 import ru.radiationx.data.entity.domain.search.SuggestionItem
 import ru.radiationx.data.repository.SearchRepository
-import ru.radiationx.quill.Quill
+import org.koin.core.context.GlobalContext
 
 class SuggestionsContentProvider : ContentProvider() {
 
@@ -32,7 +32,7 @@ class SuggestionsContentProvider : ContentProvider() {
 
     private val uriMatcher by lazy { buildUriMatcher() }
 
-    private val searchRepository by lazy { Quill.getRootScope().get(SearchRepository::class) }
+    private val searchRepository by lazy { GlobalContext.get().get<SearchRepository>() }
 
     override fun onCreate(): Boolean {
         return true

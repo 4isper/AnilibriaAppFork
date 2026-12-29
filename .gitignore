@@ -3,6 +3,7 @@
 keystore.jks
 passses.rtf
 app/stable
+app-mobile/app/
 
 ### Android ###
 # Built application files
@@ -151,3 +152,8 @@ fabric.properties
 
 # Черновики иконок (AI-рендеры), в репозиторий не идут
 icon-concepts/
+
+.workbuddy-ai/
+
+# Сессии компилятора Kotlin
+.kotlin/

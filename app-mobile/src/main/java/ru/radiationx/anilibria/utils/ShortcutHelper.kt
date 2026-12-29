@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ru.radiationx.anilibria.navigation.Screens
+import ru.radiationx.anilibria.ui.activities.main.IntentActivity
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.shared.ktx.android.asSoftware
 import ru.radiationx.shared.ktx.android.centerCrop
@@ -22,10 +22,9 @@ import ru.radiationx.shared.ktx.android.use
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.imageloader.loadImageBitmap
 import timber.log.Timber
-import javax.inject.Inject
 import kotlin.math.min
 
-class ShortcutHelper @Inject constructor(
+class ShortcutHelper constructor(
     private val context: Context,
 ) {
 
@@ -70,7 +69,7 @@ class ShortcutHelper @Inject constructor(
         url: String,
         bitmap: Bitmap,
     ) {
-        val intent = Screens.IntentHandler(url).createIntent(context)
+        val intent = IntentActivity.newIntent(context, url)
         val shortcut = ShortcutInfoCompat.Builder(context, id)
             .setShortLabel(shortLabel)
             .setLongLabel(longLabel)

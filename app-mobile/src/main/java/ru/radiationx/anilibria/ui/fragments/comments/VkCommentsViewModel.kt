@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.comments
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthVkRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,13 +14,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
 import ru.radiationx.anilibria.ui.fragments.release.details.ReleaseExtra
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.AuthVkAnalytics
-import ru.radiationx.data.analytics.features.CommentsAnalytics
 import ru.radiationx.data.datasource.holders.AuthHolder
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.AuthRepository
@@ -28,18 +25,15 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.controllers.loadersingle.SingleLoader
 import timber.log.Timber
-import javax.inject.Inject
 
-class VkCommentsViewModel @Inject constructor(
+class VkCommentsViewModel constructor(
     private val argExtra: ReleaseExtra,
     authRepository: AuthRepository,
     private val pageRepository: PageRepository,
     private val releaseInteractor: ReleaseInteractor,
     authHolder: AuthHolder,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
-    private val authVkAnalytics: AuthVkAnalytics,
-    private val commentsAnalytics: CommentsAnalytics,
 ) : ViewModel() {
 
     private var isVisibleToUser = false
@@ -95,7 +89,6 @@ class VkCommentsViewModel @Inject constructor(
         loader.refresh()
     }
 
-
     fun refresh() {
         loader.refresh()
     }
@@ -115,11 +108,9 @@ class VkCommentsViewModel @Inject constructor(
     }
 
     fun onPageLoaded() {
-        commentsAnalytics.loaded()
     }
 
     fun onPageCommitError(error: Exception) {
-        commentsAnalytics.error()
     }
 
     fun notifyNewJsError() {
@@ -155,8 +146,7 @@ class VkCommentsViewModel @Inject constructor(
             val url = pendingAuthRequest
             if (isVisibleToUser && url != null) {
                 pendingAuthRequest = null
-                authVkAnalytics.open(AnalyticsConstants.screen_auth_vk)
-                router.navigateTo(Screens.Auth(Screens.AuthVk(url)))
+                navigator.navigate(AuthVkRoute(url))
             }
         }
     }

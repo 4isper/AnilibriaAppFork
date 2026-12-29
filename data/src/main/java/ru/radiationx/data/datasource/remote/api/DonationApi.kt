@@ -1,18 +1,15 @@
 package ru.radiationx.data.datasource.remote.api
 
 import com.squareup.moshi.Moshi
-import ru.radiationx.data.ApiClient
-import ru.radiationx.data.MainClient
 import ru.radiationx.data.datasource.remote.IClient
 import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.datasource.remote.fetchApiResponse
 import ru.radiationx.data.entity.domain.donation.yoomoney.YooMoneyDialog
 import ru.radiationx.data.entity.response.donation.DonationInfoResponse
-import javax.inject.Inject
 
-class DonationApi @Inject constructor(
-    @ApiClient private val client: IClient,
-    @MainClient private val mainClient: IClient,
+class DonationApi constructor(
+    private val client: IClient,
+    private val mainClient: IClient,
     private val apiConfig: ApiConfig,
     private val moshi: Moshi
 ) {

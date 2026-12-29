@@ -12,9 +12,8 @@ import ru.radiationx.data.entity.domain.release.YearItem
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class SearchYearViewModel @Inject constructor(
+class SearchYearViewModel constructor(
     argExtra: SearchValuesExtra,
     private val searchRepository: SearchRepository,
     private val searchController: SearchController,

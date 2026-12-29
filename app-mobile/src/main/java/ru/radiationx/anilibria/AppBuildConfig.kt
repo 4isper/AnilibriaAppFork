@@ -2,9 +2,8 @@ package ru.radiationx.anilibria
 
 import android.content.Context
 import ru.radiationx.data.SharedBuildConfig
-import javax.inject.Inject
 
-class AppBuildConfig @Inject constructor(
+class AppBuildConfig constructor(
     private val context: Context,
 ) : SharedBuildConfig {
 
@@ -20,7 +19,6 @@ class AppBuildConfig @Inject constructor(
 
     override val debug: Boolean = BuildConfig.DEBUG
 
-    override val hasAds: Boolean = BuildConfig.HAS_ADS
+    override val kodikToken: String = BuildConfig.KODIK_TOKEN
 
-    override val forRuStore: Boolean = BuildConfig.FOR_RUSTORE
 }

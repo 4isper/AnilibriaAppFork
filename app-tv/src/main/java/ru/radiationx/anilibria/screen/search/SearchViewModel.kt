@@ -1,7 +1,7 @@
 package ru.radiationx.anilibria.screen.search
 
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -12,12 +12,11 @@ import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.anilibria.screen.SuggestionsScreen
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.repository.SearchRepository
-import javax.inject.Inject
 
-class SearchViewModel @Inject constructor(
+class SearchViewModel constructor(
     private val searchRepository: SearchRepository,
     private val converter: CardsDataConverter,
-    private val router: Router,
+    private val router: TvRouter,
     private val cardRouter: LibriaCardRouter,
     searchController: SearchController,
 ) : BaseCardsViewModel() {

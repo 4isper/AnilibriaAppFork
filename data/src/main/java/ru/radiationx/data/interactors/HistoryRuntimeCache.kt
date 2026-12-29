@@ -13,9 +13,8 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.mapper.toDomain
 import ru.radiationx.data.system.ApiUtils
 import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
-class HistoryRuntimeCache @Inject constructor(
+class HistoryRuntimeCache constructor(
     private val releaseApi: ReleaseApi,
     private val apiUtils: ApiUtils,
     private val apiConfig: ApiConfig,

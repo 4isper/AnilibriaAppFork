@@ -9,8 +9,6 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.anilibria.screen.UpdateSourceScreen
-import ru.radiationx.anilibria.screen.UpdateWarningScreen
-import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.downloader.RemoteFile
 import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.toLocalFile
@@ -19,15 +17,13 @@ import ru.radiationx.data.repository.CheckerRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
-class UpdateViewModel @Inject constructor(
+class UpdateViewModel constructor(
     private val checkerRepository: CheckerRepository,
     private val guidedRouter: GuidedRouter,
     private val updateController: UpdateController,
     private val remoteFileRepository: RemoteFileRepository,
     private val systemUtils: SystemUtils,
-    private val sharedBuildConfig: SharedBuildConfig
 ) : LifecycleViewModel() {
 
     private var downloadJob: Job? = null
@@ -82,10 +78,6 @@ class UpdateViewModel @Inject constructor(
     }
 
     private fun startDownload(link: UpdateData.UpdateLink) {
-        if (sharedBuildConfig.forRuStore) {
-            guidedRouter.open(UpdateWarningScreen(link))
-            return
-        }
         if (downloadJob?.isActive == true) {
             return
         }

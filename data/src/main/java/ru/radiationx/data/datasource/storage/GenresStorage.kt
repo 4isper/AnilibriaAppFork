@@ -6,17 +6,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.GenresHolder
 import ru.radiationx.data.entity.domain.release.GenreItem
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 17.02.18.
  */
-class GenresStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences,
+class GenresStorage constructor(
+    private val sharedPreferences: SharedPreferences,
 ) : GenresHolder {
 
     companion object {

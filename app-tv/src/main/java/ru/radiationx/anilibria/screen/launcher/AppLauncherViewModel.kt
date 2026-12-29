@@ -1,7 +1,7 @@
 package ru.radiationx.anilibria.screen.launcher
 
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.AuthGuidedScreen
 import ru.radiationx.anilibria.screen.ConfigScreen
 import ru.radiationx.anilibria.screen.DetailsScreen
@@ -20,11 +21,11 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
-class AppLauncherViewModel @Inject constructor(
+class AppLauncherViewModel constructor(
     private val apiConfig: ApiConfig,
-    private val router: Router,
+    private val router: TvRouter,
+    private val guidedRouter: GuidedRouter,
     private val authRepository: AuthRepository
 ) : LifecycleViewModel() {
 
@@ -69,7 +70,7 @@ class AppLauncherViewModel @Inject constructor(
         viewModelScope.launch {
             router.newRootScreen(MainPagesScreen())
             if (authRepository.getAuthState() == AuthState.NO_AUTH) {
-                router.navigateTo(AuthGuidedScreen())
+                guidedRouter.open(AuthGuidedScreen())
             }
             appReadyState.value = Unit
         }

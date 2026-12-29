@@ -6,14 +6,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ru.radiationx.data.DataPreferences
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.SocialAuthHolder
 import ru.radiationx.data.entity.domain.auth.SocialAuth
-import javax.inject.Inject
 
-class SocialAuthStorage @Inject constructor(
-    @DataPreferences private val sharedPreferences: SharedPreferences
+class SocialAuthStorage constructor(
+    private val sharedPreferences: SharedPreferences
 ) : SocialAuthHolder {
 
     private val dataRelay = SuspendMutableStateFlow {

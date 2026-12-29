@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.history
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,11 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.utils.ShortcutHelper
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.HistoryAnalytics
-import ru.radiationx.data.analytics.features.ReleaseAnalytics
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.release.ReleaseUpdate
 import ru.radiationx.data.entity.domain.types.ReleaseId
@@ -28,16 +25,13 @@ import ru.radiationx.shared_app.common.SystemUtils
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoader
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 18.02.18.
  */
-class HistoryViewModel @Inject constructor(
-    private val router: Router,
+class HistoryViewModel constructor(
+    private val navigator: AppNavigator,
     private val historyRepository: HistoryRepository,
-    private val historyAnalytics: HistoryAnalytics,
-    private val releaseAnalytics: ReleaseAnalytics,
     private val shortcutHelper: ShortcutHelper,
     private val systemUtils: SystemUtils,
 ) : ViewModel() {
@@ -104,7 +98,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun onBackPressed() {
-        router.exit()
+        navigator.back()
     }
 
     fun refresh() {
@@ -126,18 +120,14 @@ class HistoryViewModel @Inject constructor(
     fun onItemClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         if (queryFlow.value.isNotEmpty()) {
-            historyAnalytics.searchReleaseClick()
         } else {
-            historyAnalytics.releaseClick()
         }
-        releaseAnalytics.open(AnalyticsConstants.screen_history, releaseItem.id.id)
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, releaseItem.code, releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     fun onDeleteClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         viewModelScope.launch {
-            historyAnalytics.releaseDeleteClick()
             historyRepository.removeRelease(releaseItem.id)
         }
     }
@@ -145,22 +135,18 @@ class HistoryViewModel @Inject constructor(
     fun onCopyClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         systemUtils.copyToClipBoard(releaseItem.link.orEmpty())
-        releaseAnalytics.copyLink(AnalyticsConstants.screen_history, releaseItem.id.id)
     }
 
     fun onShareClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         systemUtils.shareText(releaseItem.link.orEmpty())
-        releaseAnalytics.share(AnalyticsConstants.screen_history, releaseItem.id.id)
     }
 
     fun onShortcutClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         shortcutHelper.addShortcut(releaseItem)
-        releaseAnalytics.shortcut(AnalyticsConstants.screen_history, releaseItem.id.id)
     }
 
     fun onSearchClick() {
-        historyAnalytics.searchClick()
     }
 }

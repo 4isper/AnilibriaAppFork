@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package ru.radiationx.data.di
 
 import android.content.Context
@@ -10,44 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionSpec
-import ru.radiationx.data.ApiClient
-import ru.radiationx.data.DataPreferences
-import ru.radiationx.data.MainClient
-import ru.radiationx.data.R
-import ru.radiationx.data.SimpleClient
-import ru.radiationx.data.ads.AdsConfigApi
-import ru.radiationx.data.ads.AdsConfigRepository
-import ru.radiationx.data.ads.AdsConfigStorage
-import ru.radiationx.data.analytics.features.ActivityLaunchAnalytics
-import ru.radiationx.data.analytics.features.AuthDeviceAnalytics
-import ru.radiationx.data.analytics.features.AuthMainAnalytics
-import ru.radiationx.data.analytics.features.AuthSocialAnalytics
-import ru.radiationx.data.analytics.features.AuthVkAnalytics
-import ru.radiationx.data.analytics.features.CatalogAnalytics
-import ru.radiationx.data.analytics.features.CatalogFilterAnalytics
-import ru.radiationx.data.analytics.features.CommentsAnalytics
-import ru.radiationx.data.analytics.features.ConfiguringAnalytics
-import ru.radiationx.data.analytics.features.DonationCardAnalytics
-import ru.radiationx.data.analytics.features.DonationDetailAnalytics
-import ru.radiationx.data.analytics.features.DonationDialogAnalytics
-import ru.radiationx.data.analytics.features.DonationYooMoneyAnalytics
-import ru.radiationx.data.analytics.features.FastSearchAnalytics
-import ru.radiationx.data.analytics.features.FavoritesAnalytics
-import ru.radiationx.data.analytics.features.FeedAnalytics
-import ru.radiationx.data.analytics.features.HistoryAnalytics
-import ru.radiationx.data.analytics.features.OtherAnalytics
-import ru.radiationx.data.analytics.features.PlayerAnalytics
-import ru.radiationx.data.analytics.features.ReleaseAnalytics
-import ru.radiationx.data.analytics.features.ScheduleAnalytics
-import ru.radiationx.data.analytics.features.SettingsAnalytics
-import ru.radiationx.data.analytics.features.SslCompatAnalytics
-import ru.radiationx.data.analytics.features.TeamsAnalytics
-import ru.radiationx.data.analytics.features.UpdaterAnalytics
-import ru.radiationx.data.analytics.features.WebPlayerAnalytics
-import ru.radiationx.data.analytics.features.YoutubeAnalytics
-import ru.radiationx.data.analytics.features.YoutubeVideosAnalytics
-import ru.radiationx.data.analytics.profile.AnalyticsInstallerProfileDataSource
-import ru.radiationx.data.analytics.profile.AnalyticsMainProfileDataSource
+import org.koin.core.module.Module
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import org.koin.core.module.dsl.singleOf
 import ru.radiationx.data.datasource.holders.AuthHolder
 import ru.radiationx.data.datasource.holders.CookieHolder
 import ru.radiationx.data.datasource.holders.DonationHolder
@@ -72,7 +36,9 @@ import ru.radiationx.data.datasource.remote.api.ConfigurationApi
 import ru.radiationx.data.datasource.remote.api.DonationApi
 import ru.radiationx.data.datasource.remote.api.FavoriteApi
 import ru.radiationx.data.datasource.remote.api.FeedApi
+import ru.radiationx.data.datasource.remote.api.KodikApi
 import ru.radiationx.data.datasource.remote.api.MenuApi
+import ru.radiationx.data.datasource.remote.api.ShikimoriApi
 import ru.radiationx.data.datasource.remote.api.PageApi
 import ru.radiationx.data.datasource.remote.api.ReleaseApi
 import ru.radiationx.data.datasource.remote.api.ScheduleApi
@@ -107,14 +73,24 @@ import ru.radiationx.data.di.providers.PlayerOkHttpProvider
 import ru.radiationx.data.di.providers.SimpleClientWrapper
 import ru.radiationx.data.di.providers.SimpleNetworkClient
 import ru.radiationx.data.di.providers.SimpleOkHttpProvider
+import ru.radiationx.data.entity.response.kodik.KodikSeasonsAdapter
 import ru.radiationx.data.downloader.RemoteFileHolder
 import ru.radiationx.data.downloader.RemoteFileRepository
 import ru.radiationx.data.downloader.RemoteFileStorage
+import ru.radiationx.data.offline.MoshiOfflineDownloadStorage
+import ru.radiationx.data.offline.OfflineDownloadsRoot
+import ru.radiationx.data.offline.OfflineStreamRefresher
+import ru.radiationx.data.offline.OfflineDownloadManager
+import ru.radiationx.data.offline.OfflineDownloadStorage
+import ru.radiationx.data.interactors.ConfiguringInteractor
 import ru.radiationx.data.interactors.HistoryRuntimeCache
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
+import ru.radiationx.data.historyfile.HistoryFileRepository
 import ru.radiationx.data.migration.MigrationDataSource
 import ru.radiationx.data.migration.MigrationDataSourceImpl
+import ru.radiationx.data.notifications.NewEpisodesStorage
+import ru.radiationx.data.cache.AppCacheManager
 import ru.radiationx.data.player.PlayerCacheDataSourceProvider
 import ru.radiationx.data.player.PlayerDataSourceProvider
 import ru.radiationx.data.repository.AuthRepository
@@ -124,6 +100,7 @@ import ru.radiationx.data.repository.DonationRepository
 import ru.radiationx.data.repository.FavoriteRepository
 import ru.radiationx.data.repository.FeedRepository
 import ru.radiationx.data.repository.HistoryRepository
+import ru.radiationx.data.repository.KodikRepository
 import ru.radiationx.data.repository.MenuRepository
 import ru.radiationx.data.repository.PageRepository
 import ru.radiationx.data.repository.ReleaseRepository
@@ -131,198 +108,232 @@ import ru.radiationx.data.repository.ScheduleRepository
 import ru.radiationx.data.repository.SearchRepository
 import ru.radiationx.data.repository.TeamsRepository
 import ru.radiationx.data.repository.YoutubeRepository
+import ru.radiationx.data.SharedBuildConfig
+import ru.radiationx.data.kodik.KodikDefaults
+import ru.radiationx.data.kodik.KodikPlaybackStorage
+import ru.radiationx.data.kodik.MoshiKodikPlaybackStorage
+import ru.radiationx.data.kodik.KodikStreamResolver
+import ru.radiationx.data.entity.mapper.urlForPlayerQuality
+import ru.radiationx.data.kodik.KodikTokenSource
 import ru.radiationx.data.sslcompat.SslCompat
+import ru.radiationx.data.system.AndroidNetworkStatus
 import ru.radiationx.data.system.ApiUtils
+import ru.radiationx.data.system.NetworkStatus
 import ru.radiationx.data.system.AppCookieJar
-import ru.radiationx.quill.QuillModule
-import javax.inject.Inject
-import javax.inject.Provider
+import java.io.File
 
-class DataModule(context: Context) : QuillModule() {
+private const val OFFLINE_DOWNLOADS_KEY = "data.offline_downloads"
+private const val KODIK_PLAYBACK_POSITIONS_KEY = "kodik.playback.positions"
 
-    init {
+@Suppress("DEPRECATION")
+val dataModule: Module = module {
 
-
-        instance<SslCompat> {
-            val rawCertResources = listOf(
-                R.raw.gsr4,
-                R.raw.gtsr1,
-                R.raw.gtsr2,
-                R.raw.gtsr3,
-                R.raw.gtsr4,
-                R.raw.isrg_root_x1,
-                R.raw.isrg_root_x2,
-            )
-            val connectionSpecs = listOf(
+    single {
+        SslCompat(
+            connectionSpecs = listOf(
                 ConnectionSpec.COMPATIBLE_TLS,
                 ConnectionSpec.CLEARTEXT
             )
-            SslCompat(context, rawCertResources, connectionSpecs)
-        }
-
-        instance<Moshi> {
-            Moshi.Builder().build()
-        }
-
-
-        singleProvider<SharedPreferences, PreferencesProvider>()
-        singleProvider<SharedPreferences, DataPreferencesProvider>(DataPreferences::class)
-
-        singleImpl<MigrationDataSource, MigrationDataSourceImpl>()
-
-        single<PreferencesStorage>()
-
-        singleImpl<PreferencesHolder, PreferencesStorage>()
-        singleImpl<EpisodesCheckerHolder, EpisodesCheckerStorage>()
-        singleImpl<HistoryHolder, HistoryStorage>()
-        singleImpl<ReleaseUpdateHolder, ReleaseUpdateStorage>()
-        singleImpl<GenresHolder, GenresStorage>()
-        singleImpl<YearsHolder, YearsStorage>()
-        singleImpl<SocialAuthHolder, SocialAuthStorage>()
-        singleImpl<MenuHolder, MenuStorage>()
-        singleImpl<DownloadsHolder, DownloadsStorage>()
-        singleImpl<DonationHolder, DonationStorage>()
-        singleImpl<TeamsHolder, TeamsStorage>()
-        singleImpl<RemoteFileHolder, RemoteFileStorage>()
-
-        singleImpl<CookieHolder, CookiesStorage>()
-        singleImpl<UserHolder, UserStorage>()
-        singleImpl<AuthHolder, AuthStorage>()
-
-        single<ApiConfigChanger>()
-
-        single<AppCookieJar>()
-        single<UnauthorizedInterceptor>()
-        single<ApiConfig>()
-        single<ApiConfigStorage>()
-
-
-        single<PlayerOkHttpProvider>()
-        single<SimpleOkHttpProvider>()
-        single<MainOkHttpProvider>()
-        single<ApiOkHttpProvider>()
-
-        single<SimpleClientWrapper>()
-        single<MainClientWrapper>()
-        single<ApiClientWrapper>()
-
-        singleImpl<IClient, SimpleNetworkClient>(SimpleClient::class)
-        singleImpl<IClient, MainNetworkClient>(MainClient::class)
-        singleImpl<IClient, ApiNetworkClient>(ApiClient::class)
-
-        singleImpl<IApiUtils, ApiUtils>()
-
-        single<AuthParser>()
-        single<PagesParser>()
-        single<PagesParser>()
-
-        single<AuthApi>()
-        single<CheckerApi>()
-        single<ConfigurationApi>()
-        single<FavoriteApi>()
-        single<ReleaseApi>()
-        single<SearchApi>()
-        single<PageApi>()
-        single<YoutubeApi>()
-        single<ScheduleApi>()
-        single<FeedApi>()
-        single<MenuApi>()
-        single<DonationApi>()
-        single<TeamsApi>()
-
-        single<AuthRepository>()
-        single<ReleaseRepository>()
-        single<ConfigurationRepository>()
-        single<SearchRepository>()
-        single<PageRepository>()
-        single<CheckerRepository>()
-        single<HistoryRepository>()
-        single<FavoriteRepository>()
-        single<YoutubeRepository>()
-        single<ScheduleRepository>()
-        single<FeedRepository>()
-        single<MenuRepository>()
-        single<DonationRepository>()
-        single<TeamsRepository>()
-        single<RemoteFileRepository>()
-
-        single<ReleaseUpdateMiddleware>()
-
-        single<ReleaseInteractor>()
-
-        single<HistoryRuntimeCache>()
-
-
-        /* Analytics */
-        single<ActivityLaunchAnalytics>()
-        single<SslCompatAnalytics>()
-        single<AnalyticsMainProfileDataSource>()
-        single<AnalyticsInstallerProfileDataSource>()
-        single<AuthDeviceAnalytics>()
-        single<AuthMainAnalytics>()
-        single<AuthSocialAnalytics>()
-        single<AuthVkAnalytics>()
-        single<CatalogAnalytics>()
-        single<CatalogFilterAnalytics>()
-        single<CommentsAnalytics>()
-        single<ConfiguringAnalytics>()
-        single<FastSearchAnalytics>()
-        single<FavoritesAnalytics>()
-        single<FeedAnalytics>()
-        single<HistoryAnalytics>()
-        single<OtherAnalytics>()
-        single<PlayerAnalytics>()
-        single<ReleaseAnalytics>()
-        single<ScheduleAnalytics>()
-        single<SettingsAnalytics>()
-        single<UpdaterAnalytics>()
-        single<WebPlayerAnalytics>()
-        single<YoutubeAnalytics>()
-        single<YoutubeVideosAnalytics>()
-        single<DonationCardAnalytics>()
-        single<DonationDetailAnalytics>()
-        single<DonationDialogAnalytics>()
-        single<DonationYooMoneyAnalytics>()
-        single<TeamsAnalytics>()
-
-        /* Ads */
-        single<AdsConfigApi>()
-        single<AdsConfigStorage>()
-        single<AdsConfigRepository>()
-
-        /* Player */
-        single<PlayerDataSourceProvider>()
-        single<PlayerCacheDataSourceProvider>()
+        )
     }
 
-    class PreferencesProvider @Inject constructor(
-        private val context: Context,
-    ) : Provider<SharedPreferences> {
-        @Suppress("DEPRECATION")
-        override fun get(): SharedPreferences {
-            // for strict-mode pass
-            return runBlocking {
-                withContext(Dispatchers.IO) {
-                    PreferenceManager.getDefaultSharedPreferences(context)
-                }
+    single<Moshi> { Moshi.Builder().add(KodikSeasonsAdapter()).build() }
+
+    single<SharedPreferences> { PreferencesProvider(get()).get() }
+    single<SharedPreferences>(DataPreferencesQualifier) { DataPreferencesProvider(get()).get() }
+
+    single<MigrationDataSource> { MigrationDataSourceImpl(get(), get(), get(), get()) }
+
+    single { PreferencesStorage(get(), get()) } bind PreferencesHolder::class
+    single { EpisodesCheckerStorage(get(qualifier = DataPreferencesQualifier), get()) } bind EpisodesCheckerHolder::class
+    single { HistoryStorage(get(qualifier = DataPreferencesQualifier)) } bind HistoryHolder::class
+    single { ReleaseUpdateStorage(get(qualifier = DataPreferencesQualifier), get()) } bind ReleaseUpdateHolder::class
+    single { NewEpisodesStorage(get(qualifier = DataPreferencesQualifier), get()) }
+    single { GenresStorage(get(qualifier = DataPreferencesQualifier)) } bind GenresHolder::class
+    single { YearsStorage(get(qualifier = DataPreferencesQualifier)) } bind YearsHolder::class
+    single { SocialAuthStorage(get(qualifier = DataPreferencesQualifier)) } bind SocialAuthHolder::class
+    single { MenuStorage(get(qualifier = DataPreferencesQualifier)) } bind MenuHolder::class
+    single { DownloadsStorage(get(qualifier = DataPreferencesQualifier)) } bind DownloadsHolder::class
+    single {
+        DonationStorage(
+            moshi = get(),
+            context = get(),
+            sharedPreferences = get(qualifier = DataPreferencesQualifier)
+        )
+    } bind DonationHolder::class
+    single { TeamsStorage(get(), get(qualifier = DataPreferencesQualifier)) } bind TeamsHolder::class
+    single { RemoteFileStorage(get(qualifier = DataPreferencesQualifier), get()) } bind RemoteFileHolder::class
+
+    single { CookiesStorage(get()) } bind CookieHolder::class
+    single { UserStorage(get()) } bind UserHolder::class
+    single { AuthStorage(get(qualifier = DataPreferencesQualifier)) } bind AuthHolder::class
+
+    singleOf(::ApiConfigChanger)
+    single { ApiConfigStorage(get(qualifier = DataPreferencesQualifier), get()) }
+    singleOf(::ApiConfig)
+
+    singleOf(::AppCookieJar)
+    singleOf(::UnauthorizedInterceptor)
+
+    singleOf(::PlayerOkHttpProvider)
+    singleOf(::SimpleOkHttpProvider)
+    singleOf(::MainOkHttpProvider)
+    singleOf(::ApiOkHttpProvider)
+
+    singleOf(::SimpleClientWrapper)
+    singleOf(::MainClientWrapper)
+    singleOf(::ApiClientWrapper)
+
+    single<IClient>(SimpleClientQualifier) { SimpleNetworkClient(get(), get()) }
+    single<IClient>(MainClientQualifier) { MainNetworkClient(get(), get()) }
+    single<IClient>(ApiClientQualifier) { ApiNetworkClient(get(), get()) }
+
+    singleOf(::ApiUtils) bind IApiUtils::class
+
+    singleOf(::AuthParser)
+    singleOf(::PagesParser)
+
+    single { AuthApi(get(ApiClientQualifier), get(), get(), get()) }
+    single { CheckerApi(get(MainClientQualifier), get(), get()) }
+    single { ConfigurationApi(get(MainClientQualifier), get(), get()) }
+    single { FavoriteApi(get(ApiClientQualifier), get(), get()) }
+    single { ReleaseApi(get(ApiClientQualifier), get(), get()) }
+    single { SearchApi(get(ApiClientQualifier), get(), get()) }
+    single { PageApi(get(ApiClientQualifier), get(), get(), get()) }
+    single { YoutubeApi(get(ApiClientQualifier), get(), get()) }
+    single { ScheduleApi(get(ApiClientQualifier), get(), get()) }
+    single { FeedApi(get(ApiClientQualifier), get(), get()) }
+    single { MenuApi(get(ApiClientQualifier), get(), get()) }
+    single { DonationApi(get(ApiClientQualifier), get(MainClientQualifier), get(), get()) }
+    single { TeamsApi(get(ApiClientQualifier), get(), get()) }
+
+    /* Kodik + Shikimori */
+    single { KodikApi(client = get(SimpleClientQualifier), moshi = get()) }
+    single { ShikimoriApi(clientWrapper = get(), moshi = get(), buildConfig = get()) }
+    single {
+        KodikStreamResolver(
+            client = get<SimpleClientWrapper>().get(),
+            moshi = get(),
+            buildConfig = get(),
+        )
+    }
+    single {
+        val buildConfig = get<SharedBuildConfig>()
+        KodikTokenSource(
+            defaultTokens = listOfNotNull(buildConfig.kodikToken.trim().takeIf { it.isNotEmpty() }) +
+                KodikDefaults.TOKENS,
+            client = get(SimpleClientQualifier),
+            moshi = get(),
+        )
+    }
+    singleOf(::KodikRepository)
+
+    singleOf(::AuthRepository)
+    singleOf(::ReleaseRepository)
+    singleOf(::ConfigurationRepository)
+    singleOf(::SearchRepository)
+    single { PageRepository(get(MainClientQualifier), get()) }
+    singleOf(::CheckerRepository)
+    singleOf(::HistoryRepository)
+    singleOf(::FavoriteRepository)
+    singleOf(::YoutubeRepository)
+    singleOf(::ScheduleRepository)
+    singleOf(::FeedRepository)
+    singleOf(::MenuRepository)
+    singleOf(::DonationRepository)
+    singleOf(::TeamsRepository)
+    single {
+        RemoteFileRepository(
+            context = get(),
+            client = get(SimpleClientQualifier),
+            holder = get()
+        )
+    }
+
+    /* Офлайн-загрузки серий */
+    single<KodikPlaybackStorage> {
+        val preferences = get<SharedPreferences>(DataPreferencesQualifier)
+        MoshiKodikPlaybackStorage(
+            moshi = get(),
+            readRaw = { preferences.getString(KODIK_PLAYBACK_POSITIONS_KEY, null) },
+            writeRaw = { value -> preferences.edit().putString(KODIK_PLAYBACK_POSITIONS_KEY, value).apply() },
+        )
+    }
+    single<OfflineDownloadStorage> {
+        val preferences = get<SharedPreferences>(DataPreferencesQualifier)
+        MoshiOfflineDownloadStorage(
+            moshi = get(),
+            readRaw = { preferences.getString(OFFLINE_DOWNLOADS_KEY, null) },
+            writeRaw = { value -> preferences.edit().putString(OFFLINE_DOWNLOADS_KEY, value).apply() },
+        )
+    }
+    single<OfflineDownloadsRoot> {
+        OfflineDownloadsRoot {
+            val context = get<Context>()
+            File(
+                context.getExternalFilesDir(null) ?: context.filesDir,
+                "downloads",
+            )
+        }
+    }
+    single<OfflineStreamRefresher> {
+        val kodikRepository = get<KodikRepository>()
+        OfflineStreamRefresher { embedLink, quality ->
+            val stream = runCatching {
+                kodikRepository.resolveStream(embedLink, force = true)
+            }.getOrNull() ?: return@OfflineStreamRefresher null
+            stream.urlForPlayerQuality(quality)
+        }
+    }
+    single {
+        OfflineDownloadManager(
+            client = get(SimpleClientQualifier),
+            storage = get(),
+            root = get(),
+            streamRefresher = get(),
+        )
+    }
+
+    singleOf(::ReleaseUpdateMiddleware)
+
+    singleOf(::ReleaseInteractor)
+
+    singleOf(::HistoryRuntimeCache)
+    single<NetworkStatus> { AndroidNetworkStatus(get()) }
+    singleOf(::ConfiguringInteractor)
+    singleOf(::HistoryFileRepository)
+
+    /* Player */
+    singleOf(::PlayerDataSourceProvider)
+    singleOf(::PlayerCacheDataSourceProvider)
+    singleOf(::AppCacheManager)
+}
+
+class PreferencesProvider(
+    private val context: Context,
+) {
+    fun get(): SharedPreferences {
+        // for strict-mode pass
+        return runBlocking {
+            withContext(Dispatchers.IO) {
+                PreferenceManager.getDefaultSharedPreferences(context)
             }
         }
     }
+}
 
-    class DataPreferencesProvider @Inject constructor(
-        private val context: Context,
-    ) : Provider<SharedPreferences> {
-        override fun get(): SharedPreferences {
-            // for strict-mode pass
-            return runBlocking {
-                withContext(Dispatchers.IO) {
-                    context.getSharedPreferences(
-                        "${context.packageName}_datastorage",
-                        Context.MODE_PRIVATE
-                    )
-                }
+class DataPreferencesProvider(
+    private val context: Context,
+) {
+    fun get(): SharedPreferences {
+        // for strict-mode pass
+        return runBlocking {
+            withContext(Dispatchers.IO) {
+                context.getSharedPreferences(
+                    "${context.packageName}_datastorage",
+                    Context.MODE_PRIVATE
+                )
             }
         }
     }
-
 }

@@ -1,6 +1,6 @@
 package ru.radiationx.anilibria.screen.main
 
-import com.github.terrakok.cicerone.Router
+import ru.radiationx.anilibria.navigation.TvRouter
 import ru.radiationx.anilibria.common.BaseCardsViewModel
 import ru.radiationx.anilibria.common.CardsDataConverter
 import ru.radiationx.anilibria.common.LibriaCard
@@ -16,13 +16,12 @@ import ru.radiationx.shared.ktx.getDayOfWeek
 import ru.radiationx.shared.ktx.isSameDay
 import ru.radiationx.shared.ktx.lowercaseDefault
 import java.util.Date
-import javax.inject.Inject
 
-class MainScheduleViewModel @Inject constructor(
+class MainScheduleViewModel constructor(
     private val scheduleRepository: ScheduleRepository,
     private val releaseInteractor: ReleaseInteractor,
     private val converter: CardsDataConverter,
-    private val router: Router,
+    private val router: TvRouter,
     private val cardRouter: LibriaCardRouter,
 ) : BaseCardsViewModel() {
 

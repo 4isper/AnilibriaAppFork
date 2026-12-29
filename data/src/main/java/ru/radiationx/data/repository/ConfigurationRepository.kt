@@ -13,9 +13,8 @@ import ru.radiationx.data.datasource.remote.api.ConfigurationApi
 import ru.radiationx.data.datasource.storage.ApiConfigStorage
 import ru.radiationx.data.entity.mapper.toDomain
 import java.net.InetAddress
-import javax.inject.Inject
 
-class ConfigurationRepository @Inject constructor(
+class ConfigurationRepository constructor(
     private val configurationApi: ConfigurationApi,
     private val apiConfig: ApiConfig,
     private val apiConfigStorage: ApiConfigStorage,

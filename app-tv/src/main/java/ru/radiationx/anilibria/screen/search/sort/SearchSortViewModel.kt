@@ -5,9 +5,8 @@ import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.anilibria.screen.search.SearchController
 import ru.radiationx.data.entity.domain.search.SearchForm
-import javax.inject.Inject
 
-class SearchSortViewModel @Inject constructor(
+class SearchSortViewModel constructor(
     argExtra: SearchSortExtra,
     private val searchController: SearchController,
     private val guidedRouter: GuidedRouter,

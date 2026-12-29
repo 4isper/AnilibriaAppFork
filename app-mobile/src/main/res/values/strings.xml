@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">AniLiberty Unofficial</string>
-    <string name="app_fork_disclaimer">Неофициальный форк, не связан с командой AniLiberty</string>
 
     <string name="fragment_title_releases">Релизы</string>
     <string name="fragment_title_other">Прочее</string>
@@ -8,12 +7,8 @@
     <string name="fragment_title_favorites">Избранное</string>
     <string name="fragment_title_youtube">YouTube</string>
     <string name="fragment_title_search">Поиск</string>
+    <string name="fragment_title_kodik">Kodik</string>
     <string name="fragment_title_schedule">Расписание</string>
-
-    <string name="download_torrent">Скачать торрент</string>
-    <string name="watch_web">Веб-плеер</string>
-    <string name="item_donate">Понравилась озвучка?\nПоддержи АниЛибрию ❤️</string>
-    <string name="updater_download">Загрузить</string>
     <string name="auth_sign_with">Войти через</string>
     <string name="or">или</string>
     <string name="auth_login">Логин или email</string>
@@ -32,9 +27,6 @@
     <string name="placeholder_desc_nodata_search">Сформируйте поисковой запрос иначе или потяните вниз, чтобы обновить данные.</string>
     <string name="placeholder_desc_nodata_favorites">Здесь будут отображаться ваши избранные релизы.</string>
     <string name="placeholder_desc_nodata_history">Здесь будет отображаться локальная история просмотра релизов.</string>
-
-    <string name="country_blocked_title">This application is not available in your country</string>
-    <string name="country_blocked_exit">Close app</string>
 
     <string name="pref_title_theme_mode">Тема приложения</string>
     <string name="pref_value_theme_mode_light">Светлая</string>

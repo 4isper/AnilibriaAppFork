@@ -12,9 +12,8 @@ import ru.radiationx.anilibria.screen.SearchSeasonGuidedScreen
 import ru.radiationx.anilibria.screen.SearchSortGuidedScreen
 import ru.radiationx.anilibria.screen.SearchYearGuidedScreen
 import ru.radiationx.data.entity.domain.search.SearchForm
-import javax.inject.Inject
 
-class SearchFormViewModel @Inject constructor(
+class SearchFormViewModel constructor(
     private val searchController: SearchController,
     private val guidedRouter: GuidedRouter,
 ) : LifecycleViewModel() {

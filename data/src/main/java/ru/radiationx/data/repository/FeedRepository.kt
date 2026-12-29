@@ -8,9 +8,8 @@ import ru.radiationx.data.entity.domain.feed.FeedItem
 import ru.radiationx.data.entity.mapper.toDomain
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
 import ru.radiationx.data.system.ApiUtils
-import javax.inject.Inject
 
-class FeedRepository @Inject constructor(
+class FeedRepository constructor(
     private val feedApi: FeedApi,
     private val updateMiddleware: ReleaseUpdateMiddleware,
     private val apiUtils: ApiUtils,

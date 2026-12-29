@@ -9,9 +9,8 @@ import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.HistoryRepository
 import ru.radiationx.data.repository.SearchRepository
-import javax.inject.Inject
 
-class WatchingRecommendsViewModel @Inject constructor(
+class WatchingRecommendsViewModel constructor(
     private val historyRepository: HistoryRepository,
     private val searchRepository: SearchRepository,
     private val releaseInteractor: ReleaseInteractor,

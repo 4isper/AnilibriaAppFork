@@ -10,9 +10,8 @@ import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.mapper.toDomain
 import ru.radiationx.data.interactors.ReleaseUpdateMiddleware
 import ru.radiationx.data.system.ApiUtils
-import javax.inject.Inject
 
-class FavoriteRepository @Inject constructor(
+class FavoriteRepository constructor(
     private val favoriteApi: FavoriteApi,
     private val updateMiddleware: ReleaseUpdateMiddleware,
     private val apiUtils: ApiUtils,

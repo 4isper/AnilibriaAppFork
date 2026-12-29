@@ -3,7 +3,6 @@ package ru.radiationx.data.datasource.remote.api
 import android.net.Uri
 import com.squareup.moshi.Moshi
 import org.json.JSONObject
-import ru.radiationx.data.ApiClient
 import ru.radiationx.data.datasource.remote.ApiError
 import ru.radiationx.data.datasource.remote.IClient
 import ru.radiationx.data.datasource.remote.address.ApiConfig
@@ -18,13 +17,12 @@ import ru.radiationx.data.entity.response.auth.SocialAuthResponse
 import ru.radiationx.data.entity.response.other.ProfileResponse
 import ru.radiationx.shared.ktx.android.nullString
 import java.util.regex.Pattern
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 30.12.17.
  */
-class AuthApi @Inject constructor(
-    @ApiClient private val client: IClient,
+class AuthApi constructor(
+    private val client: IClient,
     private val authParser: AuthParser,
     private val apiConfig: ApiConfig,
     private val moshi: Moshi,

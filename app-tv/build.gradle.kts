@@ -1,10 +1,12 @@
+import org.gradle.testing.jacoco.tasks.JacocoReport
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.compose.compiler)
+    jacoco
 }
 
 fun getDateTime(): String {
@@ -23,10 +25,24 @@ val hasReleaseSigningConfig = releaseSigningProperties.all {
     !localProperties.getProperty(it).isNullOrBlank()
 }
 
+// Имя приложения в именах собранных APK — константой (как в ContactsApp).
+val appFileName = "AniLiberty_TV"
+val appVersionName = libs.versions.tv.version.name.get()
+
+fun git(vararg args: String): String =
+    providers.exec {
+        workingDir(rootProject.rootDir)
+        commandLine("git", *args)
+    }.standardOutput.asText.get().trim()
+
+val commitCount = git("rev-list", "--count", "HEAD").toInt()
+val commitHash = git("rev-parse", "--short", "HEAD")
+
 android {
     namespace = "ru.radiationx.anilibria"
 
     compileSdk = libs.versions.app.compile.sdk.version.get().toInt()
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.m4isper.aniliberty.tv"
@@ -38,8 +54,8 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     signingConfigs {
@@ -68,48 +84,39 @@ android {
     productFlavors {
         create("app") {
             dimension = "type"
-            buildConfigField("boolean", "FOR_RUSTORE", "false")
         }
 
         create("rustore") {
             dimension = "type"
-            buildConfigField("boolean", "FOR_RUSTORE", "true")
             versionName = "${libs.versions.tv.version.name.get()}-rustore"
         }
     }
 }
 
+// Имя APK: AniLiberty_TV-<variant>-<version>-<commitCount>-<commitHash>.apk —
+// вариант, версия и коммит видны без открывания build/outputs.
 androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        val inputApkName = buildString {
-            append("${project.name}-")
-            variant.productFlavors.forEach { (dimension, flavor) ->
-                append("${flavor}-")
-            }
-            variant.buildType?.also { append(it) }
-            append(".apk")
-        }
-        val inputApkPath = buildString {
-            append("outputs/apk/")
-            variant.flavorName?.also { append("$it/") }
-            variant.buildType?.also { append("$it/") }
-            append(inputApkName)
-        }
-        val inputPath = project.layout.buildDirectory.file(inputApkPath).get().asFile
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val apkName = "$appFileName-${variant.name}-$appVersionName-$commitCount-$commitHash.apk"
+            output.outputFileName.set(apkName)
 
-        val appName = "AniLiberty_TV"
-        val versionName = variant.outputs[0].versionName.get()
-        val outputApkName = "${appName}_v${versionName}.apk"
-
-        val buildName = variant.name.capitalize()
-        tasks.register<Copy>("copy${buildName}Apk") {
-            description = "Copies $buildName APK to another folder"
-            group = "custom"
-            from(inputPath) {
-                rename { outputApkName }
+            if (variant.buildType == "release") {
+                val buildName = variant.name.replaceFirstChar { it.uppercase() }
+                val inputPath = project.layout.buildDirectory
+                    .file("outputs/apk/${variant.flavorName}/${variant.buildType}/$apkName")
+                    .get()
+                    .asFile
+                tasks.register<Copy>("copy${buildName}Apk") {
+                    description = "Copies $buildName APK to another folder"
+                    group = "custom"
+                    from(inputPath) {
+                        rename { apkName }
+                    }
+                    into("${rootProject.rootDir}/release-apks/")
+                    dependsOn(tasks.named("assemble$buildName"))
+                }
             }
-            into("${rootProject.rootDir}/release-apks/")
-            dependsOn(tasks.named("assemble$buildName"))
         }
     }
 }
@@ -124,25 +131,72 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":shared-android-ktx"))
     implementation(project(":shared-app"))
-    implementation(project(":quill-di"))
 
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.leanback)
-    implementation(libs.androidx.leanback.preference)
     implementation(libs.google.material)
-    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.palette)
 
-    implementation(libs.cicerone)
-
-    compileOnly(libs.toothpick)
-    ksp(libs.toothpick.compiler)
-
-    implementation(libs.media3.ui.leanback)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
+    implementation("androidx.media3:media3-ui:${libs.versions.media3.get()}")
 
     implementation(libs.mintpermissions)
     implementation(libs.mintpermissions.flows)
 
-    implementation(libs.viewbindingpropertydelegate)
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+// Покрытие JVM unit-тестов: ./gradlew :app-tv:jacocoTestReport
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "JVM unit-test coverage report (JaCoCo XML + HTML)"
+    dependsOn("testAppDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacocoTestReport/jacocoTestReport.xml"))
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacocoTestReport/html"))
+    }
+    val coverageExcludes = listOf(
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*_Factory.*",
+        "**/*_MembersInjector.*",
+        "**/Dagger*.*",
+        "**/di/**",
+        "**/*ComposableSingletons*.*",
+        "**/*\$\$serializer.*",
+        "**/*JsonAdapter.*",
+    )
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+    classDirectories.setFrom(
+        files(
+            layout.buildDirectory.dir("intermediates/built_in_kotlinc/appDebug/compileAppDebugKotlin/classes"),
+            layout.buildDirectory.dir("tmp/kotlin-classes/appDebug"),
+            layout.buildDirectory.dir("intermediates/javac/appDebug/compileAppDebugJavaWithJavac/classes"),
+        ).asFileTree.matching { exclude(coverageExcludes) }
+    )
+    executionData.setFrom(layout.buildDirectory.file("jacoco/testAppDebugUnitTest.exec"))
 }

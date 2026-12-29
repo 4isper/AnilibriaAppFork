@@ -1,33 +1,29 @@
 package ru.radiationx.anilibria.ui.fragments.auth.social
 
+import ru.radiationx.anilibria.navigation.AppNavigator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.ui.common.webpage.WebPageViewState
-import ru.radiationx.data.analytics.features.AuthSocialAnalytics
 import ru.radiationx.data.entity.domain.auth.SocialAuthException
 import ru.radiationx.data.repository.AuthRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import timber.log.Timber
-import javax.inject.Inject
 
 data class AuthSocialExtra(
     val key: String,
-) : QuillExtra
+)
 
-class AuthSocialViewModel @Inject constructor(
+class AuthSocialViewModel constructor(
     private val argExtra: AuthSocialExtra,
     private val authRepository: AuthRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
-    private val authSocialAnalytics: AuthSocialAnalytics,
 ) : ViewModel() {
 
     private val detector = WebAuthSoFastDetector()
@@ -75,10 +71,6 @@ class AuthSocialViewModel @Inject constructor(
         currentSuccessUrl?.also { signSocial(it) }
     }
 
-    fun submitUseTime(time: Long) {
-        authSocialAnalytics.useTime(argExtra.key, time)
-    }
-
     fun onSuccessAuthResult(result: String) {
         if (detector.isSoFast()) {
             currentSuccessUrl = result
@@ -89,12 +81,11 @@ class AuthSocialViewModel @Inject constructor(
     }
 
     fun onUserUnderstandWhatToDo() {
-        router.exit()
+        navigator.back()
     }
 
-    fun sendAnalyticsPageError(error: Exception) {
-        Timber.e(error, "sendAnalyticsPageError")
-        authSocialAnalytics.pageError(argExtra.key)
+    fun logPageError(error: Exception) {
+        Timber.e(error, "WebView page error")
     }
 
     fun onPageStateChanged(pageState: WebPageViewState) {
@@ -109,18 +100,16 @@ class AuthSocialViewModel @Inject constructor(
             coRunCatching {
                 authRepository.signInSocial(resultUrl, data)
             }.onSuccess {
-                authSocialAnalytics.success(argExtra.key)
-                router.finishChain()
+                navigator.finishChain()
             }.onFailure {
-                authSocialAnalytics.error(argExtra.key)
                 if (it is SocialAuthException) {
                     _errorEvent.set(Unit)
                 } else {
                     errorHandler.handle(it)
-                    router.exit()
+                    navigator.back()
                 }
             }
-            _state.update { it.copy(isAuthProgress = true) }
+            _state.update { it.copy(isAuthProgress = false) }
         }
     }
 

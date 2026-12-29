@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '4isper/**'
+  pull_request:
+    branches:
+      - '4isper/**'
+      - develop
+      - master
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: >-
+          ./gradlew
+          :data:testDebugUnitTest
+          :app-mobile:testAppDebugUnitTest
+          :app-tv:testAppDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew :app-mobile:lintAppDebug :app-tv:lintAppDebug :data:lintDebug
+
+      - name: Assemble debug
+        run: ./gradlew :app-mobile:assembleDebug :app-tv:assembleDebug
+
+      - name: Assemble release (R8 check)
+        run: ./gradlew :app-mobile:assembleAppRelease :app-tv:assembleAppRelease

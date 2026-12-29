@@ -9,12 +9,11 @@ import org.json.JSONObject
 import ru.radiationx.data.datasource.SuspendMutableStateFlow
 import ru.radiationx.data.datasource.holders.UserHolder
 import ru.radiationx.data.entity.domain.other.ProfileItem
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 11.01.18.
  */
-class UserStorage @Inject constructor(
+class UserStorage constructor(
     private val sharedPreferences: SharedPreferences
 ) : UserHolder {
 

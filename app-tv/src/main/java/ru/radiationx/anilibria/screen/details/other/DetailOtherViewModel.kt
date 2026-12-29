@@ -6,9 +6,8 @@ import ru.radiationx.anilibria.common.fragment.GuidedRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.anilibria.screen.details.DetailExtra
 import ru.radiationx.data.interactors.ReleaseInteractor
-import javax.inject.Inject
 
-class DetailOtherViewModel @Inject constructor(
+class DetailOtherViewModel constructor(
     private val argExtra: DetailExtra,
     private val releaseInteractor: ReleaseInteractor,
     private val guidedRouter: GuidedRouter,

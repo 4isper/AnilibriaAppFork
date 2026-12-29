@@ -11,9 +11,8 @@ import ru.radiationx.anilibria.common.LibriaCardRouter
 import ru.radiationx.anilibria.screen.LifecycleViewModel
 import ru.radiationx.data.repository.ScheduleRepository
 import ru.radiationx.shared.ktx.asDayName
-import javax.inject.Inject
 
-class ScheduleViewModel @Inject constructor(
+class ScheduleViewModel constructor(
     scheduleRepository: ScheduleRepository,
     private val dataConverter: CardsDataConverter,
     private val cardRouter: LibriaCardRouter,

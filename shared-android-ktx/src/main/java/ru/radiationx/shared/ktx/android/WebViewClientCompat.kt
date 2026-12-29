@@ -3,14 +3,12 @@ package ru.radiationx.shared.ktx.android
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
-import android.os.Build
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.annotation.RequiresApi
 
 
 fun WebView.setWebViewClientCompat(clientCompat: WebViewClientCompat?) {
@@ -117,7 +115,6 @@ private class DefaultWebviewClient(
         )
     }
 
-    @RequiresApi(Build.VERSION_CODES.M)
     override fun onReceivedError(
         view: WebView,
         request: WebResourceRequest,
@@ -161,7 +158,6 @@ data class WebResourceErrorCompat(
     val description: CharSequence,
 )
 
-@RequiresApi(Build.VERSION_CODES.M)
 private fun WebResourceError.toCompat(): WebResourceErrorCompat {
     return WebResourceErrorCompat(
         errorCode = errorCode,
@@ -174,15 +170,10 @@ private fun String.asWebResourceRequest(): WebResourceRequestCompat {
 }
 
 private fun WebResourceRequest.toCompat(): WebResourceRequestCompat {
-    val isRedirectCompat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        isRedirect
-    } else {
-        false
-    }
     return WebResourceRequestCompat(
         url = url,
         isForMainFrame = isForMainFrame,
-        isRedirect = isRedirectCompat,
+        isRedirect = isRedirect,
         hasGesture = hasGesture(),
         method = method,
         requestHeaders = requestHeaders

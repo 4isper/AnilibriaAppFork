@@ -15,9 +15,8 @@ import ru.radiationx.data.di.providers.PlayerOkHttpProvider
 import ru.radiationx.data.entity.common.PlayerTransport
 import timber.log.Timber
 import java.util.concurrent.Executors
-import javax.inject.Inject
 
-class PlayerDataSourceProvider @Inject constructor(
+class PlayerDataSourceProvider constructor(
     private val context: Context,
     private val playerOkHttpProvider: PlayerOkHttpProvider,
     private val preferencesHolder: PreferencesHolder,

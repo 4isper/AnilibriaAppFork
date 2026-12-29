@@ -1,47 +1,35 @@
 package ru.radiationx.data.datasource.remote.api
 
 import com.squareup.moshi.Moshi
-import ru.radiationx.data.ApiClient
-import ru.radiationx.data.MainClient
+import kotlinx.coroutines.CancellationException
 import ru.radiationx.data.datasource.remote.IClient
-import ru.radiationx.data.datasource.remote.address.ApiConfig
 import ru.radiationx.data.datasource.remote.common.CheckerReserveSources
-import ru.radiationx.data.datasource.remote.fetchApiResponse
 import ru.radiationx.data.datasource.remote.fetchResponse
 import ru.radiationx.data.entity.response.updater.UpdateDataRootResponse
-import ru.radiationx.shared.ktx.coRunCatching
-import javax.inject.Inject
 
 /**
- * Created by radiationx on 28.01.18.
+ * Проверка обновлений идёт только по своим источникам форка (check.json / check-tv.json).
+ * Запрос app_update к API апстрима не используется: он возвращает данные официального
+ * приложения и его ссылки на скачивание.
  */
-class CheckerApi @Inject constructor(
-    @ApiClient private val client: IClient,
-    @MainClient private val mainClient: IClient,
-    private val apiConfig: ApiConfig,
+class CheckerApi constructor(
+    private val mainClient: IClient,
     private val reserveSources: CheckerReserveSources,
     private val moshi: Moshi
 ) {
 
-    suspend fun checkUpdate(versionCode: Int): UpdateDataRootResponse {
-        val args: MutableMap<String, String> = mutableMapOf(
-            "query" to "app_update",
-            "current" to versionCode.toString()
-        )
-        return try {
-            client
-                .post(apiConfig.apiUrl, args)
-                .fetchApiResponse(moshi)
-        } catch (ex: Throwable) {
-            reserveSources.sources.forEach { url ->
-                coRunCatching {
-                    getReserve(url)
-                }.onSuccess {
-                    return it
-                }
+    suspend fun checkUpdate(): UpdateDataRootResponse {
+        var lastError: Throwable? = null
+        reserveSources.sources.forEach { url ->
+            try {
+                return getReserve(url)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Throwable) {
+                lastError = ex
             }
-            throw ex
         }
+        throw lastError ?: IllegalStateException("No update sources available")
     }
 
     private suspend fun getReserve(url: String): UpdateDataRootResponse = mainClient

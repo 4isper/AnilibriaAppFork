@@ -7,15 +7,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import ru.radiationx.data.SharedBuildConfig
 import ru.radiationx.data.datasource.holders.AppPreference
 import ru.radiationx.data.datasource.holders.PreferencesHolder
+import ru.radiationx.data.entity.common.DownloadQualityMode
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.common.PlayerTransport
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 03.02.18.
  */
-class PreferencesStorage @Inject constructor(
+class PreferencesStorage constructor(
     private val sharedPreferences: SharedPreferences,
     private val sharedBuildConfig: SharedBuildConfig,
 ) : PreferencesHolder {
@@ -26,6 +26,8 @@ class PreferencesStorage @Inject constructor(
         private const val SEARCH_REMIND_KEY = "search_remind"
         private const val EPISODES_IS_REVERSE_KEY = "episodes_is_reverse"
         private const val PLAYER_QUALITY_KEY = "player_quality"
+        private const val DOWNLOAD_QUALITY_KEY = "download.quality.mode"
+        private const val DOWNLOAD_PARALLEL_LIMIT_KEY = "download.parallel.limit"
         private const val PLAYER_TRANSPORT_KEY = "player_transport"
         private const val PLAY_SPEED_KEY = "play_speed"
         private const val PLAYER_SKIPS_KEY = "player_skips"
@@ -33,9 +35,11 @@ class PreferencesStorage @Inject constructor(
         private const val PLAYER_INACTIVE_TIMER_KEY = "player_inactive_timer"
         private const val PLAYER_AUTO_PLAY_KEY = "player_auto_play"
         private const val NOTIFICATIONS_ALL_KEY = "notifications.all"
-        private const val NOTIFICATIONS_SERVICE_KEY = "notifications.service"
+        private const val KODIK_TOKEN_KEY = "kodik.api.token"
 
         private val DONATION_THRESHOLD = TimeUnit.DAYS.toMillis(7)
+        private const val MIN_PARALLEL_LIMIT = 1
+        private const val MAX_PARALLEL_LIMIT = 3
     }
 
     private val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
@@ -116,6 +120,28 @@ class PreferencesStorage @Inject constructor(
         }
     )
 
+    override val downloadQuality: AppPreference<DownloadQualityMode> = AppPreference(
+        key = DOWNLOAD_QUALITY_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getString(key, null)?.asDownloadQualityMode() ?: DownloadQualityMode.ASK
+        },
+        set = { key, value ->
+            putString(key, value.asPrefString())
+        }
+    )
+
+    override val downloadParallelLimit: AppPreference<Int> = AppPreference(
+        key = DOWNLOAD_PARALLEL_LIMIT_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getInt(key, 1).coerceIn(MIN_PARALLEL_LIMIT, MAX_PARALLEL_LIMIT)
+        },
+        set = { key, value ->
+            putInt(key, value.coerceIn(MIN_PARALLEL_LIMIT, MAX_PARALLEL_LIMIT))
+        }
+    )
+
     override val playSpeed: AppPreference<Float> = AppPreference(
         key = PLAY_SPEED_KEY,
         sharedPreferences = sharedPreferences,
@@ -175,18 +201,7 @@ class PreferencesStorage @Inject constructor(
         key = NOTIFICATIONS_ALL_KEY,
         sharedPreferences = sharedPreferences,
         get = { key ->
-            getBoolean(key, true)
-        },
-        set = { key, value ->
-            putBoolean(key, value)
-        }
-    )
-
-    override val notificationsService: AppPreference<Boolean> = AppPreference(
-        key = NOTIFICATIONS_SERVICE_KEY,
-        sharedPreferences = sharedPreferences,
-        get = { key ->
-            getBoolean(key, true)
+            getBoolean(key, false)
         },
         set = { key, value ->
             putBoolean(key, value)
@@ -194,6 +209,17 @@ class PreferencesStorage @Inject constructor(
     )
 
     override val availableSpeeds: StateFlow<List<Float>> = speedsState.asStateFlow()
+
+    override val kodikToken: AppPreference<String> = AppPreference(
+        key = KODIK_TOKEN_KEY,
+        sharedPreferences = sharedPreferences,
+        get = { key ->
+            getString(key, null) ?: sharedBuildConfig.kodikToken
+        },
+        set = { key, value ->
+            putString(key, value)
+        }
+    )
 
     private fun String.asPlayerQuality(): PlayerQuality? {
         return when (this) {
@@ -209,6 +235,25 @@ class PreferencesStorage @Inject constructor(
             PlayerQuality.SD -> "sd"
             PlayerQuality.HD -> "hd"
             PlayerQuality.FULLHD -> "fullhd"
+        }
+    }
+
+    private fun String.asDownloadQualityMode(): DownloadQualityMode? {
+        return when (this) {
+            "ask" -> DownloadQualityMode.ASK
+            "sd" -> DownloadQualityMode.SD
+            "hd" -> DownloadQualityMode.HD
+            "fullhd" -> DownloadQualityMode.FULLHD
+            else -> null
+        }
+    }
+
+    private fun DownloadQualityMode.asPrefString(): String {
+        return when (this) {
+            DownloadQualityMode.ASK -> "ask"
+            DownloadQualityMode.SD -> "sd"
+            DownloadQualityMode.HD -> "hd"
+            DownloadQualityMode.FULLHD -> "fullhd"
         }
     }
 

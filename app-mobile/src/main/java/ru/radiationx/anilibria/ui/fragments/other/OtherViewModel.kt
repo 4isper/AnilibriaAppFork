@@ -1,8 +1,15 @@
 package ru.radiationx.anilibria.ui.fragments.other
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.AuthMainRoute
+import ru.radiationx.anilibria.navigation.DonationDetailRoute
+import ru.radiationx.anilibria.navigation.DownloadsRoute
+import ru.radiationx.anilibria.navigation.HistoryRoute
+import ru.radiationx.anilibria.navigation.SettingsRoute
+import ru.radiationx.anilibria.navigation.StaticPageRoute
+import ru.radiationx.anilibria.navigation.TeamsRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,18 +21,8 @@ import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.R
 import ru.radiationx.anilibria.model.asDataIconRes
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.messages.SystemMessenger
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.features.AuthDeviceAnalytics
-import ru.radiationx.data.analytics.features.AuthMainAnalytics
-import ru.radiationx.data.analytics.features.DonationDetailAnalytics
-import ru.radiationx.data.analytics.features.HistoryAnalytics
-import ru.radiationx.data.analytics.features.OtherAnalytics
-import ru.radiationx.data.analytics.features.PageAnalytics
-import ru.radiationx.data.analytics.features.SettingsAnalytics
-import ru.radiationx.data.analytics.features.TeamsAnalytics
 import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.entity.domain.other.LinkMenuItem
 import ru.radiationx.data.entity.domain.other.OtherMenuItem
@@ -36,23 +33,14 @@ import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
 import timber.log.Timber
-import javax.inject.Inject
 
-class OtherViewModel @Inject constructor(
-    private val router: Router,
+class OtherViewModel constructor(
+    private val navigator: AppNavigator,
     private val systemMessenger: SystemMessenger,
     private val authRepository: AuthRepository,
     private val errorHandler: IErrorHandler,
     private val menuRepository: MenuRepository,
     private val systemUtils: SystemUtils,
-    private val authDeviceAnalytics: AuthDeviceAnalytics,
-    private val authMainAnalytics: AuthMainAnalytics,
-    private val historyAnalytics: HistoryAnalytics,
-    private val otherAnalytics: OtherAnalytics,
-    private val settingsAnalytics: SettingsAnalytics,
-    private val pageAnalytics: PageAnalytics,
-    private val donationDetailAnalytics: DonationDetailAnalytics,
-    private val teamsAnalytics: TeamsAnalytics,
 ) : ViewModel() {
 
     companion object {
@@ -61,6 +49,7 @@ class OtherViewModel @Inject constructor(
         const val MENU_DONATE = 2
         const val MENU_SETTINGS = 3
         const val MENU_OTP_CODE = 4
+        const val MENU_DOWNLOADS = 5
     }
 
     private val _state = MutableStateFlow(ProfileScreenState())
@@ -79,6 +68,7 @@ class OtherViewModel @Inject constructor(
         )
     )
     private val allMainMenu = listOf(
+        OtherMenuItem(MENU_DOWNLOADS, "Загрузки", R.drawable.ic_file_download),
         OtherMenuItem(MENU_HISTORY, "История", R.drawable.ic_history),
         OtherMenuItem(MENU_TEAM, "Команда проекта", R.drawable.ic_account_multiple),
         OtherMenuItem(MENU_DONATE, "Поддержать", R.drawable.ic_gift)
@@ -111,18 +101,14 @@ class OtherViewModel @Inject constructor(
     fun onProfileClick() {
         viewModelScope.launch {
             if (authRepository.getAuthState() == AuthState.AUTH) {
-                otherAnalytics.profileClick()
                 return@launch
             }
-            otherAnalytics.loginClick()
-            authMainAnalytics.open(AnalyticsConstants.screen_other)
-            router.navigateTo(Screens.Auth())
+            navigator.navigate(AuthMainRoute)
         }
     }
 
     @OptIn(DelicateCoroutinesApi::class)
     fun signOut() {
-        otherAnalytics.logoutClick()
         GlobalScope.launch {
             coRunCatching {
                 authRepository.signOut()
@@ -136,46 +122,38 @@ class OtherViewModel @Inject constructor(
 
     fun onMenuClick(item: OtherMenuItemState) {
         when (item.id) {
+            MENU_DOWNLOADS -> {
+                navigator.navigate(DownloadsRoute)
+            }
+
             MENU_HISTORY -> {
-                otherAnalytics.historyClick()
-                historyAnalytics.open(AnalyticsConstants.screen_other)
-                router.navigateTo(Screens.History())
+                navigator.navigate(HistoryRoute())
             }
 
             MENU_TEAM -> {
-                otherAnalytics.teamClick()
-                teamsAnalytics.open(AnalyticsConstants.screen_other)
-                router.navigateTo(Screens.Teams())
+                navigator.navigate(TeamsRoute())
             }
 
             MENU_DONATE -> {
-                otherAnalytics.donateClick()
-                donationDetailAnalytics.open(AnalyticsConstants.screen_other)
-                router.navigateTo(Screens.DonationDetail())
+                navigator.navigate(DonationDetailRoute)
             }
 
             MENU_SETTINGS -> {
-                otherAnalytics.settingsClick()
-                router.navigateTo(Screens.Settings())
+                navigator.navigate(SettingsRoute)
             }
 
             MENU_OTP_CODE -> {
-                settingsAnalytics.open(AnalyticsConstants.screen_other)
-                otherAnalytics.authDeviceClick()
-                authDeviceAnalytics.open(AnalyticsConstants.screen_other)
                 _otpEvent.set(Unit)
             }
 
             else -> {
                 linksMap[item.id]?.also { linkItem ->
-                    otherAnalytics.linkClick(linkItem.title)
                     val absoluteLink = linkItem.absoluteLink
                     val pagePath = linkItem.sitePagePath
                     when {
                         absoluteLink != null -> systemUtils.externalLink(absoluteLink)
                         pagePath != null -> {
-                            pageAnalytics.open(AnalyticsConstants.screen_other, pagePath)
-                            router.navigateTo(Screens.StaticPage(pagePath))
+                            navigator.navigate(StaticPageRoute(pagePath))
                         }
                     }
                 }

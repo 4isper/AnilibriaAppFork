@@ -1,8 +1,9 @@
 package ru.radiationx.anilibria.ui.fragments.search
 
+import ru.radiationx.anilibria.navigation.AppNavigator
+import ru.radiationx.anilibria.navigation.ReleaseRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.github.terrakok.cicerone.Router
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -12,15 +13,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.radiationx.anilibria.model.ReleaseItemState
 import ru.radiationx.anilibria.model.toState
-import ru.radiationx.anilibria.navigation.Screens
 import ru.radiationx.anilibria.presentation.common.IErrorHandler
 import ru.radiationx.anilibria.utils.ShortcutHelper
-import ru.radiationx.data.analytics.AnalyticsConstants
-import ru.radiationx.data.analytics.TimeCounter
-import ru.radiationx.data.analytics.features.CatalogAnalytics
-import ru.radiationx.data.analytics.features.CatalogFilterAnalytics
-import ru.radiationx.data.analytics.features.FastSearchAnalytics
-import ru.radiationx.data.analytics.features.ReleaseAnalytics
 import ru.radiationx.data.datasource.holders.PreferencesHolder
 import ru.radiationx.data.datasource.holders.ReleaseUpdateHolder
 import ru.radiationx.data.entity.domain.release.GenreItem
@@ -30,7 +24,6 @@ import ru.radiationx.data.entity.domain.release.YearItem
 import ru.radiationx.data.entity.domain.search.SearchForm
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.SearchRepository
-import ru.radiationx.quill.QuillExtra
 import ru.radiationx.shared.ktx.EventFlow
 import ru.radiationx.shared.ktx.coRunCatching
 import ru.radiationx.shared_app.common.SystemUtils
@@ -39,38 +32,30 @@ import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderAction
 import ru.radiationx.shared_app.controllers.loaderpage.PageLoaderParams
 import ru.radiationx.shared_app.controllers.loaderpage.mapData
 import ru.radiationx.shared_app.controllers.loaderpage.toDataAction
-import javax.inject.Inject
 
 data class CatalogExtra(
     val genre: String?,
-) : QuillExtra
+)
 
-class CatalogViewModel @Inject constructor(
+class CatalogViewModel constructor(
     argExtra: CatalogExtra,
     private val searchRepository: SearchRepository,
-    private val router: Router,
+    private val navigator: AppNavigator,
     private val errorHandler: IErrorHandler,
     private val releaseUpdateHolder: ReleaseUpdateHolder,
-    private val catalogAnalytics: CatalogAnalytics,
-    private val catalogFilterAnalytics: CatalogFilterAnalytics,
-    private val fastSearchAnalytics: FastSearchAnalytics,
-    private val releaseAnalytics: ReleaseAnalytics,
     private val appPreferences: PreferencesHolder,
     private val shortcutHelper: ShortcutHelper,
     private val systemUtils: SystemUtils,
 ) : ViewModel() {
 
     private var lastLoadedPage: Int? = null
-    private val filterUseTimeCounter = TimeCounter()
 
     private val remindText =
         "Если не удаётся найти нужный релиз, попробуйте искать через Google или Yandex c приставкой \"AniLibria\".\nПо ссылке в поисковике можно будет открыть приложение."
 
     private val pageLoader = PageLoader(viewModelScope) {
-        submitPageAnalytics(it.page)
         getDataSource(it)
     }
-
 
     private val _filterState = MutableStateFlow(
         CatalogFilterState(
@@ -169,13 +154,6 @@ class CatalogViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    private fun submitPageAnalytics(page: Int) {
-        if (lastLoadedPage != page) {
-            catalogAnalytics.loadPage(page)
-            lastLoadedPage = page
-        }
-    }
-
     private suspend fun getDataSource(params: PageLoaderParams<List<Release>>): PageLoaderAction.Data<List<Release>> {
         return coRunCatching {
             val form = filterState.value.form
@@ -199,14 +177,10 @@ class CatalogViewModel @Inject constructor(
     }
 
     fun showDialog() {
-        filterUseTimeCounter.start()
-        catalogAnalytics.filterClick()
-        catalogFilterAnalytics.open(AnalyticsConstants.screen_catalog)
         showFilterAction.set(filterState.value)
     }
 
     fun onAcceptDialog(state: CatalogFilterState) {
-        catalogFilterAnalytics.applyClick()
         if (filterState.value != state) {
             _filterState.value = state
             refreshReleases()
@@ -215,15 +189,12 @@ class CatalogViewModel @Inject constructor(
     }
 
     fun onCloseDialog() {
-        catalogFilterAnalytics.useTime(filterUseTimeCounter.elapsed())
     }
 
     fun onFastSearchClick() {
-        catalogAnalytics.fastSearchClick()
     }
 
     fun onFastSearchOpen() {
-        fastSearchAnalytics.open(AnalyticsConstants.screen_catalog)
     }
 
     fun onRemindClose() {
@@ -232,27 +203,22 @@ class CatalogViewModel @Inject constructor(
 
     fun onItemClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
-        catalogAnalytics.releaseClick()
-        releaseAnalytics.open(AnalyticsConstants.screen_catalog, releaseItem.id.id)
-        router.navigateTo(Screens.ReleaseDetails(releaseItem.id, releaseItem.code, releaseItem))
+        navigator.navigate(ReleaseRoute(id = releaseItem.id.id, code = releaseItem.code.code))
     }
 
     fun onCopyClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         systemUtils.copyToClipBoard(releaseItem.link.orEmpty())
-        releaseAnalytics.copyLink(AnalyticsConstants.screen_catalog, releaseItem.id.id)
     }
 
     fun onShareClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         systemUtils.shareText(releaseItem.link.orEmpty())
-        releaseAnalytics.share(AnalyticsConstants.screen_catalog, releaseItem.id.id)
     }
 
     fun onShortcutClick(item: ReleaseItemState) {
         val releaseItem = findRelease(item.id) ?: return
         shortcutHelper.addShortcut(releaseItem)
-        releaseAnalytics.shortcut(AnalyticsConstants.screen_catalog, releaseItem.id.id)
     }
 
     private fun findRelease(id: ReleaseId): Release? {

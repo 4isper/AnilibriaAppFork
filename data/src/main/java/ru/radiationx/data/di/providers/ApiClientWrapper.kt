@@ -6,10 +6,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import ru.radiationx.data.datasource.remote.address.ApiConfigChanger
 import ru.radiationx.data.system.ClientWrapper
-import javax.inject.Inject
 
 @OptIn(DelicateCoroutinesApi::class)
-class ApiClientWrapper @Inject constructor(
+class ApiClientWrapper constructor(
     private val provider: ApiOkHttpProvider,
     configChanger: ApiConfigChanger,
 ) : ClientWrapper(provider) {

@@ -11,9 +11,8 @@ import ru.radiationx.data.player.PlayerCacheDataSourceProvider
 import ru.radiationx.data.player.PlayerDataSourceProvider
 import ru.radiationx.media.mobile.PlayerProxy
 import java.util.UUID
-import javax.inject.Inject
 
-class PlayerHolder @Inject constructor(
+class PlayerHolder constructor(
     private val dataSourceProvider: PlayerDataSourceProvider,
     private val cacheDataSourceProvider: PlayerCacheDataSourceProvider
 ) {

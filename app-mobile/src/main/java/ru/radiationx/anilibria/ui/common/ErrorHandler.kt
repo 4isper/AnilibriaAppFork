@@ -7,12 +7,11 @@ import ru.radiationx.data.datasource.remote.ApiError
 import ru.radiationx.data.system.HttpException
 import timber.log.Timber
 import java.io.IOException
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 23.02.18.
  */
-class ErrorHandler @Inject constructor(
+class ErrorHandler constructor(
     private val systemMessenger: SystemMessenger,
 ) : IErrorHandler {
 

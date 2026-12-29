@@ -14,9 +14,8 @@ import ru.radiationx.data.entity.common.AuthState
 import ru.radiationx.data.interactors.ReleaseInteractor
 import ru.radiationx.data.repository.AuthRepository
 import ru.radiationx.data.repository.FavoriteRepository
-import javax.inject.Inject
 
-class MainFavoritesViewModel @Inject constructor(
+class MainFavoritesViewModel constructor(
     private val releaseInteractor: ReleaseInteractor,
     private val favoriteRepository: FavoriteRepository,
     authRepository: AuthRepository,
@@ -34,8 +33,8 @@ class MainFavoritesViewModel @Inject constructor(
         authRepository
             .observeAuthState()
             .drop(1)
-            .filter { it == AuthState.AUTH }
             .distinctUntilChanged()
+            .filter { it == AuthState.AUTH }
             .onEach { onRefreshClick() }
             .launchIn(viewModelScope)
     }

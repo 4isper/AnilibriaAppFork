@@ -17,12 +17,11 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseCode
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.repository.ReleaseRepository
-import javax.inject.Inject
 
 /**
  * Created by radiationx on 17.02.18.
  */
-class ReleaseInteractor @Inject constructor(
+class ReleaseInteractor constructor(
     private val releaseRepository: ReleaseRepository,
     private val episodesCheckerStorage: EpisodesCheckerHolder,
     private val preferencesHolder: PreferencesHolder,
@@ -63,6 +62,11 @@ class ReleaseInteractor @Inject constructor(
 
     suspend fun getFull(releaseId: ReleaseId? = null, releaseCode: ReleaseCode? = null): Release? {
         return observeFull(releaseId, releaseCode).firstOrNull()
+    }
+
+    /** Релиз из уже загруженного кэша в памяти (без обращения к сети). */
+    fun getCachedFull(releaseId: ReleaseId): Release? {
+        return releases.value.findRelease(releaseId, null)
     }
 
     fun observeItem(releaseId: ReleaseId? = null, releaseCode: ReleaseCode? = null): Flow<Release> {
@@ -179,8 +183,9 @@ class ReleaseInteractor @Inject constructor(
         if (release != null) {
             return
         }
-        runCatching {
+        try {
             loadRelease(releaseId, releaseCode)
+        } catch (_: Exception) {
         }
     }
 

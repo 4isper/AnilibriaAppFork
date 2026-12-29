@@ -18,9 +18,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import ru.radiationx.shared.ktx.repeatWhen
 import ru.radiationx.shared_app.common.SimpleActivityLifecycleCallbacks
-import javax.inject.Inject
 
-class AppThemeControllerImpl @Inject constructor(
+class AppThemeControllerImpl constructor(
     private val application: Application,
     private val sharedPreferences: SharedPreferences
 ) : AppThemeController {

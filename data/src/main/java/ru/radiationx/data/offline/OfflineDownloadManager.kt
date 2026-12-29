@@ -216,6 +216,7 @@ class OfflineDownloadManager constructor(
             embedLink = request.embedLink,
             qualityLabel = request.qualityLabel,
             autoResume = false,
+            voiceTitle = request.voiceTitle,
         )
         _downloads.update { list ->
             list.filterNot { it.episodeId == request.episodeId } + record

@@ -318,9 +318,18 @@ class KodikDetailViewModel constructor(
                 sourceUrl = option.url,
                 embedLink = embedLink,
                 qualityLabel = option.label,
+                voiceTitle = kodikVoiceTitle(embedLink),
             )
         )
     }
+
+    /** Название озвучки (перевода) Kodik, которой принадлежит ссылка серии. */
+    private fun kodikVoiceTitle(embedLink: String): String? =
+        _state.value.translations
+            .firstOrNull { tab ->
+                tab.singleLink == embedLink || tab.episodes.any { it.link == embedLink }
+            }
+            ?.title
 
     /**
      * Пакетная загрузка серий озвучки: качество из настроек или один шит выбора
@@ -377,6 +386,7 @@ class KodikDetailViewModel constructor(
                     quality = preferred,
                     sourceUrl = "",
                     embedLink = episode.link,
+                    voiceTitle = kodikVoiceTitle(episode.link),
                 )
             )
         }

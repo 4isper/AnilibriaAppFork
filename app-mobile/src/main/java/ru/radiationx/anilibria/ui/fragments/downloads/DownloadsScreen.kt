@@ -271,6 +271,16 @@ private fun DownloadRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            val voiceTitle = item.voiceTitle
+            if (!voiceTitle.isNullOrBlank()) {
+                Text(
+                    text = voiceTitle,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val subtitle = when (item.status) {
                 OfflineDownloadStatus.COMPLETED ->
                     "$qualityLabel • ${Utils.readableFileSize(item.bytesTotal)} • доступно офлайн"

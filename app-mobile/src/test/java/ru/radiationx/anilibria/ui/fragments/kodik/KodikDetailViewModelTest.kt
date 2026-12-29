@@ -314,6 +314,8 @@ class KodikDetailViewModelTest {
         assertEquals("https://cdn/720", request.sourceUrl)
         assertEquals(link, request.embedLink)
         assertEquals("720p", request.qualityLabel)
+        // в загрузке сохраняется название озвучки (перевода)
+        assertEquals("AniDUB", request.voiceTitle)
         assertNull(viewModel.state.value.downloadSheet)
     }
 
@@ -371,6 +373,7 @@ class KodikDetailViewModelTest {
         assertEquals(chosen.quality, request.quality)
         assertEquals("https://cdn/720", request.sourceUrl)
         assertEquals("720p", request.qualityLabel)
+        assertEquals("AniDUB", request.voiceTitle)
     }
 
     @Test
@@ -436,6 +439,7 @@ class KodikDetailViewModelTest {
         assertEquals("https://kodik/ep/2", request.embedLink)
         assertEquals("Серия 2", request.episodeTitle)
         assertEquals(releaseId, request.releaseId)
+        assertEquals("AniDUB", request.voiceTitle)
     }
 
     @Test

@@ -676,9 +676,16 @@ class ReleaseInfoViewModel constructor(
                 sourceUrl = option.url,
                 embedLink = embedLink,
                 qualityLabel = option.label,
+                voiceTitle = kodikVoiceTitle(episodeId),
             )
         )
     }
+
+    /** Название озвучки Kodik-вкладки, которой принадлежит серия. */
+    private fun kodikVoiceTitle(episodeId: EpisodeId): String? =
+        _kodikState.value.tabs
+            .firstOrNull { tab -> tab.episodes.any { it.id == episodeId } }
+            ?.title
 
     fun onKodikDownloadDismiss() {
         kodikDownloadSheet.value = null
@@ -773,6 +780,7 @@ class ReleaseInfoViewModel constructor(
                             quality = preferred,
                             sourceUrl = "",
                             embedLink = plan.embedLink,
+                            voiceTitle = kodikVoiceTitle(plan.episodeId),
                         )
                     )
                 }
@@ -787,6 +795,7 @@ class ReleaseInfoViewModel constructor(
                             episodeTitle = onlineEpisodes[plan.episodeId]?.title.orEmpty(),
                             quality = plan.quality,
                             sourceUrl = plan.url,
+                            voiceTitle = release.voiceTitle(),
                         )
                     )
                 }
@@ -822,6 +831,7 @@ class ReleaseInfoViewModel constructor(
                 episodeTitle = episode.title.orEmpty(),
                 quality = quality,
                 sourceUrl = url,
+                voiceTitle = release.voiceTitle(),
             )
         )
     }

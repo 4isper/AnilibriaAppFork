@@ -55,6 +55,19 @@ class OfflineDownloadStorageTest {
     }
 
     @Test
+    fun `round trips voice title and keeps legacy entries without it`() {
+        var raw: String? = null
+        val storage = MoshiOfflineDownloadStorage(moshi, { raw }, { raw = it })
+        val withVoice = sample().copy(voiceTitle = "AniDUB")
+        val legacy = sample(episode = "26")
+        storage.save(listOf(withVoice, legacy))
+
+        val restored = storage.load()
+        assertEquals(listOf("AniDUB", null), restored.map { it.voiceTitle })
+        assertEquals(listOf(withVoice, legacy), restored)
+    }
+
+    @Test
     fun `returns empty list for corrupted json`() {
         val storage = MoshiOfflineDownloadStorage(moshi, { "not a json" }, { })
         assertTrue(storage.load().isEmpty())

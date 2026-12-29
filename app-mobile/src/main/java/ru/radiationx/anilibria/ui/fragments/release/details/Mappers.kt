@@ -92,6 +92,20 @@ private fun Members.toInfo(): List<String> {
     )
 }
 
+/**
+ * Название озвучки релиза AniLiberty — подпись для скачанных серий на «Загрузках».
+ * Основной источник — `members.voicing`, запасной — устаревшее поле `voices`.
+ */
+fun Release.voiceTitle(): String? {
+    val voicing = members?.voicing?.takeIf { it.isNotEmpty() } ?: voices
+    return voicing
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(", ")
+}
+
 private fun List<String>.asMemberRole(title: String): String? {
     if (isEmpty()) return null
     val links = joinToString(", ") {

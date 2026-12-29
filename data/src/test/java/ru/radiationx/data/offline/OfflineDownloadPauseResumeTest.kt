@@ -709,4 +709,16 @@ class OfflineDownloadPauseResumeTest {
         assertTrue(manager.downloads.value.all { it.status == OfflineDownloadStatus.PAUSED })
         tempDir.deleteRecursively()
     }
+
+    @Test
+    fun `enqueue keeps voice title from request`() = runBlocking<Unit> {
+        val tempDir = Files.createTempDirectory("offline-voice").toFile()
+        val manager = manager(FakeClient(playlist(1), segmentSize = 1024), tempDir)
+        manager.enqueue(request.copy(voiceTitle = "AniDUB"))
+
+        val record = manager.downloads.value.single { it.episodeId == request.episodeId }
+        assertEquals("AniDUB", record.voiceTitle)
+        manager.cancel(request.episodeId)
+        tempDir.deleteRecursively()
+    }
 }

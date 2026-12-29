@@ -57,6 +57,7 @@ import ru.radiationx.data.entity.domain.release.EpisodeAccess
 import ru.radiationx.data.entity.domain.release.ExternalEpisode
 import ru.radiationx.data.entity.domain.release.ExternalPlaylist
 import ru.radiationx.data.entity.domain.release.FavoriteInfo
+import ru.radiationx.data.entity.domain.release.Members
 import ru.radiationx.data.entity.domain.release.QualityInfo
 import ru.radiationx.data.entity.domain.release.Release
 import ru.radiationx.data.entity.domain.release.RutubeEpisode
@@ -227,6 +228,8 @@ class ReleaseInfoViewModelTest {
         favoriteInfo: FavoriteInfo = FavoriteInfo(rating = 8, isAdded = false),
         year: String? = "2020",
         names: List<String> = listOf("Тайтл", "Title"),
+        members: Members? = null,
+        voices: List<String> = emptyList(),
     ) = Release(
         id = releaseId,
         code = releaseCode,
@@ -238,8 +241,8 @@ class ReleaseInfoViewModelTest {
         statusCode = Release.STATUS_CODE_PROGRESS,
         types = listOf("TV"),
         genres = emptyList(),
-        voices = emptyList(),
-        members = null,
+        voices = voices,
+        members = members,
         year = year,
         season = "Весна",
         days = listOf("1"),
@@ -1066,6 +1069,8 @@ class ReleaseInfoViewModelTest {
         assertEquals("https://cdn/720", request.sourceUrl)
         assertEquals(link, request.embedLink)
         assertEquals("720p", request.qualityLabel)
+        // озвучка берётся из названия Kodik-вкладки
+        assertEquals("AniDUB", request.voiceTitle)
     }
 
     @Test
@@ -1186,12 +1191,15 @@ class ReleaseInfoViewModelTest {
         assertEquals("https://cdn/1/hd.m3u8", onlineRequest.sourceUrl)
         assertEquals("Серия 1", onlineRequest.episodeTitle)
         assertNull(onlineRequest.embedLink)
+        // у тестового релиза нет участников — озвучка не заполняется
+        assertNull(onlineRequest.voiceTitle)
 
         val kodikRequest = enqueued.first { it.episodeId == kodik[0].id }
         assertEquals(PlayerQuality.HD, kodikRequest.quality)
         assertEquals("", kodikRequest.sourceUrl)
         assertEquals("https://k/1", kodikRequest.embedLink)
         assertEquals("Серия 1", kodikRequest.episodeTitle)
+        assertEquals("AniDUB", kodikRequest.voiceTitle)
     }
 
     @Test
@@ -1310,6 +1318,36 @@ class ReleaseInfoViewModelTest {
         assertEquals("https://cdn/1/hd.m3u8", request.sourceUrl)
         assertEquals("Серия 1", request.episodeTitle)
         assertNull(request.embedLink)
+    }
+
+    @Test
+    fun `online download stores release voice title`() = runTest(dispatcher) {
+        downloadQualityPref.value = DownloadQualityMode.ASK
+        val release = sampleRelease(
+            episodes = listOf(episode("1", sd = "https://cdn/1/sd.m3u8")),
+            voices = listOf("AniBaza"),
+        )
+        val viewModel = createViewModel(release)
+        advanceUntilIdle()
+
+        viewModel.onEpisodeDownloadClick(viewModel.tab("online").episodes.single(), PlayerQuality.SD)
+        assertEquals("AniBaza", enqueued.single().voiceTitle)
+    }
+
+    @Test
+    fun `release voice title prefers members voicing and falls back to legacy voices`() {
+        val withMembers = sampleRelease(
+            members = Members(
+                timing = emptyList(),
+                voicing = listOf("AniLibria", "AniDUB", "AniLibria"),
+                editing = emptyList(),
+                decorating = emptyList(),
+                translating = emptyList(),
+            ),
+        )
+        assertEquals("AniLibria, AniDUB", withMembers.voiceTitle())
+        assertEquals("AniBaza", sampleRelease(voices = listOf("AniBaza")).voiceTitle())
+        assertNull(sampleRelease().voiceTitle())
     }
 
     @Test

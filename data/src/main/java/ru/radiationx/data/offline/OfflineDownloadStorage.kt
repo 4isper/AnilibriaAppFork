@@ -37,6 +37,8 @@ data class OfflineDownload(
     val qualityLabel: String? = null,
     /** Можно возобновить автоматически (прервано процессом или ошибка сети). */
     val autoResume: Boolean = false,
+    /** Название озвучки (перевода), в котором скачана серия. */
+    val voiceTitle: String? = null,
 ) {
     val isActive: Boolean
         get() = status == OfflineDownloadStatus.QUEUED || status == OfflineDownloadStatus.DOWNLOADING
@@ -58,6 +60,8 @@ data class OfflineDownloadRequest(
     val sourceUrl: String,
     val embedLink: String? = null,
     val qualityLabel: String? = null,
+    /** Название озвучки (перевода), в котором скачивается серия. */
+    val voiceTitle: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -79,6 +83,7 @@ data class OfflineDownloadDb(
     @Json(name = "embedLink") val embedLink: String? = null,
     @Json(name = "qualityLabel") val qualityLabel: String? = null,
     @Json(name = "autoResume") val autoResume: Boolean = false,
+    @Json(name = "voiceTitle") val voiceTitle: String? = null,
 )
 
 interface OfflineDownloadStorage {
@@ -132,6 +137,7 @@ class MoshiOfflineDownloadStorage constructor(
         embedLink = embedLink,
         qualityLabel = qualityLabel,
         autoResume = autoResume,
+        voiceTitle = voiceTitle,
     )
 
     private fun OfflineDownloadDb.toDomain(): OfflineDownload? {
@@ -158,6 +164,7 @@ class MoshiOfflineDownloadStorage constructor(
             embedLink = embedLink,
             qualityLabel = qualityLabel,
             autoResume = autoResume,
+            voiceTitle = voiceTitle,
         )
     }
 }

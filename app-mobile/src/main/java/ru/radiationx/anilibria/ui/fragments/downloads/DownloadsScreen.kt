@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.radiationx.anilibria.R
+import ru.radiationx.anilibria.ui.common.EpisodeWatchState
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppIcons
 import ru.radiationx.anilibria.ui.compose.AppPlaceholder
@@ -144,7 +145,10 @@ fun DownloadsScreen(
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 state.groups.forEach { group ->
                     item(key = "group_${group.releaseId.id}") {
-                        DownloadGroupHeader(group = group)
+                        DownloadGroupHeader(
+                            group = group,
+                            viewedCount = group.items.count { state.watch[it.episodeId]?.isViewed == true },
+                        )
                     }
                     items(
                         items = group.items,
@@ -153,6 +157,7 @@ fun DownloadsScreen(
                         DownloadRow(
                             item = item,
                             metrics = state.metrics[item.episodeId],
+                            watch = state.watch[item.episodeId] ?: EpisodeWatchState(),
                             onClick = { onItemClick(item) },
                             onCancelClick = { onCancelClick(item) },
                             onRemoveClick = { onRemoveClick(item) },
@@ -169,7 +174,7 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun DownloadGroupHeader(group: DownloadsGroup) {
+private fun DownloadGroupHeader(group: DownloadsGroup, viewedCount: Int = 0) {
     val colors = LocalAppComposeColors.current
     Row(
         modifier = Modifier
@@ -206,7 +211,7 @@ private fun DownloadGroupHeader(group: DownloadsGroup) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = formatDownloadsGroupSubtitle(group.items),
+                text = formatDownloadsGroupSubtitle(group.items, viewedCount),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
             )
@@ -218,6 +223,7 @@ private fun DownloadGroupHeader(group: DownloadsGroup) {
 private fun DownloadRow(
     item: OfflineDownload,
     metrics: DownloadMetrics?,
+    watch: EpisodeWatchState = EpisodeWatchState(),
     onClick: () -> Unit,
     onCancelClick: () -> Unit,
     onRemoveClick: () -> Unit,
@@ -236,13 +242,35 @@ private fun DownloadRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.episodeTitle.ifBlank { "Серия" },
-                color = colors.textPrimary,
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (watch.isViewed) {
+                    val viewed = rememberDrawableBitmap(R.drawable.ic_checkbox_marked_circle, sizeDp = 18)
+                    if (viewed != null) {
+                        Image(
+                            bitmap = viewed,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+                Text(
+                    text = item.episodeTitle.ifBlank { "Серия" },
+                    color = colors.textPrimary,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!watch.subtitle.isNullOrEmpty()) {
+                Text(
+                    text = watch.subtitle,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val subtitle = when (item.status) {
                 OfflineDownloadStatus.COMPLETED ->
                     "$qualityLabel • ${Utils.readableFileSize(item.bytesTotal)} • доступно офлайн"

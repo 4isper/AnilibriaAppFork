@@ -65,6 +65,8 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseCode
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.interactors.ReleaseInteractor
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadManager
@@ -95,6 +97,7 @@ class ReleaseInfoViewModelTest {
     private val remoteFileRepository = mockk<RemoteFileRepository>(relaxed = true)
     private val kodikRepository = mockk<KodikRepository>(relaxed = true)
     private val downloadManager = mockk<OfflineDownloadManager>(relaxed = true)
+    private val kodikPlaybackStorage = mockk<KodikPlaybackStorage>(relaxed = true)
 
     private val releaseId = ReleaseId(10289)
     private val releaseCode = ReleaseCode("release-code")
@@ -105,6 +108,7 @@ class ReleaseInfoViewModelTest {
     private lateinit var tokenFlow: MutableStateFlow<String>
     private val downloadsFlow = MutableStateFlow<List<OfflineDownload>>(emptyList())
     private val metricsFlow = MutableStateFlow<Map<EpisodeId, DownloadMetrics>>(emptyMap())
+    private val kodikPositionsFlow = MutableStateFlow<Map<String, KodikPlaybackPosition>>(emptyMap())
 
     private lateinit var episodesReversePref: AppPreference<Boolean>
     private lateinit var releaseRemindPref: AppPreference<Boolean>
@@ -137,6 +141,8 @@ class ReleaseInfoViewModelTest {
         every { donationRepository.observerDonationInfo() } returns donationFlow
         every { downloadManager.downloads } returns downloadsFlow
         every { downloadManager.metrics } returns metricsFlow
+        every { kodikPlaybackStorage.observe() } returns kodikPositionsFlow
+        every { kodikPlaybackStorage.get(any()) } returns null
         every { downloadManager.enqueue(any()) } answers { enqueued += arg<OfflineDownloadRequest>(0) }
         every { kodikRepository.observeToken() } returns tokenFlow
         every { kodikRepository.hasToken() } answers { tokenFlow.value.isNotBlank() }
@@ -314,6 +320,7 @@ class ReleaseInfoViewModelTest {
             remoteFileRepository = remoteFileRepository,
             kodikRepository = kodikRepository,
             offlineDownloadManager = downloadManager,
+            kodikPlaybackStorage = kodikPlaybackStorage,
         )
     }
 
@@ -1377,6 +1384,7 @@ class ReleaseInfoViewModelTest {
             remoteFileRepository = remoteFileRepository,
             kodikRepository = kodikRepository,
             offlineDownloadManager = downloadManager,
+            kodikPlaybackStorage = kodikPlaybackStorage,
         )
         advanceUntilIdle()
 
@@ -1420,5 +1428,95 @@ class ReleaseInfoViewModelTest {
         verify(exactly = 0) { navigator.navigate(any()) }
         verify(exactly = 0) { systemUtils.externalLink(any()) }
         verify(exactly = 0) { commentsNotifier.requireOpen() }
+    }
+
+    // --- отметки о просмотре Kodik-серий ---
+
+    @Test
+    fun `kodik episodes show viewed mark and stopped position from playback storage`() = runTest(dispatcher) {
+        coEvery { kodikRepository.findTranslations(any(), any(), any()) } returns listOf(
+            kodikRelease(episodes = listOf(kodikEpisode(number = "1", link = "https://k/1")))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val item = viewModel.tab("kodik_10").episodes.single()
+        assertFalse(item.isViewed)
+        assertNull(item.subtitle)
+
+        kodikPositionsFlow.value = mapOf(
+            item.id.id to KodikPlaybackPosition(
+                positionMs = 65_000L,
+                durationMs = 1_440_000L,
+                viewed = true,
+            )
+        )
+        advanceUntilIdle()
+
+        val updated = viewModel.tab("kodik_10").episodes.single()
+        assertTrue(updated.isViewed)
+        assertEquals("Остановлена на 01:05", updated.subtitle)
+    }
+
+    @Test
+    fun `kodik viewed episode without position shows mark without subtitle`() = runTest(dispatcher) {
+        coEvery { kodikRepository.findTranslations(any(), any(), any()) } returns listOf(
+            kodikRelease(episodes = listOf(kodikEpisode(number = "1", link = "https://k/1")))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val item = viewModel.tab("kodik_10").episodes.single()
+
+        kodikPositionsFlow.value = mapOf(
+            item.id.id to KodikPlaybackPosition(positionMs = 0L, durationMs = 1_440_000L, viewed = true)
+        )
+        advanceUntilIdle()
+
+        val updated = viewModel.tab("kodik_10").episodes.single()
+        assertTrue(updated.isViewed)
+        assertNull(updated.subtitle)
+    }
+
+    @Test
+    fun `long click on kodik episode emits kodik context and unmark clears storage`() = runTest(dispatcher) {
+        coEvery { kodikRepository.findTranslations(any(), any(), any()) } returns listOf(
+            kodikRelease(episodes = listOf(kodikEpisode(number = "1", link = "https://k/1")))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val item = viewModel.tab("kodik_10").episodes.single()
+
+        val events = mutableListOf<EpisodeId>()
+        backgroundScope.launch(dispatcher) {
+            viewModel.showContextKodikEpisodeAction.collect { events += it }
+        }
+        viewModel.onLongClickEpisode(item)
+        assertEquals(item.id, events.single())
+
+        viewModel.markKodikEpisodeUnviewed(item.id)
+        verify { kodikPlaybackStorage.remove(item.id) }
+    }
+
+    @Test
+    fun `history actions also mark and reset kodik episodes`() = runTest(dispatcher) {
+        coEvery { kodikRepository.findTranslations(any(), any(), any()) } returns listOf(
+            kodikRelease(episodes = listOf(kodikEpisode(number = "1", link = "https://k/1")))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val item = viewModel.tab("kodik_10").episodes.single()
+
+        viewModel.onCheckAllEpisodesHistoryClick()
+        advanceUntilIdle()
+        verify {
+            kodikPlaybackStorage.save(
+                item.id,
+                KodikPlaybackPosition(positionMs = 0L, durationMs = 0L, viewed = true),
+            )
+        }
+
+        viewModel.onResetEpisodesHistoryClick()
+        advanceUntilIdle()
+        verify { kodikPlaybackStorage.remove(item.id) }
     }
 }

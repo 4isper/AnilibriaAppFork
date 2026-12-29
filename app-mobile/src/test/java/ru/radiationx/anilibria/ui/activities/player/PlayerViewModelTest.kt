@@ -260,7 +260,7 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `kodik finished position resets to zero and is removed`() = runBlocking {
+    fun `kodik finished position resumes from zero and keeps viewed record`() = runBlocking {
         val (request, ep1, _) = kodikRequest()
         shared.attachKodik(request)
         every { downloadManager.completedLocalUris() } returns
@@ -272,7 +272,8 @@ class PlayerViewModelTest {
         viewModel.initialPlayEpisode(ep1)
         val play = awaitFirstPlay(viewModel, actions)
         assertEquals(0L, play.seek)
-        verify(exactly = 1) { playbackStorage.remove(ep1) }
+        // отметку о просмотре досмотренной серии не теряем
+        verify(exactly = 0) { playbackStorage.remove(any()) }
     }
 
     @Test
@@ -323,20 +324,26 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `saveEpisodeSeek stores kodik position and clears watched episode`() = runBlocking {
+    fun `saveEpisodeSeek stores kodik position and marks episode viewed`() = runBlocking {
         val (request, ep1, _) = kodikRequest()
         shared.attachKodik(request)
         val viewModel = createViewModel()
 
         viewModel.saveEpisodeSeek(ep1, 120_000L, 1_000_000L)
-        verify(exactly = 1) { playbackStorage.save(ep1, KodikPlaybackPosition(120_000L, 1_000_000L)) }
+        verify(exactly = 1) {
+            playbackStorage.save(ep1, KodikPlaybackPosition(120_000L, 1_000_000L, viewed = true))
+        }
 
+        // досмотренная серия: позиция сбрасывается, отметка о просмотре остаётся
         viewModel.saveEpisodeSeek(ep1, 995_000L, 1_000_000L)
-        verify(exactly = 1) { playbackStorage.remove(ep1) }
+        verify(exactly = 1) {
+            playbackStorage.save(ep1, KodikPlaybackPosition(0L, 1_000_000L, viewed = true))
+        }
+        verify(exactly = 0) { playbackStorage.remove(any()) }
 
         // нулевая позиция не сохраняется
         viewModel.saveEpisodeSeek(ep1, 0L, 1_000_000L)
-        verify(exactly = 1) { playbackStorage.save(any(), any()) }
+        verify(exactly = 2) { playbackStorage.save(any(), any()) }
 
         // историю AniLiberty для Kodik не трогаем
         coVerify(exactly = 0) { releaseInteractor.setAccessSeek(any(), any()) }

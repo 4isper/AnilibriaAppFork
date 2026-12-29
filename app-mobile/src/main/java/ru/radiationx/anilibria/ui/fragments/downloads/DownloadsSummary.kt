@@ -108,12 +108,16 @@ fun formatDownloadsStorageSummary(usage: DownloadsUsage): String {
     }
 }
 
-/** Подпись группы релиза на «Загрузках»: «Серий: 3 • 1,2 ГБ» (размер скрыт, если 0). */
-fun formatDownloadsGroupSubtitle(items: List<OfflineDownload>): String {
+/**
+ * Подпись группы релиза на «Загрузках»: «Серий: 3 • 1,2 ГБ • просмотрено 2»
+ * (размер и просмотры скрыты, если их нет).
+ */
+fun formatDownloadsGroupSubtitle(items: List<OfflineDownload>, viewedCount: Int = 0): String {
     val size = items.sumOf { it.occupiedBytes() }
     return buildString {
         append("Серий: ${items.size}")
         if (size > 0L) append(" • ${Utils.readableFileSize(size)}")
+        if (viewedCount > 0) append(" • просмотрено $viewedCount")
     }
 }
 

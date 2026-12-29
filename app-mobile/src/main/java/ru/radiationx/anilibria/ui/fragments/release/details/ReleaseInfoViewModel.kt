@@ -56,6 +56,8 @@ import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
 import ru.radiationx.data.entity.domain.types.TorrentId
 import ru.radiationx.data.interactors.ReleaseInteractor
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadManager
@@ -88,6 +90,7 @@ class ReleaseInfoViewModel constructor(
     private val remoteFileRepository: RemoteFileRepository,
     private val kodikRepository: KodikRepository,
     private val offlineDownloadManager: OfflineDownloadManager,
+    private val kodikPlaybackStorage: KodikPlaybackStorage,
 ) : ViewModel() {
 
     private data class KodikExtraState(
@@ -129,6 +132,9 @@ class ReleaseInfoViewModel constructor(
     val showFileDonateAction = EventFlow<String>()
     val showEpisodesMenuAction = EventFlow<Unit>()
     val showContextEpisodeAction = EventFlow<Episode>()
+
+    /** Контекстное меню серии Kodik: снять отметку о просмотре. */
+    val showContextKodikEpisodeAction = EventFlow<EpisodeId>()
     val openDownloadedFileAction = EventFlow<LocalFile>()
     val shareDownloadedFileAction = EventFlow<LocalFile>()
 
@@ -218,20 +224,24 @@ class ReleaseInfoViewModel constructor(
                 loadKodikIfNeeded(release)
             }
             .flatMapLatest { release ->
+                val kodikFlow = combine(_kodikState, kodikPlaybackStorage.observe()) { kodik, positions ->
+                    kodik to positions
+                }
                 combine(
                     _currentLoadings,
                     releaseInteractor.observeAccesses(release.id).map { accesses ->
                         accesses.associateBy { it.id }
                     },
-                    _kodikState,
+                    kodikFlow,
                     offlineDownloadManager.downloads,
                     offlineDownloadManager.metrics,
-                ) { loadings, accesses, kodik, downloads, metrics ->
+                ) { loadings, accesses, (kodik, kodikPositions), downloads, metrics ->
                     updateLocalRelease(
                         release = release,
                         loadings = loadings,
                         accesses = accesses,
                         kodikTabs = kodik.tabs,
+                        kodikPositions = kodikPositions,
                         downloads = downloads.associateBy { it.episodeId },
                         metrics = metrics,
                     )
@@ -245,6 +255,7 @@ class ReleaseInfoViewModel constructor(
         loadings: Map<TorrentId, MutableStateFlow<Int>>,
         accesses: Map<EpisodeId, EpisodeAccess>,
         kodikTabs: List<EpisodesTabState> = emptyList(),
+        kodikPositions: Map<String, KodikPlaybackPosition> = emptyMap(),
         downloads: Map<EpisodeId, OfflineDownload> = emptyMap(),
         metrics: Map<EpisodeId, DownloadMetrics> = emptyMap(),
     ) {
@@ -254,7 +265,7 @@ class ReleaseInfoViewModel constructor(
         }
         _state.update {
             it.copy(
-                data = release.toState(loadings, accesses, downloads, kodikTabs),
+                data = release.toState(loadings, accesses, downloads, kodikTabs, kodikPositions),
                 downloadSummary = summary,
             )
         }
@@ -828,8 +839,21 @@ class ReleaseInfoViewModel constructor(
     }
 
     fun onLongClickEpisode(episode: ReleaseEpisodeItemState) {
-        val episodeItem = getEpisodeItem(episode) ?: return
-        showContextEpisodeAction.set(episodeItem)
+        when (episode.type) {
+            ReleaseEpisodeItemType.ONLINE -> {
+                val episodeItem = getEpisodeItem(episode) ?: return
+                showContextEpisodeAction.set(episodeItem)
+            }
+
+            ReleaseEpisodeItemType.KODIK -> showContextKodikEpisodeAction.set(episode.id)
+
+            else -> Unit
+        }
+    }
+
+    /** Снимает отметку о просмотре с серии Kodik (долгий тап по серии). */
+    fun markKodikEpisodeUnviewed(episodeId: EpisodeId) {
+        kodikPlaybackStorage.remove(episodeId)
     }
 
     private fun getEpisodeItem(episode: ReleaseEpisodeItemState): Episode? {
@@ -968,6 +992,12 @@ class ReleaseInfoViewModel constructor(
         viewModelScope.launch {
             currentData?.also {
                 releaseInteractor.resetAccessHistory(it.id)
+                // сбрасываем и историю Kodik-серий этого релиза
+                _kodikState.value.tabs.forEach { tab ->
+                    tab.episodes.forEach { episode ->
+                        kodikPlaybackStorage.remove(episode.id)
+                    }
+                }
             }
         }
     }
@@ -976,6 +1006,20 @@ class ReleaseInfoViewModel constructor(
         val release = currentData ?: return
         viewModelScope.launch {
             releaseInteractor.markAllViewed(release.id)
+            // отмечаем просмотренными и серии Kodik, сохраняя уже накопленную позицию
+            _kodikState.value.tabs.forEach { tab ->
+                tab.episodes.forEach { episode ->
+                    val existing = kodikPlaybackStorage.get(episode.id)
+                    kodikPlaybackStorage.save(
+                        episode.id,
+                        KodikPlaybackPosition(
+                            positionMs = existing?.positionMs ?: 0L,
+                            durationMs = existing?.durationMs ?: 0L,
+                            viewed = true,
+                        ),
+                    )
+                }
+            }
         }
     }
 

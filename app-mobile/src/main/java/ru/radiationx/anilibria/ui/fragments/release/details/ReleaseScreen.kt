@@ -72,6 +72,7 @@ import ru.radiationx.anilibria.ui.widgets.ExtendedWebView
 import ru.radiationx.anilibria.utils.ToolbarHelper
 import ru.radiationx.data.entity.common.PlayerQuality
 import ru.radiationx.data.entity.domain.release.Episode
+import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.TorrentId
 import ru.radiationx.shared_app.imageloader.loadImageBitmap
 
@@ -112,6 +113,7 @@ class ReleaseInfoActions(
     val onCheckAllEpisodesClick: () -> Unit,
     val onResetEpisodesHistoryClick: () -> Unit,
     val onMarkEpisodeUnviewedClick: (Episode) -> Unit,
+    val onMarkKodikEpisodeUnviewedClick: (EpisodeId) -> Unit,
     val onTorrentActionClick: (TorrentId, TorrentAction) -> Unit,
     val onFileDonatePatreonClick: () -> Unit,
     val onFileDonateClick: () -> Unit,
@@ -120,6 +122,7 @@ class ReleaseInfoActions(
     val fileDonateEvent: Flow<String>,
     val episodesMenuEvent: Flow<Unit>,
     val episodeContextEvent: Flow<Episode>,
+    val kodikEpisodeContextEvent: Flow<EpisodeId>,
 )
 
 /**
@@ -313,6 +316,7 @@ fun ReleaseScreen(
                     onCheckAllEpisodesClick = infoActions.onCheckAllEpisodesClick,
                     onResetEpisodesHistoryClick = infoActions.onResetEpisodesHistoryClick,
                     onMarkEpisodeUnviewedClick = infoActions.onMarkEpisodeUnviewedClick,
+                    onMarkKodikEpisodeUnviewedClick = infoActions.onMarkKodikEpisodeUnviewedClick,
                     onTorrentActionClick = infoActions.onTorrentActionClick,
                     onFileDonatePatreonClick = infoActions.onFileDonatePatreonClick,
                     onFileDonateClick = infoActions.onFileDonateClick,
@@ -321,6 +325,7 @@ fun ReleaseScreen(
                     fileDonateEvent = infoActions.fileDonateEvent,
                     episodesMenuEvent = infoActions.episodesMenuEvent,
                     episodeContextEvent = infoActions.episodeContextEvent,
+                    kodikEpisodeContextEvent = infoActions.kodikEpisodeContextEvent,
                 )
             } else {
                 Box(

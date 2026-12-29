@@ -13,13 +13,18 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import ru.radiationx.data.datasource.holders.EpisodesCheckerHolder
 import ru.radiationx.data.entity.common.PlayerQuality
+import ru.radiationx.data.entity.domain.release.EpisodeAccess
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadManager
@@ -31,7 +36,11 @@ class DownloadsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val downloadsFlow = MutableStateFlow<List<OfflineDownload>>(emptyList())
     private val metricsFlow = MutableStateFlow<Map<EpisodeId, DownloadMetrics>>(emptyMap())
+    private val accessesFlow = MutableStateFlow<List<EpisodeAccess>>(emptyList())
+    private val kodikPositionsFlow = MutableStateFlow<Map<String, KodikPlaybackPosition>>(emptyMap())
     private lateinit var manager: OfflineDownloadManager
+    private lateinit var checker: EpisodesCheckerHolder
+    private lateinit var playbackStorage: KodikPlaybackStorage
     private lateinit var viewModel: DownloadsViewModel
 
     @Before
@@ -40,7 +49,11 @@ class DownloadsViewModelTest {
         manager = mockk(relaxed = true)
         every { manager.downloads } returns downloadsFlow
         every { manager.metrics } returns metricsFlow
-        viewModel = DownloadsViewModel(manager)
+        checker = mockk(relaxed = true)
+        every { checker.observeEpisodes() } returns accessesFlow
+        playbackStorage = mockk(relaxed = true)
+        every { playbackStorage.observe() } returns kodikPositionsFlow
+        viewModel = DownloadsViewModel(manager, checker, playbackStorage)
     }
 
     @After
@@ -168,5 +181,32 @@ class DownloadsViewModelTest {
         verify(exactly = 1) { manager.retry(item.episodeId) }
         verify(exactly = 1) { manager.pauseAllActive() }
         verify(exactly = 1) { manager.resumeAllPaused() }
+    }
+
+    @Test
+    fun `watch state comes from kodik storage for embed records and history otherwise`() = runTest(dispatcher) {
+        val ani = record("19", status = OfflineDownloadStatus.COMPLETED, embedLink = null)
+        val kodik = record("k1", status = OfflineDownloadStatus.COMPLETED, embedLink = "https://kodik/1")
+        downloadsFlow.value = listOf(ani, kodik)
+        accessesFlow.value = listOf(EpisodeAccess(ani.episodeId, 65_000L, true, 100L))
+        kodikPositionsFlow.value = mapOf(
+            kodik.episodeId.id to KodikPlaybackPosition(120_000L, 1_440_000L, viewed = true)
+        )
+
+        val watch = viewModel.state.value.watch
+        assertTrue(watch.getValue(ani.episodeId).isViewed)
+        assertEquals("Остановлена на 01:05", watch.getValue(ani.episodeId).subtitle)
+        assertTrue(watch.getValue(kodik.episodeId).isViewed)
+        assertEquals("Остановлена на 02:00", watch.getValue(kodik.episodeId).subtitle)
+    }
+
+    @Test
+    fun `watch state is empty for untouched downloads`() = runTest(dispatcher) {
+        val ani = record("19", status = OfflineDownloadStatus.COMPLETED, embedLink = null)
+        downloadsFlow.value = listOf(ani)
+
+        val watch = viewModel.state.value.watch.getValue(ani.episodeId)
+        assertFalse(watch.isViewed)
+        assertNull(watch.subtitle)
     }
 }

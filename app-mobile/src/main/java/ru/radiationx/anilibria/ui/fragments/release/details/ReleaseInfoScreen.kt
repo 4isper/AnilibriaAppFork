@@ -135,6 +135,7 @@ fun ReleaseInfoScreen(
     onCheckAllEpisodesClick: () -> Unit,
     onResetEpisodesHistoryClick: () -> Unit,
     onMarkEpisodeUnviewedClick: (Episode) -> Unit,
+    onMarkKodikEpisodeUnviewedClick: (EpisodeId) -> Unit,
     onTorrentActionClick: (TorrentId, TorrentAction) -> Unit,
     onFileDonatePatreonClick: () -> Unit,
     onFileDonateClick: () -> Unit,
@@ -143,6 +144,7 @@ fun ReleaseInfoScreen(
     fileDonateEvent: Flow<String>,
     episodesMenuEvent: Flow<Unit>,
     episodeContextEvent: Flow<Episode>,
+    kodikEpisodeContextEvent: Flow<EpisodeId>,
     modifier: Modifier = Modifier,
 ) {
     val releaseState = screenState.data ?: return
@@ -150,6 +152,7 @@ fun ReleaseInfoScreen(
     val modifiers = screenState.modifiers
     var showEpisodesMenu by rememberSaveable { mutableStateOf(false) }
     var contextEpisode by remember { mutableStateOf<Episode?>(null) }
+    var contextKodikEpisodeId by remember { mutableStateOf<EpisodeId?>(null) }
     var torrentActionId by remember { mutableStateOf<TorrentId?>(null) }
     var showUnauthDialog by rememberSaveable { mutableStateOf(false) }
     var fileDonateUrl by remember { mutableStateOf<String?>(null) }
@@ -174,6 +177,9 @@ fun ReleaseInfoScreen(
     }
     LaunchedEffect(episodeContextEvent) {
         episodeContextEvent.collect { contextEpisode = it }
+    }
+    LaunchedEffect(kodikEpisodeContextEvent) {
+        kodikEpisodeContextEvent.collect { contextKodikEpisodeId = it }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -415,6 +421,15 @@ fun ReleaseInfoScreen(
             onMarkUnviewed = {
                 contextEpisode = null
                 onMarkEpisodeUnviewedClick(episode)
+            },
+        )
+    }
+    contextKodikEpisodeId?.let { episodeId ->
+        ContextEpisodeSheet(
+            onDismiss = { contextKodikEpisodeId = null },
+            onMarkUnviewed = {
+                contextKodikEpisodeId = null
+                onMarkKodikEpisodeUnviewedClick(episodeId)
             },
         )
     }

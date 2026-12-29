@@ -164,12 +164,17 @@ class PlayerViewModel constructor(
             if (seek <= 0L) return
             val existing = kodikPlaybackStorage.get(episodeId)
             val durationMs = duration?.takeIf { it > 0L } ?: existing?.durationMs ?: 0L
-            if (durationMs > 0L && seek >= durationMs - seekThreshold) {
-                // серия фактически досмотрена — начнём заново в следующий раз
-                kodikPlaybackStorage.remove(episodeId)
-            } else {
-                kodikPlaybackStorage.save(episodeId, KodikPlaybackPosition(seek, durationMs))
-            }
+            val finished = durationMs > 0L && seek >= durationMs - seekThreshold
+            // Досмотренную серию в следующий раз запускаем с начала, но отметку
+            // о просмотре сохраняем — она нужна спискам серий и «Загрузкам»
+            kodikPlaybackStorage.save(
+                episodeId,
+                KodikPlaybackPosition(
+                    positionMs = if (finished) 0L else seek,
+                    durationMs = durationMs,
+                    viewed = true,
+                ),
+            )
             return
         }
         GlobalScope.launch {
@@ -199,10 +204,8 @@ class PlayerViewModel constructor(
         val saved = kodikPlaybackStorage.get(episodeId) ?: return 0L
         val knownDuration = duration?.takeIf { it > 0L } ?: saved.durationMs
         val finished = knownDuration > 0L && saved.positionMs >= knownDuration - seekThreshold
-        if (finished) {
-            kodikPlaybackStorage.remove(episodeId)
-            return 0L
-        }
+        // Запись не удаляем: досмотренная серия должна остаться отмеченной просмотренной
+        if (finished) return 0L
         return saved.positionMs.coerceAtLeast(0L)
     }
 

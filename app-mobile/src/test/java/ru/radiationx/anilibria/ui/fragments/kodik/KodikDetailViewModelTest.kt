@@ -32,6 +32,8 @@ import ru.radiationx.data.entity.domain.kodik.KodikRelease
 import ru.radiationx.data.entity.domain.kodik.KodikStream
 import ru.radiationx.data.entity.domain.kodik.KodikTranslation
 import ru.radiationx.data.entity.domain.types.EpisodeId
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadManager
@@ -47,9 +49,11 @@ class KodikDetailViewModelTest {
     private val repository = mockk<KodikRepository>(relaxed = true)
     private val downloadManager = mockk<OfflineDownloadManager>(relaxed = true)
     private val preferences = mockk<PreferencesHolder>(relaxed = true)
+    private val playbackStorage = mockk<KodikPlaybackStorage>(relaxed = true)
 
     private val downloadsFlow = MutableStateFlow<List<OfflineDownload>>(emptyList())
     private val metricsFlow = MutableStateFlow<Map<EpisodeId, DownloadMetrics>>(emptyMap())
+    private val playbackFlow = MutableStateFlow<Map<String, KodikPlaybackPosition>>(emptyMap())
     private var downloadMode: DownloadQualityMode = DownloadQualityMode.ASK
 
     private val route = KodikTitleRoute(id = "serial-1", year = 2020, title = "Тайтл")
@@ -60,6 +64,7 @@ class KodikDetailViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { downloadManager.downloads } returns downloadsFlow
         every { downloadManager.metrics } returns metricsFlow
+        every { playbackStorage.observe() } returns playbackFlow
         val prefs = mockk<SharedPreferences>(relaxed = true)
         val preference = AppPreference(
             key = "download.quality.mode",
@@ -115,7 +120,8 @@ class KodikDetailViewModelTest {
     private fun episode(number: String, season: Int = 1, title: String? = null, link: String = "https://kodik/ep/$number") =
         KodikEpisode(season = season, number = number, title = title, link = link)
 
-    private fun newViewModel() = KodikDetailViewModel(route, repository, downloadManager, preferences)
+    private fun newViewModel() =
+        KodikDetailViewModel(route, repository, downloadManager, preferences, playbackStorage)
 
     private fun record(
         episodeId: EpisodeId,

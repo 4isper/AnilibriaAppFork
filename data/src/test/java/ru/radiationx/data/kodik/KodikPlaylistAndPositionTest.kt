@@ -1,6 +1,8 @@
 package ru.radiationx.data.kodik
 
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -95,6 +97,33 @@ class KodikPlaylistAndPositionTest {
         val position = legacy.get(episodeId("kodik:1"))
         assertEquals(42_000L, position?.positionMs)
         assertEquals(0L, position?.durationMs)
+        assertEquals(false, position?.viewed)
+    }
+
+    @Test
+    fun `viewed flag survives persistence and observe reflects changes`() = runBlocking {
+        var raw: String? = null
+        val storage = MoshiKodikPlaybackStorage(moshi, { raw }, { raw = it })
+        val episode = episodeId("kodik:1")
+
+        assertTrue(storage.observe().first().isEmpty())
+
+        // досмотренная серия: позиция сброшена, отметка о просмотре остаётся
+        storage.save(
+            episode,
+            KodikPlaybackPosition(positionMs = 0L, durationMs = 1_440_000, viewed = true),
+        )
+        val saved = storage.get(episode)
+        assertEquals(true, saved?.viewed)
+        assertEquals(0L, saved?.positionMs)
+        assertEquals(1, storage.observe().first().size)
+
+        val restored = MoshiKodikPlaybackStorage(moshi, { raw }, { raw = it })
+        assertEquals(true, restored.get(episode)?.viewed)
+
+        storage.remove(episode)
+        assertNull(storage.get(episode))
+        assertTrue(storage.observe().first().isEmpty())
     }
 
     @Test

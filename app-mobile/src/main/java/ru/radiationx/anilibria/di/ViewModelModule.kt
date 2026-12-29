@@ -56,7 +56,7 @@ val viewModelModule: Module = module {
     viewModelOf(::DownloadsViewModel)
 
     viewModel { (route: KodikTitleRoute) ->
-        KodikDetailViewModel(route, get(), get(), get())
+        KodikDetailViewModel(route, get(), get(), get(), get())
     }
 
     viewModel { (extra: CheckerExtra) ->
@@ -127,7 +127,7 @@ val viewModelModule: Module = module {
     viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->
         ReleaseInfoViewModel(
             extra,
-            get(), get(), get(), get(), navigator, get(), get(), get(), get(), get(), get(), get(), get()
+            get(), get(), get(), get(), navigator, get(), get(), get(), get(), get(), get(), get(), get(), get()
         )
     }
     viewModel { (extra: ReleaseExtra, navigator: AppNavigator) ->

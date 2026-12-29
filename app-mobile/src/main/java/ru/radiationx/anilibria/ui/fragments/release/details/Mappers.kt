@@ -4,6 +4,8 @@ import androidx.core.text.htmlEncode
 import kotlinx.coroutines.flow.MutableStateFlow
 import ru.radiationx.anilibria.model.asDataColorRes
 import ru.radiationx.anilibria.model.asDataIconRes
+import ru.radiationx.anilibria.ui.common.stoppedAtSubtitle
+import ru.radiationx.anilibria.ui.common.toWatchState
 import ru.radiationx.anilibria.ui.fragments.downloads.EpisodeDownloadUi
 import ru.radiationx.anilibria.ui.fragments.downloads.toUi
 import ru.radiationx.anilibria.utils.Utils
@@ -22,8 +24,8 @@ import ru.radiationx.data.entity.domain.release.TorrentItem
 import ru.radiationx.data.entity.domain.schedule.ScheduleDay
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.TorrentId
+import ru.radiationx.data.kodik.KodikPlaybackPosition
 import ru.radiationx.data.offline.OfflineDownload
-import ru.radiationx.shared.ktx.asTimeSecString
 import ru.radiationx.shared.ktx.capitalizeDefault
 import ru.radiationx.shared_app.codecs.MediaCodecsFinder
 import ru.radiationx.shared_app.codecs.types.CodecProcessingType
@@ -35,11 +37,12 @@ fun Release.toState(
     accesses: Map<EpisodeId, EpisodeAccess>,
     downloads: Map<EpisodeId, OfflineDownload> = emptyMap(),
     kodikTabs: List<EpisodesTabState> = emptyList(),
+    kodikPositions: Map<String, KodikPlaybackPosition> = emptyMap(),
 ): ReleaseDetailState = ReleaseDetailState(
     id = id,
     info = toInfoState(),
     episodesControl = toEpisodeControlState(accesses),
-    episodesTabs = toTabsState(accesses, downloads, kodikTabs),
+    episodesTabs = toTabsState(accesses, downloads, kodikTabs, kodikPositions),
     torrents = torrents.map { it.toState(loadings) },
     blockedInfo = blockedInfo.takeIf { it.isBlocked }?.toState()
 )
@@ -163,6 +166,7 @@ fun Release.toTabsState(
     accesses: Map<EpisodeId, EpisodeAccess>,
     downloads: Map<EpisodeId, OfflineDownload> = emptyMap(),
     kodikTabs: List<EpisodesTabState> = emptyList(),
+    kodikPositions: Map<String, KodikPlaybackPosition> = emptyMap(),
 ): List<EpisodesTabState> {
     val onlineTab = EpisodesTabState(
         tag = "online",
@@ -185,7 +189,12 @@ fun Release.toTabsState(
     val externalTabs = externalPlaylists.map { it.toTabState() }
     val kodikTabsWithDownloads = kodikTabs.map { tab ->
         tab.copy(episodes = tab.episodes.map { episode ->
-            episode.copy(download = downloads[episode.id]?.toUi())
+            val watch = kodikPositions[episode.id.id].toWatchState()
+            episode.copy(
+                download = downloads[episode.id]?.toUi(),
+                isViewed = watch.isViewed,
+                subtitle = watch.subtitle,
+            )
         })
     }
 
@@ -248,8 +257,8 @@ fun Episode.toState(
     download: OfflineDownload? = null,
 ): ReleaseEpisodeItemState {
     val access = accesses[id]
-    val subtitle = if (access != null && access.isViewed && access.seek > 0) {
-        "Остановлена на ${Date(access.seek).asTimeSecString()}"
+    val subtitle = if (access != null && access.isViewed) {
+        stoppedAtSubtitle(access.seek)
     } else {
         null
     }

@@ -7,9 +7,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import ru.radiationx.anilibria.ui.common.EpisodeWatchState
+import ru.radiationx.anilibria.ui.common.toWatchState
+import ru.radiationx.data.datasource.holders.EpisodesCheckerHolder
 import ru.radiationx.data.entity.domain.kodik.KodikPlayRequest
+import ru.radiationx.data.entity.domain.release.EpisodeAccess
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.DownloadMetrics
 import ru.radiationx.data.offline.OfflineDownload
 import ru.radiationx.data.offline.OfflineDownloadStatus
@@ -35,10 +41,14 @@ data class DownloadsScreenState(
     val summary: DownloadsSummary? = null,
     val pausedCount: Int = 0,
     val usage: DownloadsUsage = DownloadsUsage(),
+    /** Отметки о просмотре скачанных серий (AniLiberty и Kodik). */
+    val watch: Map<EpisodeId, EpisodeWatchState> = emptyMap(),
 )
 
 class DownloadsViewModel constructor(
     private val offlineDownloadManager: OfflineDownloadManager,
+    private val episodesCheckerHolder: EpisodesCheckerHolder,
+    private val kodikPlaybackStorage: KodikPlaybackStorage,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DownloadsScreenState())
@@ -51,8 +61,10 @@ class DownloadsViewModel constructor(
         combine(
             offlineDownloadManager.downloads,
             offlineDownloadManager.metrics,
-        ) { downloads, metrics ->
-            buildState(downloads, metrics)
+            episodesCheckerHolder.observeEpisodes(),
+            kodikPlaybackStorage.observe(),
+        ) { downloads, metrics, accesses, kodikPositions ->
+            buildState(downloads, metrics, accesses, kodikPositions)
         }.onEach { state -> _state.value = state }
             .launchIn(viewModelScope)
     }
@@ -113,11 +125,14 @@ class DownloadsViewModel constructor(
     private fun buildState(
         downloads: List<OfflineDownload>,
         metrics: Map<EpisodeId, DownloadMetrics>,
+        accesses: List<EpisodeAccess>,
+        kodikPositions: Map<String, KodikPlaybackPosition>,
     ): DownloadsScreenState {
         val groups = linkedMapOf<ReleaseId, MutableList<OfflineDownload>>()
         downloads.forEach { download ->
             groups.getOrPut(download.releaseId) { mutableListOf() }.add(download)
         }
+        val accessesById = accesses.associateBy { it.id }
         return DownloadsScreenState(
             groups = groups.map { (releaseId, items) ->
                 val first = items.first()
@@ -132,6 +147,25 @@ class DownloadsViewModel constructor(
             summary = buildDownloadsSummary(downloads, metrics),
             pausedCount = downloads.count { it.status == OfflineDownloadStatus.PAUSED },
             usage = buildDownloadsUsage(downloads),
+            watch = downloads.associate { download ->
+                download.episodeId to resolveWatchState(download, accessesById, kodikPositions)
+            },
         )
+    }
+
+    /**
+     * Отметка о просмотре скачанной серии. Источник истории выбирается так же, как
+     * в плеере: записи с embed-ссылкой играются через Kodik-хранилище позиций,
+     * остальные — через историю просмотров AniLiberty.
+     */
+    private fun resolveWatchState(
+        item: OfflineDownload,
+        accesses: Map<EpisodeId, EpisodeAccess>,
+        kodikPositions: Map<String, KodikPlaybackPosition>,
+    ): EpisodeWatchState {
+        if (!item.embedLink.isNullOrBlank()) {
+            return kodikPositions[item.episodeId.id].toWatchState()
+        }
+        return accesses[item.episodeId].toWatchState()
     }
 }

@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.radiationx.anilibria.R
+import ru.radiationx.anilibria.ui.common.EpisodeWatchState
+import ru.radiationx.anilibria.ui.common.toWatchState
 import ru.radiationx.anilibria.ui.compose.AlibriaToolbar
 import ru.radiationx.anilibria.ui.compose.AppLoadingIndicator
 import ru.radiationx.anilibria.ui.compose.AppPlaceholder
@@ -275,10 +277,12 @@ fun KodikDetailScreen(
                             items = selected.episodes,
                             key = { _, episode -> episode.key },
                         ) { index, episode ->
+                            val episodeId = KodikPlayIds.episodeId(episode.link, state.releaseId)
                             KodikEpisodeRow(
                                 title = episode.title,
                                 isEven = index % 2 == 0,
-                                download = state.downloads[KodikPlayIds.episodeId(episode.link, state.releaseId)],
+                                download = state.downloads[episodeId],
+                                watch = state.playback[episodeId.id].toWatchState(),
                                 selectionMode = selectionMode,
                                 selected = selectedForDownload[episode.key] == true,
                                 onClick = {
@@ -515,6 +519,7 @@ private fun KodikEpisodeRow(
     title: String,
     isEven: Boolean,
     download: EpisodeDownloadUi?,
+    watch: EpisodeWatchState = EpisodeWatchState(),
     onClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onDownloadCancel: () -> Unit,
@@ -541,16 +546,41 @@ private fun KodikEpisodeRow(
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
-        Text(
-            text = title,
-            color = colors.textPrimary,
-            fontSize = 16.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = 12.dp),
-        )
+                .padding(vertical = 12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (watch.isViewed) {
+                    val viewed = rememberDrawableBitmap(R.drawable.ic_checkbox_marked_circle, sizeDp = 18)
+                    if (viewed != null) {
+                        Image(
+                            bitmap = viewed,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+                Text(
+                    text = title,
+                    color = colors.textPrimary,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!watch.subtitle.isNullOrEmpty()) {
+                Text(
+                    text = watch.subtitle,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (!selectionMode) {
             DownloadControl(
                 state = download,

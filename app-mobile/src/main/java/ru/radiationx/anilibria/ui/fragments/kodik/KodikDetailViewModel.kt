@@ -30,6 +30,8 @@ import ru.radiationx.data.entity.domain.kodik.KodikPlayIds
 import ru.radiationx.data.entity.domain.kodik.KodikRelease
 import ru.radiationx.data.entity.domain.types.EpisodeId
 import ru.radiationx.data.entity.domain.types.ReleaseId
+import ru.radiationx.data.kodik.KodikPlaybackPosition
+import ru.radiationx.data.kodik.KodikPlaybackStorage
 import ru.radiationx.data.offline.OfflineDownloadManager
 import ru.radiationx.data.offline.OfflineDownloadRequest
 import ru.radiationx.data.offline.OfflineDownloadStatus
@@ -69,6 +71,8 @@ data class KodikDetailScreenState(
     val selectedTranslationKey: String? = null,
     val releaseId: ReleaseId = ReleaseId(KodikPlayIds.STANDALONE_RELEASE_ID),
     val downloads: Map<EpisodeId, EpisodeDownloadUi> = emptyMap(),
+    /** Позиции просмотра Kodik-серий (ключ — `EpisodeId.id`). */
+    val playback: Map<String, KodikPlaybackPosition> = emptyMap(),
     val downloadSummary: DownloadsSummary? = null,
     val downloadSheet: KodikDownloadSheetState? = null,
     val batchDownloadSheet: BatchDownloadSheetState? = null,
@@ -79,6 +83,7 @@ class KodikDetailViewModel constructor(
     private val kodikRepository: KodikRepository,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val preferencesHolder: PreferencesHolder,
+    private val kodikPlaybackStorage: KodikPlaybackStorage,
 ) : ViewModel() {
 
     /** Активные резолвы для быстрого скачивания (когда качество зафиксировано в настройках). */
@@ -107,12 +112,15 @@ class KodikDetailViewModel constructor(
         combine(
             offlineDownloadManager.downloads,
             offlineDownloadManager.metrics,
-        ) { downloads, metrics ->
-            downloads to metrics
-        }.onEach { (downloads, metrics) ->
+            kodikPlaybackStorage.observe(),
+        ) { downloads, metrics, playback ->
+            Triple(downloads, metrics, playback)
+        }.onEach { (downloads, metrics, playback) ->
             val map = downloads.associate { it.episodeId to it.toUi() }
             val summary = buildDownloadsSummary(downloads, metrics) { it.releaseId == releaseId }
-            _state.update { it.copy(downloads = map, downloadSummary = summary) }
+            _state.update {
+                it.copy(downloads = map, downloadSummary = summary, playback = playback)
+            }
         }.launchIn(viewModelScope)
         load()
     }

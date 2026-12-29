@@ -186,6 +186,7 @@ fun ReleaseRouteContent(
             onCheckAllEpisodesClick = infoViewModel::onCheckAllEpisodesHistoryClick,
             onResetEpisodesHistoryClick = infoViewModel::onResetEpisodesHistoryClick,
             onMarkEpisodeUnviewedClick = infoViewModel::markEpisodeUnviewed,
+            onMarkKodikEpisodeUnviewedClick = infoViewModel::markKodikEpisodeUnviewed,
             onTorrentActionClick = infoViewModel::onTorrentClick,
             onFileDonatePatreonClick = infoViewModel::onDialogPatreonClick,
             onFileDonateClick = infoViewModel::onDialogDonateClick,
@@ -194,6 +195,7 @@ fun ReleaseRouteContent(
             fileDonateEvent = infoViewModel.showFileDonateAction.observe(),
             episodesMenuEvent = infoViewModel.showEpisodesMenuAction.observe(),
             episodeContextEvent = infoViewModel.showContextEpisodeAction.observe(),
+            kodikEpisodeContextEvent = infoViewModel.showContextKodikEpisodeAction.observe(),
         )
     }
     val commentsActions = remember(commentsViewModel) {

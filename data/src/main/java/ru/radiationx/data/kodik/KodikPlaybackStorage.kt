@@ -74,6 +74,9 @@ class MoshiKodikPlaybackStorage(
     }
 
     private fun persist() {
-        runCatching { writeRaw(adapter.toJson(positions.value)) }
+        try {
+            writeRaw(adapter.toJson(positions.value))
+        } catch (_: Exception) {
+        }
     }
 }

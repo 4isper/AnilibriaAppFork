@@ -24,7 +24,10 @@ fun rememberNotificationPermissionRequest(): () -> Unit {
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            try {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } catch (_: Exception) {
+            }
         }
     }
 }

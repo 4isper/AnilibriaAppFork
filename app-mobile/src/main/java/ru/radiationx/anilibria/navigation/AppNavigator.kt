@@ -27,7 +27,7 @@ class MainNavigator(
     val reselectEvents: Flow<TabRoute> = _reselectEvents.asSharedFlow()
 
     override val currentRoute: AppRoute?
-        get() = state.currentRoute as? AppRoute
+        get() = state.currentRoute
 
     override fun navigate(route: AppRoute) {
         if (route is TabRoute) {

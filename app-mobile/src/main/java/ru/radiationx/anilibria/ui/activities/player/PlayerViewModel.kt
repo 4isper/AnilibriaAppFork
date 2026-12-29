@@ -346,7 +346,7 @@ class PlayerViewModel constructor(
                         pending.forEach { episode ->
                             launch {
                                 semaphore.withPermit {
-                                    runCatching { resolveKodikQuality(episode, offline, required = false) }
+                                    resolveKodikQuality(episode, offline, required = false)
                                 }
                             }
                         }

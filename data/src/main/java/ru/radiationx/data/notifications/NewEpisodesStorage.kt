@@ -21,7 +21,7 @@ class NewEpisodesStorage constructor(
         val type = Types.newParameterizedType(
             Map::class.java,
             String::class.java,
-            Integer::class.java
+            Int::class.javaObjectType
         )
         moshi.adapter<Map<String, Int>>(type)
     }

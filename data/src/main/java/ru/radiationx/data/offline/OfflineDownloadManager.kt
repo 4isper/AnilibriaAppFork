@@ -824,7 +824,10 @@ class OfflineDownloadManager constructor(
     }
 
     private fun deleteRecursively(file: File) {
-        runCatching { file.deleteRecursively() }
+        try {
+            file.deleteRecursively()
+        } catch (_: Exception) {
+        }
     }
 
     private fun extensionOf(url: String, fallback: String): String {

@@ -183,8 +183,9 @@ class ReleaseInteractor constructor(
         if (release != null) {
             return
         }
-        runCatching {
+        try {
             loadRelease(releaseId, releaseCode)
+        } catch (_: Exception) {
         }
     }
 

@@ -153,8 +153,9 @@ object OfflineDownloadNotifier {
     @SuppressLint("MissingPermission")
     fun notifyProgress(context: Context, notification: Notification) {
         if (!canPostNotifications(context)) return
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(PROGRESS_NOTIFICATION_ID, notification)
+        } catch (_: Exception) {
         }
     }
 
@@ -165,17 +166,24 @@ object OfflineDownloadNotifier {
         val manager = NotificationManagerCompat.from(context)
         if (!hasActive && pausedCount > 0) {
             if (canPostNotifications(context)) {
-                runCatching {
+                try {
                     manager.notify(PAUSED_NOTIFICATION_ID, buildPausedNotification(context, pausedCount))
+                } catch (_: Exception) {
                 }
             }
         } else {
-            runCatching { manager.cancel(PAUSED_NOTIFICATION_ID) }
+            try {
+                manager.cancel(PAUSED_NOTIFICATION_ID)
+            } catch (_: Exception) {
+            }
         }
     }
 
     fun cancelPausedNotification(context: Context) {
-        runCatching { NotificationManagerCompat.from(context).cancel(PAUSED_NOTIFICATION_ID) }
+        try {
+            NotificationManagerCompat.from(context).cancel(PAUSED_NOTIFICATION_ID)
+        } catch (_: Exception) {
+        }
     }
 
     private fun canPostNotifications(context: Context): Boolean {

@@ -30,10 +30,14 @@ class PlayerCacheDataSourceProvider constructor(
 
     /** Удаляет все записи медиа-кэша плеера (безопасно для SimpleCache). */
     fun clearCache() {
-        runCatching {
+        try {
             cache.keys.toList().forEach { key ->
-                runCatching { cache.removeResource(key) }
+                try {
+                    cache.removeResource(key)
+                } catch (_: Exception) {
+                }
             }
+        } catch (_: Exception) {
         }
     }
 

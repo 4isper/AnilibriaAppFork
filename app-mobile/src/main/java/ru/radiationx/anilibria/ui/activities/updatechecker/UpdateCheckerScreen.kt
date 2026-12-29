@@ -72,7 +72,7 @@ fun UpdateCheckerScreen(
             .windowInsetsPadding(insets)
     ) {
         AlibriaToolbar(onBackClick = onBackClick)
-        if (hasUpdate && data != null) {
+        if (hasUpdate) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -99,7 +99,7 @@ fun UpdateCheckerScreen(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            if (hasUpdate && data != null) {
+            if (hasUpdate) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     data.links.forEach { link ->
                         item(key = "link_${link.link.hashCode()}") {

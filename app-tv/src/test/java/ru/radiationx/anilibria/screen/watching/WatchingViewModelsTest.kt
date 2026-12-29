@@ -291,7 +291,7 @@ class WatchingViewModelsTest {
         coEvery { searchRepository.searchReleases(any(), any()) } answers {
             capturedForm = firstArg<SearchForm>()
             capturedPage = secondArg<Int>()
-            tvPage(listOf(resultRelease), page = capturedPage ?: 1)
+            tvPage(listOf(resultRelease), page = capturedPage)
         }
         val viewModel = WatchingRecommendsViewModel(
             historyRepository = historyRepository,

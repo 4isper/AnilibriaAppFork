@@ -107,8 +107,14 @@ class CoilLibriaImageLoaderImpl constructor(
 
     override suspend fun clearImageCache() {
         val loader = getImageLoader()
-        runCatching { loader.memoryCache?.clear() }
-        runCatching { loader.diskCache?.clear() }
+        try {
+            loader.memoryCache?.clear()
+        } catch (_: Exception) {
+        }
+        try {
+            loader.diskCache?.clear()
+        } catch (_: Exception) {
+        }
     }
 
     private fun Image.asBitmap(context: Context): Bitmap? {

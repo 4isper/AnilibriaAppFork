@@ -240,7 +240,7 @@ class TvScreensViewModelsTest {
         coEvery { searchRepository.searchReleases(any(), any()) } answers {
             requestedForm = firstArg<SearchForm>()
             requestedPage = secondArg<Int>()
-            tvPage(listOf(release), page = requestedPage ?: 1)
+            tvPage(listOf(release), page = requestedPage)
         }
         val viewModel = SearchViewModel(
             searchRepository = searchRepository,

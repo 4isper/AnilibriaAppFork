@@ -813,7 +813,7 @@ private fun EpisodeDownloadSheet(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         val subtitle = when {
-            isCompleted -> "Скачано в качестве ${download?.qualityText() ?: download?.quality?.downloadQualityLabel()} — доступно офлайн"
+            isCompleted -> "Скачано в качестве ${download.qualityText()} — доступно офлайн"
             download?.status == OfflineDownloadStatus.FAILED ->
                 "Прошлая загрузка не удалась" + (download.error?.let { ": $it" } ?: "")
 

@@ -34,10 +34,16 @@ class AppCacheManager constructor(
      */
     suspend fun clearDiskCache(): Long = withContext(Dispatchers.IO) {
         val before = calculateDirSize(context.cacheDir)
-        runCatching { playerCacheProvider.clearCache() }
+        try {
+            playerCacheProvider.clearCache()
+        } catch (_: Exception) {
+        }
         TEMP_CACHE_DIRS.forEach { name ->
             File(context.cacheDir, name).listFiles()?.forEach { child ->
-                runCatching { child.deleteRecursively() }
+                try {
+                    child.deleteRecursively()
+                } catch (_: Exception) {
+                }
             }
         }
         before
